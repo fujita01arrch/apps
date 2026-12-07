@@ -67,7 +67,6 @@ td .acts{display:flex;gap:5px;flex-wrap:wrap}
 <div class="toast" id="toast"></div>
 
 <script src="photos.js"></script>
-<script src="firebase-config.js"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
@@ -90,8 +89,18 @@ const fmt = ts => { try{ const d=ts&&ts.toDate?ts.toDate():null; if(!d) return '
 const lineText = (name, url) => `${name}様\nお世話になっております！\n次回のお打合せの前に、お庭のイメージを選んでいただけるページをお作りしました！\n気になる写真に「好き」を押していただき、最後に「回答を送る」を押していただければ大丈夫です🙇\n10分ほどで選べます。途中で閉じても、選んだものは残ります。\n選んでいただいた写真は、次回のお打合せで一緒に見ながらお話しさせてください！\n\n${url}\n\nこのURLは、ご家族の中だけでお使いください。
 お時間のあるときにご覧いただけますと幸いです！`;
 
-function start(){
-  const cfg = window.HEARING_FIREBASE_CONFIG;
+// 設定は firebase-config.js から読む。Firebaseの画面のコピーボタンで写したものを、そのまま貼っても読めるように、値だけを取り出す
+async function loadConfig(){
+  if(window.HEARING_FIREBASE_CONFIG && window.HEARING_FIREBASE_CONFIG.projectId) return window.HEARING_FIREBASE_CONFIG;
+  try{
+    const r = await fetch('firebase-config.js', {cache:'no-cache'}); if(!r.ok) return null;
+    const t = await r.text(), c = {};
+    ['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId'].forEach(k=>{ const m = t.match(new RegExp(k+String.raw`\s*:\s*["']([^"']+)["']`)); if(m) c[k]=m[1]; });
+    return (c.apiKey && c.projectId && c.appId) ? c : null;
+  }catch(e){ return null; }
+}
+async function start(){
+  const cfg = await loadConfig();
   if(!ROOM){ $('#main').innerHTML='<div class="msg">写真の一覧（photos.js）を読めませんでした。</div>'; return; }
   if(!cfg || !cfg.projectId){ $('#main').innerHTML='<div class="msg">Firebaseの設定（firebase-config.js）がまだありません。準備の手順のとおりに置いてください。</div>'; return; }
   const app = initializeApp(cfg); auth = getAuth(app); db = getFirestore(app);
