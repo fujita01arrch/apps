@@ -104,6 +104,17 @@ section.g .desc{color:var(--sub);font-size:14px;margin:8px 0 12px}
 .toast.on{display:block}
 .hide{display:none!important}
 footer{margin:34px 0 0;color:#8a8f97;font-size:12px;text-align:center}
+.linkbtn{font:inherit;background:none;border:0;border-bottom:1px solid var(--line2);color:var(--navy);padding:0 1px;cursor:pointer}
+.sep{color:var(--sub)}
+.who .me{display:inline-flex;align-items:center;gap:8px;margin-left:12px;font-size:13px;color:var(--navy)}
+.who .me button{font:inherit;font-size:12px;background:#fff;border:1px solid var(--line2);padding:2px 10px;cursor:pointer;color:var(--navy)}
+.chooser{padding-bottom:40px}
+.chooser h2{font-family:'Shippori Mincho',serif;font-weight:500;font-size:21px;letter-spacing:.05em;margin-bottom:8px}
+.picks{display:grid;gap:10px;margin:16px 0 14px;max-width:520px}
+.pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#fff;border:1px solid var(--line2);padding:13px 16px;font:inherit;color:inherit;cursor:pointer}
+.pick.main{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.pick b{font-family:'Shippori Mincho',serif;font-weight:500;font-size:17px}
+.pick small{font-size:12.5px;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -148,7 +159,16 @@ let A = { v:1, sel:{}, none:{}, memo:{} };
 let status = 'invited';
 let BASE = 0; // 最後に読んだ／書いたサーバーの更新時刻（秒）
 let saveTimer = null, saving = false, dirty = false;
-const LSKEY = 'arrch-niwa-' + token;
+// 回答する人：'all'＝ご家族一緒（基本。前からの answer）、'p1'・'p2'＝別々に答える人（answers.p1 / answers.p2）
+const PIDS = ['p1','p2'];
+let WHO = 'all', PEOPLE = [], FROM = '', bound = false;
+const WKEY = 'arrch-niwa-who-' + token;
+const lsKey = () => WHO==='all' ? 'arrch-niwa-' + token : 'arrch-niwa-' + token + '-' + WHO;
+function peopleOf(d){ const ps=(Array.isArray(d&&d.people)?d.people:[]).filter(p=>p&&PIDS.includes(p.id)&&typeof p.name==='string'&&p.name.trim()).map(p=>({id:p.id, name:p.name.trim().slice(0,20), named:true}));
+  return ps.length ? ps : [{id:'p1',name:'ご主人様'},{id:'p2',name:'奥様'}]; }
+function whoName(id){ if(id==='all') return 'ご家族一緒'; const p=PEOPLE.find(x=>x.id===id); return p ? (p.named ? p.name+' さん' : p.name) : ''; }
+function srcAnswer(id){ return id==='all' ? DOC.answer : (DOC.answers && DOC.answers[id]); }
+function whoStatus(id){ if(DOC.status==='closed') return 'closed'; if(id==='all') return DOC.status||'invited'; return (DOC.pst && DOC.pst[id]) || 'invited'; }
 
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2200); }
 function msg(title, body){ $('#app').innerHTML = `<div class="msg"><div class="logo">ARRCH</div><h1>${esc(title)}</h1><p>${body}</p></div>`; }
@@ -187,15 +207,40 @@ async function start(){
     if(!snap.exists()){ msg('このURLは使えません','お手数ですが、担当者へお知らせください。'); return; }
     DOC = snap.data();
   }catch(e){ console.error(e); msg('読み込めませんでした','電波のよい所で、もう一度開いてください。続くときは、担当者へお知らせください。'); return; }
-  status = DOC.status || 'invited';
-  A = cleanAnswer(DOC.answer);
+  PEOPLE = peopleOf(DOC);
+  bindOnce();
+  let w = 'all'; try{ w = localStorage.getItem(WKEY) || 'all'; }catch(e){}
+  enter(PEOPLE.some(p=>p.id===w) ? w : 'all');
+}
+function enter(id){
+  WHO = id; try{ if(id==='all') localStorage.removeItem(WKEY); else localStorage.setItem(WKEY, id); }catch(e){}
+  status = whoStatus(id);
+  A = cleanAnswer(srcAnswer(id)); FROM = JSON.stringify(A); dirty = false;
   // 送れずに閉じた分があれば、この端末に残した方を使う
-  // ただし、締め切り後と、ほかの端末で後から直された（サーバーの方が新しい）ときは使わない
+  // ただし、締め切り後と、ほかの端末で後から直された（その人の回答がサーバーで変わっている）ときは使わない
   const srvT = (DOC.updatedAt && DOC.updatedAt.seconds) || 0;
-  try{ const l = JSON.parse(localStorage.getItem(LSKEY)||'null'); if(l && l.pending && l.answer){ if(status!=='closed' && (l.base||0) >= srvT){ A = cleanAnswer(l.answer); dirty = true; } else localStorage.removeItem(LSKEY); } }catch(e){}
+  try{ const l = JSON.parse(localStorage.getItem(lsKey())||'null'); if(l && l.pending && l.answer){
+      const ok = status!=='closed' && (typeof l.from==='string' ? l.from===FROM : (l.base||0) >= srvT);
+      if(ok){ A = cleanAnswer(l.answer); dirty = true; } else localStorage.removeItem(lsKey()); } }catch(e){}
   BASE = srvT;
-  render();
+  render(); window.scrollTo(0,0);
   if(dirty && status!=='closed') queueSave(true);
+}
+// どなたの回答かを選ぶ画面（「別々に答える」「切り替える」を押したときだけ出す）
+async function chooser(){
+  clearTimeout(saveTimer);
+  if(dirty && status!=='closed') await save();
+  try{ const s2 = await getDoc(ref); if(s2.exists()) DOC = s2.data(); }catch(e){}
+  PEOPLE = peopleOf(DOC);
+  const cnt = id => Object.keys(cleanAnswer(srcAnswer(id)).sel).length;
+  const btn = (id, nm, sub, main) => { const n=cnt(id), st=whoStatus(id); return `<button class="pick${main?' main':''}" data-who="${esc(id)}"><b>${esc(nm)}</b><small>${esc(sub)}${n?`　好き ${n}枚`:''}${st==='submitted'?'・送信済み':''}</small></button>`; };
+  const name = DOC.name ? `<b>${esc(DOC.name)}</b> 様` : '';
+  $('#app').innerHTML = `<header class="top"><div class="bg">Garden</div><div class="wrap"><div class="logo">ARRCH</div><h1>お庭のイメージ選び</h1><div class="who">${name}</div></div></header>
+  <div class="wrap intro chooser"><h2>どなたの回答を選びますか？</h2>
+    <p>ふだんは「ご家族一緒に」で大丈夫です。ご夫婦で別々に答えたいときだけ、お名前を押してください。別々のスマホで同時に選んでも、お互いの回答は消えません。</p>
+    <div class="picks">${btn('all','ご家族一緒に','一緒に見ながら選ぶ（ふだんはこちら）',true)}${PEOPLE.map(p=>btn(p.id, p.named?p.name+' さん':p.name, 'ひとりで選んで、別々に送る')).join('')}</div>
+    <p class="note2">この端末では、次から同じ回答で開きます。</p></div>`;
+  window.scrollTo(0,0);
 }
 
 function counts(){ const v=Object.values(A.sel); return { like:v.length, best:v.filter(x=>x.best).length }; }
@@ -223,7 +268,7 @@ function render(){
   let h = `<header class="top"><div class="bg">Garden</div><div class="wrap">
     <div class="logo">ARRCH</div>
     <h1>お庭のイメージ選び</h1>
-    <div class="who">${name}</div></div></header>
+    <div class="who">${name}${WHO!=='all'?`<span class="me">${esc(whoName(WHO))}の回答<button type="button" data-sw="1">切り替える</button></span>`:''}</div></div></header>
   <div class="wrap intro">
     <p>次回のお打合せの前に、好きなお庭の写真を選んでください。ARRCHで建てたお家の写真です。外から見た庭と、室内から窓越しに見た庭があります。</p>
     <p class="lead2">写真は6種類・全部で${ROOM.items.length}枚あります。<b>全部見なくて大丈夫です。</b>気になる種類だけでも構いません。</p>
@@ -234,6 +279,7 @@ function render(){
     </div>
     <p class="note2">「好き」にすると、写真の下に「どこが好き？」が出ます。押せるときだけで大丈夫です。写真を押すと大きく見られます。<br>選んだものは自動で保存されます。途中で閉じても、LINEのURLからもう一度開けば続きから選べます。<br>「回答を送る」を押すと担当者に届き、次回のお打合せで一緒に見ながらお話しします。</p>
     <p class="note2"><b>まずは下の種類の名前を押して、写真を見ていってください。</b></p>
+    ${WHO==='all'?`<p class="note2 sep">ご夫婦で別々に答えたいときは <button type="button" class="linkbtn" data-sw="1">別々に答える</button></p>`:''}
     ${closed?'<p style="margin-top:10px;color:var(--gold)">この回答は受付を終えました。選んだものは見られますが、直すことはできません。</p>':''}
   </div>
   <nav class="grp"><div class="in">${gs.map(g=>`<a href="#g-${g}" data-g="${g}">${esc(gName(g))}<span class="c"></span></a>`).join('')}</div></nav>
@@ -279,7 +325,7 @@ function changed(ids){ ids.forEach(refreshCard); refreshBar(); refreshNav(); if(
 function queueSave(now){
   if(status==='closed') return;
   dirty = true;
-  try{ localStorage.setItem(LSKEY, JSON.stringify({pending:true, base:BASE, answer:A})); }catch(e){}
+  try{ localStorage.setItem(lsKey(), JSON.stringify({pending:true, base:BASE, from:FROM, answer:A})); }catch(e){}
   setSt('保存しています…');
   clearTimeout(saveTimer); saveTimer = setTimeout(save, now?50:900);
 }
@@ -289,20 +335,22 @@ function save(submit){ chain = chain.then(()=>doSave(submit), ()=>doSave(submit)
 async function doSave(submit){
   saving = true; const snapA = JSON.parse(JSON.stringify(A));
   const next = submit ? 'submitted' : (status==='submitted' ? 'submitted' : 'answering');
-  const data = { answer:snapA, status:next, updatedAt:serverTimestamp() };
-  if(submit) data.submittedAt = serverTimestamp();
+  const who = WHO; let data;
+  if(who==='all'){ data = { answer:snapA, status:next, updatedAt:serverTimestamp() }; if(submit) data.submittedAt = serverTimestamp(); }
+  else { data = { ['answers.'+who]:snapA, ['pst.'+who]:next, updatedAt:serverTimestamp() }; }
   try{
     // 電波がないと返事が来ないままになるので、15秒で区切る（書き込みは裏で続き、つながれば届く）
     await Promise.race([updateDoc(ref, data), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),15000))]);
-    status = next; saving = false;
+    status = next; saving = false; FROM = JSON.stringify(cleanAnswer(snapA));
+    if(who==='all'){ DOC.answer = snapA; DOC.status = next; } else { DOC.answers = Object.assign({}, DOC.answers||{}, {[who]:snapA}); DOC.pst = Object.assign({}, DOC.pst||{}, {[who]:next}); }
     // 下書きの比べに使う時刻は、この端末の時計ではなくサーバーの時刻を読み直す
     try{ const s2 = await Promise.race([getDoc(ref), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]); const t2 = s2.exists() && s2.data().updatedAt; if(t2 && t2.seconds) BASE = t2.seconds; }catch(_){ }
-    if(JSON.stringify(snapA)===JSON.stringify(A)){ dirty=false; try{ localStorage.removeItem(LSKEY); }catch(e){} }
+    if(JSON.stringify(snapA)===JSON.stringify(A) && who===WHO){ dirty=false; try{ localStorage.removeItem(lsKey()); }catch(e){} }
     setSt(status==='submitted' ? '送りました（直すと自動で届きます）' : '保存しました');
     return true;
   }catch(e){
     console.error(e); saving = false;
-    if(e && e.code==='permission-denied'){ status='closed'; dirty=false; try{ localStorage.removeItem(LSKEY); }catch(_){} setSt('受付を終えたか、保存できない状態です。担当者へお知らせください', true); document.querySelectorAll('.acts button,.chip,#none,#memo,#send,#go').forEach(b=>b.disabled=true); return false; }
+    if(e && e.code==='permission-denied'){ status='closed'; dirty=false; try{ localStorage.removeItem(lsKey()); }catch(_){} setSt('受付を終えたか、保存できない状態です。担当者へお知らせください', true); document.querySelectorAll('.acts button,.chip,#none,#memo,#send,#go').forEach(b=>b.disabled=true); return false; }
     setSt('保存できませんでした。電波のよい所で、もう一度押してください（この端末には残っています）', true);
     return false;
   }
@@ -317,11 +365,12 @@ async function submit(){
   if(ok){ $('#done').classList.add('on'); $('#last').scrollIntoView({behavior:'smooth'}); toast('回答を送りました。ありがとうございました'); }
 }
 
-function bind(){
+function bindOnce(){
+  if(bound) return; bound = true;
   const app = $('#app');
-  // 種類の名前を押したときは、URLの番号を変えずにその場所へ移る
-  document.querySelectorAll('nav.grp a').forEach(a=>a.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); const t=document.getElementById('g-'+a.dataset.g); if(t) t.scrollIntoView({behavior:'smooth'}); }));
   app.addEventListener('click', e=>{
+    const w = e.target.closest('[data-who]'); if(w){ enter(w.dataset.who); return; }
+    if(e.target.closest('[data-sw]')){ chooser(); return; }
     if(e.target.closest('#lb')) return; // 大きく見る画面の中は、下の #lbfoot で扱う
     const t = e.target.closest('[data-like],[data-best],[data-part],[data-zoom]'); if(!t || t.disabled) return;
     const d = t.dataset;
@@ -329,6 +378,13 @@ function bind(){
     if(status==='closed') return;
     if(d.like) like(d.like); else if(d.best) best(d.best); else if(d.part){ const k=d.part.indexOf('|'); part(d.part.slice(0,k), d.part.slice(k+1)); }
   });
+  document.addEventListener('keydown', e=>{ if(!lbOpen()) return; if(e.key==='Escape') closeLB(); else if(e.key==='ArrowRight') moveLB(1); else if(e.key==='ArrowLeft') moveLB(-1); });
+  window.addEventListener('beforeunload', e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden' && dirty){ clearTimeout(saveTimer); save(); } });
+}
+function bind(){
+  // 種類の名前を押したときは、URLの番号を変えずにその場所へ移る
+  document.querySelectorAll('nav.grp a').forEach(a=>a.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); const t=document.getElementById('g-'+a.dataset.g); if(t) t.scrollIntoView({behavior:'smooth'}); }));
   $('#none').addEventListener('change', e=>{
     if(e.target.checked){ const n=Object.keys(A.sel).length; if(n){ e.target.checked=false; askNone(n); return; } A.none[ROOM.id]=true; }
     else delete A.none[ROOM.id];
@@ -343,9 +399,6 @@ function bind(){
   let sx=null; const st=$('#lb .stage');
   st.addEventListener('touchstart', e=>{ sx=e.touches[0].clientX; }, {passive:true});
   st.addEventListener('touchend', e=>{ if(sx==null) return; const dx=e.changedTouches[0].clientX-sx; sx=null; if(Math.abs(dx)>50) moveLB(dx<0?1:-1); });
-  document.addEventListener('keydown', e=>{ if(!lbOpen()) return; if(e.key==='Escape') closeLB(); else if(e.key==='ArrowRight') moveLB(1); else if(e.key==='ArrowLeft') moveLB(-1); });
-  window.addEventListener('beforeunload', e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
-  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden' && dirty){ clearTimeout(saveTimer); save(); } });
 }
 // 庭はいらない：選んだ写真があるときだけ確かめる（ブラウザの確認ではなく、画面の中で）
 function askNone(n){

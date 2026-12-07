@@ -43,6 +43,9 @@ td .acts{display:flex;gap:5px;flex-wrap:wrap}
 .modal p{white-space:pre-line}
 button.del{color:#a33a2c;border-color:#d9b3ad}
 .modal button.pri.del{background:#a33a2c;border-color:#a33a2c;color:#fff}
+.wtabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+.wtabs button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.stt+.stt{margin-left:4px}
 .view{display:none}
 .view.on{display:block}
 .view h3{font-family:'Shippori Mincho',serif;font-weight:500;font-size:16px;margin:18px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
@@ -80,6 +83,16 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST = { invited:'まだ開いていない', answering:'回答中', submitted:'回答済み', closed:'締め切り' };
 const ITEM = new Map((ROOM?ROOM.items:[]).map(i=>[i.id,i]));
+// 回答する人：'all'＝ご家族一緒（answer）、'p1'・'p2'＝別々に答えた人（answers.p1 / p2）
+const DEFP = [{id:'p1',name:'ご主人様'},{id:'p2',name:'奥様'}];
+function peopleOf(r){ const ps=(Array.isArray(r.people)?r.people:[]).filter(p=>p&&['p1','p2'].includes(p.id)&&typeof p.name==='string'&&p.name.trim()).map(p=>({id:p.id,name:p.name.trim(),named:true})); return ps.length?ps:DEFP; }
+function whoLabel(r,id){ if(id==='all') return 'ご家族一緒'; const p=peopleOf(r).find(x=>x.id===id); return p ? (p.named ? p.name+' 様' : p.name) : id; }
+function ansOf(r,id){ const a = id==='all' ? r.answer : (r.answers && r.answers[id]); return (a && typeof a==='object') ? a : {}; }
+function hasAns(r,id){ const a=ansOf(r,id); return Object.keys(a.sel||{}).length>0 || !!(a.none&&a.none[ROOM.id]) || !!(a.memo&&a.memo[ROOM.id]); }
+function stOf(r,id){ if(r.status==='closed') return 'closed'; if(id==='all') return r.status||'invited'; return (r.pst&&r.pst[id])||'invited'; }
+// 回答がある人（一緒の回答は、前からの回答も含む）
+function whos(r){ return [{id:'all'}, ...peopleOf(r)].map(x=>x.id).filter(id=>hasAns(r,id) || stOf(r,id)==='answering' || stOf(r,id)==='submitted'); }
+let VW = 'all';
 let auth, db, me = null, rows = [], showAll = false, current = null;
 
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2400); }
@@ -89,7 +102,7 @@ function ask(text, yes='する', no='やめる', danger=false){ return new Promi
 const custUrl = t => new URL('./#' + t, location.href).href;
 function newToken(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', b=new Uint32Array(28); crypto.getRandomValues(b); return Array.from(b, x=>a[x % a.length]).join(''); }
 const fmt = ts => { try{ const d=ts&&ts.toDate?ts.toDate():null; if(!d) return '—'; return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; }catch(e){ return '—'; } };
-const lineText = (name, url) => `${name}様\nお世話になっております！\n次回のお打合せの前に、お庭のイメージを選んでいただけるページをお作りしました！\n気になる写真に「好き」を押していただき、最後に「回答を送る」を押していただければ大丈夫です🙇\n途中で閉じても、選んだものは残ります。\n選んでいただいた写真は、次回のお打合せで一緒に見ながらお話しさせてください！\n\n${url}\n\nこのURLは、ご家族の中だけでお使いください。
+const lineText = (name, url) => `${name}様\nお世話になっております！\n次回のお打合せの前に、お庭のイメージを選んでいただけるページをお作りしました！\n気になる写真に「好き」を押していただき、最後に「回答を送る」を押していただければ大丈夫です🙇\n途中で閉じても、選んだものは残ります。\nご夫婦で別々に答えたいときは、ページの「別々に答える」から選んでいただけます。\n選んでいただいた写真は、次回のお打合せで一緒に見ながらお話しさせてください！\n\n${url}\n\nこのURLは、ご家族の中だけでお使いください。
 お時間のあるときにご覧いただけますと幸いです！`;
 
 // 設定は firebase-config.js から読む。Firebaseの画面のコピーボタンで写したものを、そのまま貼っても読めるように、値だけを取り出す
@@ -121,7 +134,8 @@ function renderMain(){
   $('#main').innerHTML = `
   <div class="box make noprint"><h2>お客様のURLを作る</h2>
     <div class="row"><input type="text" id="nm" maxlength="40" placeholder="お名前（例：山田 太郎）"><span>様</span><button class="pri" id="mk">URLを作る</button></div>
-    <p class="note" style="margin-top:6px">お客様ごとに、推測できない番号つきのURLを作ります。お名前はお客様のページの上に「○○ 様」と出ます。同じお客様に2つ作らないでください。</p>
+    <div class="row" style="margin-top:8px"><span class="note">別々に答えるときのお名前（任意・2人まで）</span><input type="text" id="pa" maxlength="20" placeholder="例：太郎" style="min-width:140px"><input type="text" id="pb" maxlength="20" placeholder="例：花子" style="min-width:140px"></div>
+    <p class="note" style="margin-top:6px">お客様ごとに、推測できない番号つきのURLを作ります。お名前はお客様のページの上に「○○ 様」と出ます。同じお客様に2つ作らないでください。<br>ふだんはご家族一緒に答える形です。お客様が「別々に答える」を押すと、ご夫婦それぞれで答えて送れます（上のお名前が空なら「ご主人様」「奥様」と出ます）。</p>
     <div class="made" id="made"></div></div>
   <div class="box list noprint"><div class="row" style="justify-content:space-between"><h2 style="margin:0">回答の一覧</h2>
     <div class="row"><label class="note"><input type="checkbox" id="all"> ほかのスタッフの分も出す</label><button id="rl">読み込み直す</button></div></div>
@@ -136,14 +150,15 @@ async function make(){
   $('#mk').disabled = true;
   try{
     const t = newToken();
-    await setDoc(doc(db, COL, t), { name, rooms:['niwa'], status:'invited', createdBy:me.email.toLowerCase(), createdAt:serverTimestamp(), updatedAt:serverTimestamp(), answer:{v:1, sel:{}, none:{}, memo:{}} });
+    const people = [$('#pa').value, $('#pb').value].map(x=>x.trim().replace(/(様|さん)$/,'').trim().slice(0,20)).filter(Boolean).map((n,k)=>({id:'p'+(k+1), name:n}));
+    await setDoc(doc(db, COL, t), { name, rooms:['niwa'], status:'invited', createdBy:me.email.toLowerCase(), createdAt:serverTimestamp(), updatedAt:serverTimestamp(), answer:{v:1, sel:{}, none:{}, memo:{}}, ...(people.length?{people}:{}) });
     const url = custUrl(t);
     $('#made').innerHTML = `<div class="note">${esc(name)} 様のURL</div><code>${esc(url)}</code>
       <div class="row"><button id="cpu">URLをコピー</button><button id="cpl">LINEの文をコピー</button><a href="${esc(url)}" target="_blank" rel="noopener" style="font-size:13px">お客様の画面を開く</a></div>
       <div class="note" style="margin-top:8px">LINEの文（送る前に直してください。送るのはご自身で）</div><textarea id="lt">${esc(lineText(name,url))}</textarea>`;
     $('#made').classList.add('on');
     $('#cpu').onclick = ()=>copy(url); $('#cpl').onclick = ()=>copy($('#lt').value);
-    $('#nm').value = ''; await load();
+    $('#nm').value = ''; $('#pa').value = ''; $('#pb').value = ''; await load();
   }catch(e){ console.error(e); toast('作れませんでした（ログインと準備の設定を確かめてください）'); }
   $('#mk').disabled = false;
 }
@@ -158,8 +173,11 @@ async function load(){
     rows = s.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>((b.updatedAt&&b.updatedAt.seconds)||0)-((a.updatedAt&&a.updatedAt.seconds)||0));
   }catch(e){ console.error(e); $('#tbl').innerHTML='<p class="note">読み込めませんでした。</p>'; return; }
   if(!rows.length){ $('#tbl').innerHTML='<p class="note">まだありません。</p>'; return; }
-  $('#tbl').innerHTML = `<table><tr><th>お名前</th><th>状態</th><th>好き・★</th><th>最後の更新</th>${showAll?'<th>作った人</th>':''}<th></th></tr>${rows.map(r=>{ const st0=stats(r.answer), n=st0.list.length, b=st0.list.filter(x=>x.v.best).length;
-    return `<tr><td>${esc(r.name)} 様</td><td><span class="stt ${esc(r.status)}">${esc(ST[r.status]||r.status)}</span></td><td>${n}枚・★${b}</td><td>${fmt(r.updatedAt)}</td>${showAll?`<td class="note">${esc((r.createdBy||'').split('@')[0])}</td>`:''}
+  $('#tbl').innerHTML = `<table><tr><th>お名前</th><th>状態</th><th>好き・★</th><th>最後の更新</th>${showAll?'<th>作った人</th>':''}<th></th></tr>${rows.map(r=>{ const W=whos(r), multi=W.some(id=>id!=='all');
+    const cnt = id => { const s0=stats(ansOf(r,id)); return `${s0.list.length}枚・★${s0.list.filter(x=>x.v.best).length}`; };
+    const stc = r.status==='closed' ? `<span class="stt closed">${ST.closed}</span>` : (W.length ? W.map(id=>`<span class="stt ${esc(stOf(r,id))}">${multi?esc(whoLabel(r,id))+'：':''}${esc(ST[stOf(r,id)]||'')}</span>`).join('') : `<span class="stt invited">${ST.invited}</span>`);
+    const nc = W.length ? W.map(id=>(multi?esc(whoLabel(r,id))+' ':'')+cnt(id)).join('<br>') : '0枚・★0';
+    return `<tr><td>${esc(r.name)} 様</td><td>${stc}</td><td>${nc}</td><td>${fmt(r.updatedAt)}</td>${showAll?`<td class="note">${esc((r.createdBy||'').split('@')[0])}</td>`:''}
       <td><div class="acts"><button data-v="${esc(r.id)}">回答を見る</button><button data-u="${esc(r.id)}">URL</button>${r.status==='closed'?`<button data-o="${esc(r.id)}">再開</button>`:`<button data-c="${esc(r.id)}">締め切る</button>`}<button class="del" data-x="${esc(r.id)}">消す</button></div></td></tr>`; }).join('')}</table>`;
   $('#tbl').onclick = async e=>{ const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
     if(d.v) view(d.v);
@@ -184,15 +202,21 @@ function stats(a){
   list.sort((x,y)=>(y.v.best?1:0)-(x.v.best?1:0) || Object.keys(ROOM.groups).indexOf(x.i.g)-Object.keys(ROOM.groups).indexOf(y.i.g));
   return {list, gardens:so(gt), parts:so(pc)};
 }
-async function view(id, quiet){
+async function view(id, quiet, who){
+  if(current!==id) VW = 'all';
   current = id; let r = rows.find(x=>x.id===id);
   if(!r){ try{ const s=await getDoc(doc(db,COL,id)); if(s.exists()) r={id, ...s.data()}; }catch(e){} }
   if(!r) return;
-  const a=(r.answer&&typeof r.answer==='object')?r.answer:{}, st=stats(a), memo=(a.memo&&typeof a.memo[ROOM.id]==='string')?a.memo[ROOM.id].slice(0,500):'', none=!!(a.none&&a.none[ROOM.id]===true);
-  $('#view').innerHTML = `<div class="row noprint" style="justify-content:space-between"><h2 style="margin:0">${esc(r.name)} 様の回答</h2>
+  const W = whos(r); const tabs = W.length ? W : ['all'];
+  if(who) VW = who; if(!tabs.includes(VW)) VW = tabs[0];
+  const multi = tabs.some(x=>x!=='all'), wl = whoLabel(r,VW);
+  const a=ansOf(r,VW), st=stats(a), memo=(a.memo&&typeof a.memo[ROOM.id]==='string')?a.memo[ROOM.id].slice(0,500):'', none=!!(a.none&&a.none[ROOM.id]===true);
+  const sub = VW==='all' ? r.submittedAt : null;
+  $('#view').innerHTML = `<div class="row noprint" style="justify-content:space-between"><h2 style="margin:0">${esc(r.name)} 様の回答${multi?`<small style="font-size:14px;margin-left:8px">（${esc(wl)}）</small>`:''}</h2>
       <div class="row"><button id="cpb">ボードに取り込む用にコピー</button><button class="pri" id="pdf">PDF資料にする</button><button onclick="window.print()">この画面を印刷</button><button id="vx">閉じる</button></div></div>
-    <h2 style="display:none" class="printonly">${esc(r.name)} 様　お庭のイメージ</h2>
-    <p class="note">状態：${esc(ST[r.status]||r.status)}　最後の更新：${fmt(r.updatedAt)}${r.submittedAt?'　送った日時：'+fmt(r.submittedAt):''}</p>
+    ${multi?`<div class="wtabs noprint">${tabs.map(x=>`<button data-vw="${esc(x)}" aria-pressed="${x===VW}">${esc(whoLabel(r,x))}の回答（${stats(ansOf(r,x)).list.length}枚）</button>`).join('')}</div><p class="note noprint">ご夫婦で別々に答えた回答があります。ボタンで切り替えて見てください。</p>`:''}
+    <h2 style="display:none" class="printonly">${esc(r.name)} 様　お庭のイメージ${multi?'（'+esc(wl)+'）':''}</h2>
+    <p class="note">状態：${esc(ST[stOf(r,VW)]||'')}　最後の更新：${fmt(r.updatedAt)}${sub?'　送った日時：'+fmt(sub):''}</p>
     ${none?'<p style="margin-top:8px">「'+esc(ROOM.noneLabel)+'」にチェックあり</p>':''}
     <h3>好きな庭（多い順。★は2点）</h3>${st.gardens.length?`<div class="tags">${st.gardens.map(([g,n])=>`<span>${esc(g)} ${n}</span>`).join('')}</div>`:'<p class="note">なし</p>'}
     <h3>好きなところ（多い順）</h3>${st.parts.length?`<div class="tags">${st.parts.map(([g,n])=>`<span>${esc(g)} ${n}</span>`).join('')}</div>`:'<p class="note">なし</p>'}
@@ -200,8 +224,9 @@ async function view(id, quiet){
     <h3>選んだ写真（${st.list.length}枚）</h3>${st.list.length?`<div class="pics">${st.list.map(({i,v})=>`<div class="pic${v.best?' best':''}"><img src="${esc(i.f)}" alt=""><div class="l">${v.best?'<b style="color:var(--gold)">★ いちばん</b>　':''}${esc(ROOM.groups[i.g]||'')}<br>${esc(i.label)}　<span style="color:#8a8f97">${esc(i.id)}</span></div>${(v.parts||[]).length?`<div class="p">好き：${esc(v.parts.join('・'))}</div>`:''}</div>`).join('')}</div>`:'<p class="note">なし</p>'}`;
   $('#view').classList.add('on');
   $('#vx').onclick = ()=>{ current=null; $('#view').classList.remove('on'); };
-  $('#cpb').onclick = ()=>copy(JSON.stringify({type:'arrch-prehearing', v:1, name:r.name, rooms:r.rooms||['niwa'], answer:{sel:a.sel||{}, none:a.none||{}, memo:a.memo||{}}}));
-  $('#pdf').onclick = ()=>openReport(r, st, memo, none);
+  document.querySelectorAll('[data-vw]').forEach(b=>b.onclick=()=>view(id, true, b.dataset.vw));
+  $('#cpb').onclick = ()=>copy(JSON.stringify({type:'arrch-prehearing', v:1, name:r.name, who:wl, rooms:r.rooms||['niwa'], answer:{sel:a.sel||{}, none:a.none||{}, memo:a.memo||{}}}));
+  $('#pdf').onclick = ()=>openReport(r, st, memo, none, multi?wl:'');
   if(!quiet) $('#view').scrollIntoView({behavior:'smooth'});
 }
 
@@ -215,14 +240,14 @@ const rP = p => R_PLAB[p] || p;
 const rL = t => String(t||'').replace(/軒天/g,'軒の天井').replace(/シンボルツリー/g,'シンボルの木').replace(/アプローチ/g,'玄関までの道').replace(/植栽/g,'植物').replace(/\s*×\s*/g,'と');
 const absU = f => new URL(f, location.href).href;
 function d8(ts){ const d = ts && ts.seconds ? new Date(ts.seconds*1000) : new Date(); return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`; }
-function reportHtml(r, st, memo, none){
+function reportHtml(r, st, memo, none, wl){
   const bests = st.list.filter(x=>x.v.best);
   const others = st.list.filter(x=>!x.v.best);
   const maxG = st.gardens.length ? st.gardens[0][1] : 1;
   const pts = v => (v.parts||[]).length ? `<span class="pt">好きなところ：${esc(v.parts.map(rP).join('・'))}</span>` : '';
   const card = ({i,v}) => `<div class="card"><img src="${esc(absU(i.f))}" alt=""><div class="cap"><span class="en">${esc(R_GEN[i.g]||'')}</span><span class="gn">${esc(rG(i.g))}</span><span class="lb">${esc(rL(i.label))}</span>${pts(v)}</div></div>`;
   const day = d8(r.submittedAt||r.updatedAt);
-  return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>${esc(r.name)}様_お庭のイメージ_${day.replace(/\./g,'')}</title>
+  return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>${esc(r.name)}様_お庭のイメージ${wl?'_'+esc(wl.replace(/\s/g,'')):''}_${day.replace(/\./g,'')}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Shippori+Mincho:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -283,7 +308,7 @@ body{font-family:'Zen Kaku Gothic New','Yu Gothic',sans-serif;color:#3b3b3b;font
 <div class="page">
   <div class="logo">ARRCH</div>
   <div class="hero"><div class="bg">Garden Image</div><div class="en">GARDEN IMAGE</div>
-    <h1>${esc(r.name)}<small>様</small><br>お庭のイメージ</h1>
+    <h1>${esc(r.name)}<small>様</small><br>お庭のイメージ${wl?`<small style="margin-left:4mm">（${esc(wl)}の回答）</small>`:''}</h1>
     <div class="meta">${day}　｜　事前にお選びいただいたお庭の写真のまとめ</div></div>
   <p class="lead">次回のお打合せの前にお選びいただいた写真から、お好きなお庭の種類と、気に入っていただいたところをまとめました。お庭の計画の手がかりにさせていただきます。<br><small style="color:#6e7179">写真はARRCHで建てたお家の施工事例です。</small></p>
   ${bests.length===1?`<div class="sec"><h2><span class="en">FAVORITE</span>特にお好きな写真</h2><div class="best"><img src="${esc(absU(bests[0].i.f))}" alt=""><div><span class="tag">FAVORITE</span><span class="gn">${esc(rG(bests[0].i.g))}</span><span class="lb">${esc(rL(bests[0].i.label))}</span>${pts(bests[0].v)}</div></div></div>`:''}
@@ -294,10 +319,10 @@ body{font-family:'Zen Kaku Gothic New','Yu Gothic',sans-serif;color:#3b3b3b;font
   ${others.length?`<div class="sec photos"><h2><span class="en">SELECTED PHOTOS</span>そのほかの「好き」の写真（${others.length}枚）</h2><div class="grid">${others.map(card).join('')}</div></div>`:''}
 </div></body></html>`;
 }
-function openReport(r, st, memo, none){
+function openReport(r, st, memo, none, wl){
   const w = window.open('', '_blank');
   if(!w){ toast('新しい窓を開けませんでした。ポップアップを許可してください'); return; }
-  w.document.open(); w.document.write(reportHtml(r, st, memo, none)); w.document.close();
+  w.document.open(); w.document.write(reportHtml(r, st, memo, none, wl)); w.document.close();
 }
 start();
 </script>

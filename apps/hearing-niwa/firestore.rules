@@ -20,6 +20,18 @@ service cloud.firestore {
         && (!('memo' in a) || (a.memo is map && a.memo.keys().hasOnly(['niwa'])
             && (!('niwa' in a.memo) || (a.memo.niwa is string && a.memo.niwa.size() <= 500))));
     }
+    // 別々に答える人の回答（answers.p1 / answers.p2）。人の番号は p1・p2 だけ
+    function okPeople(m) {
+      return m is map && m.keys().hasOnly(['p1', 'p2'])
+        && (!('p1' in m) || okAnswer(m.p1))
+        && (!('p2' in m) || okAnswer(m.p2));
+    }
+    // 人ごとの状態（回答中・送信済み）
+    function okPst(m) {
+      return m is map && m.keys().hasOnly(['p1', 'p2'])
+        && (!('p1' in m) || m.p1 in ['answering', 'submitted'])
+        && (!('p2' in m) || m.p2 in ['answering', 'submitted']);
+    }
     match /preHearing/{token} {
       // お客様：URLの番号（推測できない28文字）を知っている人だけが、その1件を読める。一覧は取れない
       allow get: if token.size() >= 24 || isStaff();
@@ -30,17 +42,22 @@ service cloud.firestore {
         && request.resource.data.createdBy == request.auth.token.email.lower()
         && request.resource.data.status == 'invited'
         && request.resource.data.name is string
-        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40;
-      // お客様：締め切られていなければ、回答と状態だけ直せる（お名前・作った人は直せない）
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        // 別々に答える方のお名前（任意・2人まで）
+        && (!('people' in request.resource.data) || (request.resource.data.people is list && request.resource.data.people.size() <= 2));
+      // お客様：締め切られていなければ、回答と状態だけ直せる（お名前・作った人・答える人の名前は直せない）
+      // ご家族一緒の回答は answer、別々に答えた回答は answers.<人>・pst.<人>
       allow update: if isStaff()
         || (token.size() >= 24
             && resource.data.status != 'closed'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'status', 'updatedAt', 'submittedAt'])
-            && request.resource.data.status in ['answering', 'submitted']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answers', 'pst', 'status', 'updatedAt', 'submittedAt'])
+            && (request.resource.data.status in ['answering', 'submitted'] || request.resource.data.status == resource.data.status)
             && request.resource.data.updatedAt == request.time
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['submittedAt'])
                 || request.resource.data.submittedAt == request.time)
-            && okAnswer(request.resource.data.answer));
+            && (!('answer' in request.resource.data) || okAnswer(request.resource.data.answer))
+            && (!('answers' in request.resource.data) || okPeople(request.resource.data.answers))
+            && (!('pst' in request.resource.data) || okPst(request.resource.data.pst)));
       // スタッフだけが消せる（スタッフ用ページの「消す」。確認の画面を出してから）
       allow delete: if isStaff();
     }
