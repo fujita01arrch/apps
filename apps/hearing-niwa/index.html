@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>お庭のイメージ選び｜ARRCH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Shippori+Mincho:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#3b3b3b;--sub:#55595f;--navy:#5b6879;--blue:#717ea2;--line:#dcdfe5;--line2:#b4bbcb;--band:#eef0f4;--band2:#f6f7f9;--cream:#fbf4e8;--gold:#8c6d36}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Zen Kaku Gothic New',sans-serif;color:var(--ink);background:#fff;font-size:16px;line-height:1.85;letter-spacing:.03em;padding-bottom:96px}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;background:none;border:0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+header.top{background:var(--band);padding:26px 0 30px;position:relative;overflow:hidden}
+header.top .bg{position:absolute;right:-10px;bottom:-26px;font-family:'Gilda Display',serif;font-size:min(22vw,170px);color:#fff;line-height:1;letter-spacing:.06em;pointer-events:none;white-space:nowrap}
+.logo{font-family:'Gilda Display',serif;letter-spacing:.32em;color:var(--navy);font-size:15px}
+.en{font-family:'Gilda Display',serif;color:var(--blue);letter-spacing:.18em;font-size:13px}
+h1{font-family:'Shippori Mincho',serif;font-weight:500;font-size:clamp(24px,6.4vw,34px);letter-spacing:.06em;line-height:1.5;margin-top:14px;position:relative}
+.who{position:relative;margin-top:6px;color:var(--sub)}
+.who b{font-weight:500;color:var(--ink)}
+.intro{margin:26px 0 8px}
+.intro p{color:var(--sub)}
+.intro .lead2{margin-top:10px;color:var(--ink)}
+.intro .note2{font-size:14px;margin-top:8px}
+.step small{font-size:13px;color:var(--sub)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 6px}
+.step{border-top:3px solid var(--navy);background:var(--band2);padding:12px 14px}
+.step .n{font-family:'Gilda Display',serif;color:var(--blue);font-size:20px;line-height:1}
+.step .t{font-size:14.5px;margin-top:6px;line-height:1.65}
+@media (max-width:640px){.steps{grid-template-columns:1fr}.step{display:flex;gap:12px;align-items:baseline}.step .t{margin-top:0}}
+nav.grp{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);margin-top:18px}
+nav.grp .in{display:flex;gap:6px;overflow-x:auto;padding:10px 18px;max-width:1100px;margin:0 auto;scrollbar-width:none}
+nav.grp .in::-webkit-scrollbar{display:none}
+nav.grp a{flex:none;text-decoration:none;color:var(--navy);border:1px solid var(--line2);padding:4px 12px;font-size:13.5px;white-space:nowrap;background:#fff}
+nav.grp a .c{color:var(--blue);margin-left:4px;font-size:12px}
+nav.grp a.has{background:var(--navy);color:#fff;border-color:var(--navy)}
+nav.grp a.has .c{color:#dfe3ea}
+section.g{padding-top:56px;scroll-margin-top:58px}
+section.g h2{font-family:'Shippori Mincho',serif;font-weight:500;font-size:22px;letter-spacing:.05em;border-bottom:1px solid var(--ink);padding-bottom:6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+section.g h2 .en{font-size:12px}
+section.g h2 .cnt{font-family:'Zen Kaku Gothic New',sans-serif;font-size:13px;color:var(--sub);margin-left:auto}
+section.g .desc{color:var(--sub);font-size:14px;margin:8px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:900px){.grid{grid-template-columns:repeat(2,1fr);gap:12px}}
+@media (max-width:380px){.grid{gap:8px}}
+.card{position:relative;background:#fff}
+.card .ph{display:block;width:100%;aspect-ratio:4/3;background:var(--band2);overflow:hidden;padding:0}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .lab{font-size:13px;color:var(--sub);line-height:1.5;margin-top:6px;min-height:2.9em}
+.card .acts{display:flex;gap:6px;margin-top:6px}
+.btn-like,.btn-best{flex:1;border:1px solid var(--line2);background:#fff;color:var(--navy);padding:7px 4px;font-size:14px;line-height:1.3;min-height:40px}
+@media (max-width:480px){.btn-like,.btn-best{font-size:13px;letter-spacing:0;padding:6px 2px;white-space:nowrap}.chip{font-size:13px;padding:6px 10px;letter-spacing:0;min-height:40px}}
+.btn-like.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn-best.on{background:var(--cream);border-color:var(--gold);color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.card.liked .ph{outline:3px solid var(--navy);outline-offset:-3px}
+.card.best .ph{outline:3px solid var(--gold);outline-offset:-3px}
+.card .badge{position:absolute;top:8px;left:8px;background:var(--gold);color:#fff;font-size:12px;padding:2px 8px;display:none}
+.card.best .badge{display:block}
+.parts{margin-top:8px;display:none}
+.card.liked .parts{display:block}
+.parts .q{font-size:13px;color:var(--sub)}
+.parts .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.chip{border:1px solid var(--line);background:#fff;font-size:13px;padding:6px 10px;color:var(--sub);min-height:40px}
+.chip.on{border-color:var(--navy);color:var(--navy);background:var(--band);font-weight:500}
+.last{margin:46px 0 10px;padding:24px 20px;background:var(--band2)}
+.last h2{font-family:'Shippori Mincho',serif;font-weight:500;font-size:21px;letter-spacing:.05em}
+.last label.none{display:flex;gap:10px;align-items:flex-start;margin-top:14px;cursor:pointer}
+.last label.none input{width:20px;height:20px;margin-top:4px;accent-color:var(--navy)}
+.last textarea{width:100%;min-height:110px;border:1px solid var(--line2);background:#fff;padding:10px 12px;margin-top:12px;font-size:16px;line-height:1.7;resize:vertical}
+.last .small{font-size:13px;color:var(--sub);margin-top:4px}
+.send{display:block;width:100%;max-width:420px;margin:22px auto 0;background:var(--navy);color:#fff;padding:14px;font-size:17px;letter-spacing:.1em}
+.send:disabled{opacity:.5;cursor:default}
+.done{border:1px solid var(--line2);background:#fff;padding:16px 18px;margin-top:16px;display:none}
+.done.on{display:block}
+.done b{font-family:'Shippori Mincho',serif;font-weight:500;font-size:18px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .sum{flex:1;font-size:14px;line-height:1.5}
+.bar .sum .st{display:block;font-size:13px;color:var(--sub)}
+.bar .sum .st.err{color:#9a3b2f}
+.bar .go{background:var(--navy);color:#fff;padding:10px 16px;font-size:15px;white-space:nowrap}
+.msg{max-width:560px;margin:60px auto;padding:0 20px;text-align:center}
+.msg h1{font-size:24px}
+.msg p{color:var(--sub);margin-top:14px}
+.lb{position:fixed;inset:0;z-index:50;background:rgba(30,33,38,.94);display:none;flex-direction:column}
+.lb.on{display:flex}
+.lb .stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative;touch-action:pan-y}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.lb .x{position:absolute;top:calc(8px + env(safe-area-inset-top));right:10px;color:#fff;font-size:16px;border:1px solid rgba(255,255,255,.6);padding:10px 18px;z-index:2;background:rgba(0,0,0,.3)}
+.lb .nav{position:absolute;top:50%;transform:translateY(-50%);color:#fff;font-size:30px;width:48px;height:72px;background:rgba(0,0,0,.25)}
+.lb .prev{left:0}.lb .next{right:0}
+.lb .foot{background:#fff;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+.lb .foot .in{max-width:700px;margin:0 auto}
+.lb .foot .lab{font-size:13.5px;color:var(--sub);display:flex;justify-content:space-between;gap:10px}
+.lb .foot .acts{display:flex;gap:8px;margin-top:8px}
+.lb .foot .parts{display:block}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:9px 18px;font-size:14px;z-index:60;display:none;max-width:90vw;text-align:center}
+.toast.on{display:block}
+.hide{display:none!important}
+footer{margin:34px 0 0;color:#8a8f97;font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"><div class="msg"><p>読み込んでいます…</p></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="photos.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
+import { getFirestore, doc, getDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
+
+const ROOM = window.NIWA_ROOM;
+const COL = 'preHearing';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GDESC = {
+  naka:'建物に囲まれた庭。外からの目線を気にせず、窓を開けられます。',
+  shiba:'芝生を広めにとった庭。子どもが遊んだり、外で過ごしたりできます。',
+  mekakushi:'塀や板で道路からの目線をさえぎりつつ、ぐるりと囲いきらない庭。',
+  deck:'室内から続く、ウッドデッキやタイルのテラス。',
+  uchi:'リビングや窓から見える庭。家の中からの眺めも大切にしたい方に。',
+  shokusai:'植物・砂利・石で整えた庭や、玄関までの道。'
+};
+const GLAB = {shokusai:'植物・砂利・玄関までの道'};
+const PLAB = {'植栽・木':'植物・木','広さ':'庭の広さ'};
+const gName = g => GLAB[g] || ROOM.groups[g];
+const pName = p => PLAB[p] || p;
+const lab = t => String(t||'').replace(/軒天/g,'軒の天井').replace(/シンボルツリー/g,'シンボルの木').replace(/アプローチ/g,'玄関までの道').replace(/植栽/g,'植物').replace(/\s*×\s*/g,'と');
+const GEN = {naka:'Courtyard',shiba:'Lawn',mekakushi:'Screened',deck:'Deck & Terrace',uchi:'View from inside',shokusai:'Planting & Approach'};
+
+const token = (location.hash || '').replace(/^#/, '').replace(/^k=/, '').trim();
+let db, ref, DOC = null;
+let A = { v:1, sel:{}, none:{}, memo:{} };
+let status = 'invited';
+let BASE = 0; // 最後に読んだ／書いたサーバーの更新時刻（秒）
+let saveTimer = null, saving = false, dirty = false;
+const LSKEY = 'arrch-niwa-' + token;
+
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2200); }
+function msg(title, body){ $('#app').innerHTML = `<div class="msg"><div class="logo">ARRCH</div><h1>${esc(title)}</h1><p>${body}</p></div>`; }
+
+function cleanAnswer(d){
+  const o = { v:1, sel:{}, none:{}, memo:{} };
+  if(!d || typeof d!=='object') return o;
+  const ids = new Set(ROOM.items.map(i=>i.id)); let best=false;
+  if(d.sel && typeof d.sel==='object') Object.keys(d.sel).forEach(id=>{ const v=d.sel[id]; if(!ids.has(id)||!v||typeof v!=='object') return;
+    let b=!!v.best; if(b){ if(best) b=false; else best=true; }
+    o.sel[id] = { best:b, parts:(Array.isArray(v.parts)?v.parts:[]).filter((p,k,a)=>ROOM.parts.includes(p)&&a.indexOf(p)===k) }; });
+  if(d.none && d.none[ROOM.id]===true) o.none[ROOM.id]=true;
+  if(d.memo && typeof d.memo[ROOM.id]==='string' && d.memo[ROOM.id]) o.memo[ROOM.id]=d.memo[ROOM.id].slice(0,500);
+  return o;
+}
+
+async function start(){
+  if(!ROOM){ msg('ページを開けませんでした','時間をおいて、もう一度開いてください。'); return; }
+  if(!/^[A-Za-z0-9]{24,64}$/.test(token)){ msg('URLが正しくないようです','お送りしたURLを、最後まで含めて開いてください。開けないときは、担当者へお知らせください。'); return; }
+  const cfg = window.HEARING_FIREBASE_CONFIG;
+  if(!cfg || !cfg.projectId){ msg('ただいま準備中です','このページはまだ準備中です。お手数ですが、担当者へお知らせください。'); return; }
+  try{
+    db = getFirestore(initializeApp(cfg));
+    ref = doc(db, COL, token);
+    const snap = await getDoc(ref);
+    if(!snap.exists()){ msg('このURLは使えません','お手数ですが、担当者へお知らせください。'); return; }
+    DOC = snap.data();
+  }catch(e){ console.error(e); msg('読み込めませんでした','電波のよい所で、もう一度開いてください。続くときは、担当者へお知らせください。'); return; }
+  status = DOC.status || 'invited';
+  A = cleanAnswer(DOC.answer);
+  // 送れずに閉じた分があれば、この端末に残した方を使う
+  // ただし、締め切り後と、ほかの端末で後から直された（サーバーの方が新しい）ときは使わない
+  const srvT = (DOC.updatedAt && DOC.updatedAt.seconds) || 0;
+  try{ const l = JSON.parse(localStorage.getItem(LSKEY)||'null'); if(l && l.pending && l.answer){ if(status!=='closed' && (l.base||0) >= srvT){ A = cleanAnswer(l.answer); dirty = true; } else localStorage.removeItem(LSKEY); } }catch(e){}
+  BASE = srvT;
+  render();
+  if(dirty && status!=='closed') queueSave(true);
+}
+
+function counts(){ const v=Object.values(A.sel); return { like:v.length, best:v.filter(x=>x.best).length }; }
+function groupItems(g){ return ROOM.items.filter(i=>i.g===g); }
+
+function cardHtml(i){
+  const v = A.sel[i.id];
+  return `<div class="card${v?' liked':''}${v&&v.best?' best':''}" data-id="${esc(i.id)}">
+    <span class="badge">★ いちばん</span>
+    <button class="ph" data-zoom="${esc(i.id)}" aria-label="大きく見る"><img loading="lazy" decoding="async" src="${esc(i.f)}" alt="${esc(lab(i.label))}"></button>
+    <div class="lab">${esc(lab(i.label))}</div>
+    <div class="acts"><button class="btn-like${v?' on':''}" data-like="${esc(i.id)}">${v?'♥ 好き':'♡ 好き'}</button><button class="btn-best${v&&v.best?' on':''}" data-best="${esc(i.id)}">★ いちばん</button></div>
+    ${partsHtml(i)}
+  </div>`;
+}
+function partsHtml(i){
+  const v = A.sel[i.id];
+  return `<div class="parts"><div class="q">どこが好き？（押さなくても大丈夫です）</div><div class="chips">${ROOM.parts.map(p=>`<button class="chip${v&&v.parts.includes(p)?' on':''}" data-part="${esc(i.id)}|${esc(p)}">${esc(pName(p))}</button>`).join('')}</div></div>`;
+}
+
+function render(){
+  const closed = status==='closed';
+  const gs = Object.keys(ROOM.groups).filter(g=>groupItems(g).length);
+  const name = DOC.name ? `<b>${esc(DOC.name)}</b> 様` : '';
+  let h = `<header class="top"><div class="bg">Garden</div><div class="wrap">
+    <div class="logo">ARRCH</div>
+    <h1>お庭のイメージ選び</h1>
+    <div class="who">${name}</div></div></header>
+  <div class="wrap intro">
+    <p>次回のお打合せの前に、好きなお庭の写真を選んでください。ARRCHで建てたお家の写真です。外から見た庭と、室内から窓越しに見た庭があります。</p>
+    <p class="lead2">写真は6種類・全部で${ROOM.items.length}枚あります。<b>全部見なくて大丈夫です。</b>気になる種類だけでも構いません。「好き」は5〜10枚くらいが目安です（10分ほど）。</p>
+    <div class="steps">
+      <div class="step"><div class="n">01</div><div class="t">気になる写真に<br>「♡ 好き」（何枚でも）</div></div>
+      <div class="step"><div class="n">02</div><div class="t">理想にいちばん近い1枚に「★ いちばん」<br><small>（全部で1枚だけ）</small></div></div>
+      <div class="step"><div class="n">03</div><div class="t">最後に、いちばん下の<br>「回答を送る」を押す</div></div>
+    </div>
+    <p class="note2">「好き」にすると、写真の下に「どこが好き？」が出ます。押せるときだけで大丈夫です。写真を押すと大きく見られます。<br>選んだものは自動で保存されます。途中で閉じても、LINEのURLからもう一度開けば続きから選べます。<br>「回答を送る」を押すと担当者に届き、次回のお打合せで一緒に見ながらお話しします。</p>
+    <p class="note2"><b>まずは下の種類の名前を押して、写真を見ていってください。</b></p>
+    ${closed?'<p style="margin-top:10px;color:var(--gold)">この回答は受付を終えました。選んだものは見られますが、直すことはできません。</p>':''}
+  </div>
+  <nav class="grp"><div class="in">${gs.map(g=>`<a href="#g-${g}" data-g="${g}">${esc(gName(g))}<span class="c"></span></a>`).join('')}</div></nav>
+  <div class="wrap">`;
+  gs.forEach(g=>{ const it=groupItems(g);
+    h += `<section class="g" id="g-${g}"><h2>${esc(gName(g))}<span class="en">${esc(GEN[g]||'')}</span><span class="cnt">${it.length}枚</span></h2>
+      <p class="desc">${esc(GDESC[g]||'')}</p><div class="grid">${it.map(cardHtml).join('')}</div></section>`; });
+  h += `<div class="last" id="last">
+            <h2>最後に、ひとこと</h2>
+      <label class="none"><input type="checkbox" id="none" ${A.none[ROOM.id]?'checked':''}><span>${esc(ROOM.noneLabel||'庭はいらない・まだ決められない')}</span></label>
+      <textarea id="memo" maxlength="500" placeholder="${esc(ROOM.memoPh||'ひとこと')}">${esc(A.memo[ROOM.id]||'')}</textarea>
+      <div class="small">写真にない庭のイメージや、お手入れ・使い方のご希望も、気軽にお書きください。書かなくても送れます。</div>
+      <button class="send" id="send">回答を送る</button>
+      <div class="done${status==='submitted'?' on':''}" id="done"><b>ありがとうございました。</b><br>回答を受け取りました。次回のお打合せで、一緒に見ながらお話しします。あとから選び直しても、そのまま担当者に届きます。</div>
+    </div>
+    <footer>ARRCH　お庭のイメージ選び</footer>
+  </div>
+  <div class="bar"><div class="in"><div class="sum"><span id="cnt"></span><span class="st" id="st"></span></div><button class="go" id="go">回答を送る</button></div></div>
+  <div class="lb" id="lb"><div class="stage"><button class="x" id="lbx">閉じる</button><button class="nav prev" id="lbp" aria-label="前へ">‹</button><img id="lbimg" alt=""><button class="nav next" id="lbn" aria-label="次へ">›</button></div>
+    <div class="foot"><div class="in" id="lbfoot"></div></div></div>`;
+  $('#app').innerHTML = h;
+  if(closed){ document.querySelectorAll('.acts button,.chip,#none,#memo,#send,#go').forEach(b=>b.disabled=true); }
+  bind(); refreshBar(); refreshNav();
+  setSt(status==='submitted' ? '送りました（直すと自動で届きます）' : (status==='answering' ? '途中まで保存されています' : ''));
+}
+
+function refreshCard(id){
+  const i = ROOM.items.find(x=>x.id===id); const el = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  if(i && el){ const t=document.createElement('div'); t.innerHTML=cardHtml(i); el.replaceWith(t.firstElementChild); }
+}
+function refreshBar(){ const c=counts(); $('#cnt').textContent = `好き ${c.like}枚・★ ${c.best}枚`; }
+function refreshNav(){ document.querySelectorAll('nav.grp a').forEach(a=>{ const n=groupItems(a.dataset.g).filter(i=>A.sel[i.id]).length; a.classList.toggle('has',n>0); a.querySelector('.c').textContent = n?`♥${n}`:''; }); }
+function setSt(t, err){ const el=$('#st'); if(!el) return; el.textContent=t; el.classList.toggle('err',!!err); }
+
+function like(id){ if(A.sel[id]) delete A.sel[id]; else { A.sel[id]={best:false,parts:[]}; delete A.none[ROOM.id]; const n=$('#none'); if(n) n.checked=false; } changed([id]); }
+function best(id){ const was=A.sel[id]&&A.sel[id].best, ch=[id];
+  Object.keys(A.sel).forEach(k=>{ if(A.sel[k].best){ A.sel[k].best=false; ch.push(k); } });
+  if(!was){ if(ch.length>1) toast('「★ いちばん」をこの写真に移しました'); A.sel[id]=A.sel[id]||{best:false,parts:[]}; A.sel[id].best=true; delete A.none[ROOM.id]; const n=$('#none'); if(n) n.checked=false; }
+  changed([...new Set(ch)]); }
+function part(id,p){ const v=A.sel[id]; if(!v) return; const j=v.parts.indexOf(p); j<0?v.parts.push(p):v.parts.splice(j,1); changed([id]); }
+function changed(ids){ ids.forEach(refreshCard); refreshBar(); refreshNav(); if(lbOpen()) renderLB(); queueSave(); }
+
+function queueSave(now){
+  if(status==='closed') return;
+  dirty = true;
+  try{ localStorage.setItem(LSKEY, JSON.stringify({pending:true, base:BASE, answer:A})); }catch(e){}
+  setSt('保存しています…');
+  clearTimeout(saveTimer); saveTimer = setTimeout(save, now?50:900);
+}
+// 保存は1つずつ順に（送る途中に自動保存が重なっても、送った結果が正しく返るように）
+let chain = Promise.resolve(true);
+function save(submit){ chain = chain.then(()=>doSave(submit), ()=>doSave(submit)); return chain; }
+async function doSave(submit){
+  saving = true; const snapA = JSON.parse(JSON.stringify(A));
+  const next = submit ? 'submitted' : (status==='submitted' ? 'submitted' : 'answering');
+  const data = { answer:snapA, status:next, updatedAt:serverTimestamp() };
+  if(submit) data.submittedAt = serverTimestamp();
+  try{
+    // 電波がないと返事が来ないままになるので、15秒で区切る（書き込みは裏で続き、つながれば届く）
+    await Promise.race([updateDoc(ref, data), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),15000))]);
+    status = next; saving = false;
+    // 下書きの比べに使う時刻は、この端末の時計ではなくサーバーの時刻を読み直す
+    try{ const s2 = await Promise.race([getDoc(ref), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]); const t2 = s2.exists() && s2.data().updatedAt; if(t2 && t2.seconds) BASE = t2.seconds; }catch(_){ }
+    if(JSON.stringify(snapA)===JSON.stringify(A)){ dirty=false; try{ localStorage.removeItem(LSKEY); }catch(e){} }
+    setSt(status==='submitted' ? '送りました（直すと自動で届きます）' : '保存しました');
+    return true;
+  }catch(e){
+    console.error(e); saving = false;
+    if(e && e.code==='permission-denied'){ status='closed'; dirty=false; try{ localStorage.removeItem(LSKEY); }catch(_){} setSt('受付を終えたか、保存できない状態です。担当者へお知らせください', true); document.querySelectorAll('.acts button,.chip,#none,#memo,#send,#go').forEach(b=>b.disabled=true); return false; }
+    setSt('保存できませんでした。電波のよい所で、もう一度押してください（この端末には残っています）', true);
+    return false;
+  }
+}
+async function submit(){
+  clearTimeout(saveTimer);
+  const c = counts();
+  if(!c.like && !A.none[ROOM.id] && !(A.memo[ROOM.id]||'').trim()){ toast('写真に「好き」を付けるか、ひとことを書いてから送ってください'); return; }
+  $('#send').disabled = true; $('#go').disabled = true;
+  const ok = await save(true);
+  $('#send').disabled = false; $('#go').disabled = false;
+  if(ok){ $('#done').classList.add('on'); $('#last').scrollIntoView({behavior:'smooth'}); toast('回答を送りました。ありがとうございました'); }
+}
+
+function bind(){
+  const app = $('#app');
+  app.addEventListener('click', e=>{
+    if(e.target.closest('#lb')) return; // 大きく見る画面の中は、下の #lbfoot で扱う
+    const t = e.target.closest('[data-like],[data-best],[data-part],[data-zoom]'); if(!t || t.disabled) return;
+    const d = t.dataset;
+    if(d.zoom){ openLB(d.zoom); return; }
+    if(status==='closed') return;
+    if(d.like) like(d.like); else if(d.best) best(d.best); else if(d.part){ const k=d.part.indexOf('|'); part(d.part.slice(0,k), d.part.slice(k+1)); }
+  });
+  $('#none').addEventListener('change', e=>{
+    if(e.target.checked){ const n=Object.keys(A.sel).length; if(n){ e.target.checked=false; askNone(n); return; } A.none[ROOM.id]=true; }
+    else delete A.none[ROOM.id];
+    refreshBar(); refreshNav(); queueSave(); });
+  $('#memo').addEventListener('input', e=>{ const v=e.target.value.slice(0,500); if(v) A.memo[ROOM.id]=v; else delete A.memo[ROOM.id]; queueSave(); });
+  $('#send').addEventListener('click', submit);
+  $('#go').addEventListener('click', ()=>{ $('#last').scrollIntoView({behavior:'smooth'}); setTimeout(()=>$('#memo').focus({preventScroll:true}),500); });
+  $('#lbx').addEventListener('click', closeLB); $('#lbp').addEventListener('click', ()=>moveLB(-1)); $('#lbn').addEventListener('click', ()=>moveLB(1));
+  $('#lb').addEventListener('click', e=>{ if(e.target.classList.contains('stage')) closeLB(); });
+  $('#lbfoot').addEventListener('click', e=>{ e.stopPropagation(); const t=e.target.closest('[data-like],[data-best],[data-part]'); if(!t||t.disabled||status==='closed') return; const d=t.dataset;
+    if(d.like) like(d.like); else if(d.best) best(d.best); else { const k=d.part.indexOf('|'); part(d.part.slice(0,k), d.part.slice(k+1)); } });
+  let sx=null; const st=$('#lb .stage');
+  st.addEventListener('touchstart', e=>{ sx=e.touches[0].clientX; }, {passive:true});
+  st.addEventListener('touchend', e=>{ if(sx==null) return; const dx=e.changedTouches[0].clientX-sx; sx=null; if(Math.abs(dx)>50) moveLB(dx<0?1:-1); });
+  document.addEventListener('keydown', e=>{ if(!lbOpen()) return; if(e.key==='Escape') closeLB(); else if(e.key==='ArrowRight') moveLB(1); else if(e.key==='ArrowLeft') moveLB(-1); });
+  window.addEventListener('beforeunload', e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden' && dirty){ clearTimeout(saveTimer); save(); } });
+}
+// 庭はいらない：選んだ写真があるときだけ確かめる（ブラウザの確認ではなく、画面の中で）
+function askNone(n){
+  {
+    const box=document.createElement('div'); box.className='lb on'; box.style.alignItems='center'; box.style.justifyContent='center';
+    box.innerHTML=`<div style="background:#fff;max-width:420px;margin:20px;padding:22px 20px"><p>「好き」にした写真が ${n}枚 あります。外して「${esc(ROOM.noneLabel||'庭はいらない')}」にしますか。</p><div style="display:flex;gap:10px;margin-top:16px"><button class="btn-like" data-a="no">やめる</button><button class="btn-like on" data-a="yes">外す</button></div></div>`;
+    document.body.appendChild(box);
+    box.addEventListener('click', e=>{ const b=e.target.closest('[data-a]'); if(!b && e.target!==box) return; box.remove();
+      if(b && b.dataset.a==='yes'){ const ids=Object.keys(A.sel); A.sel={}; A.none[ROOM.id]=true; $('#none').checked=true; ids.forEach(refreshCard); refreshBar(); refreshNav(); queueSave(); } });
+  }
+}
+
+let lbList=[], lbI=0;
+const lbOpen = ()=> $('#lb') && $('#lb').classList.contains('on');
+function openLB(id){ lbList = Object.keys(ROOM.groups).flatMap(g=>groupItems(g)); lbI = Math.max(0, lbList.findIndex(i=>i.id===id)); $('#lb').classList.add('on'); document.body.style.overflow='hidden'; renderLB(); }
+function closeLB(){ $('#lb').classList.remove('on'); document.body.style.overflow=''; }
+function moveLB(d){ lbI = (lbI + d + lbList.length) % lbList.length; renderLB(); }
+function renderLB(){
+  const i = lbList[lbI]; if(!i) return; const v = A.sel[i.id]; const closed = status==='closed';
+  $('#lbimg').src = i.f; $('#lbimg').alt = lab(i.label);
+  $('#lbfoot').innerHTML = `<div class="lab"><span>${esc(lab(i.label))}</span><span>${esc(gName(i.g)||'')}　${lbI+1} / ${lbList.length}</span></div>
+    <div class="acts"><button class="btn-like${v?' on':''}" data-like="${esc(i.id)}" ${closed?'disabled':''}>${v?'♥ 好き':'♡ 好き'}</button><button class="btn-best${v&&v.best?' on':''}" data-best="${esc(i.id)}" ${closed?'disabled':''}>★ いちばん</button></div>
+    ${v?partsHtml(i):''}`;
+  if(closed) $('#lbfoot').querySelectorAll('.chip').forEach(b=>b.disabled=true);
+}
+
+start();
+</script>
+</body>
+</html>

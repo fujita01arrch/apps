@@ -1,0 +1,47 @@
+rules_version = '2';
+// お庭のイメージ選び（事前ヒアリング）用。
+// ★ このための新しいFirebaseプロジェクト（例 arrch-prehearing）にだけ貼る。
+//   ルールはプロジェクトに1つで、貼ると前のルールが全部置き換わるため、ARRCHマネージャー（hikitugi-539c8）など既存のプロジェクトには貼らない。
+// 「Firestore Database」→「ルール」に全部貼って「公開」する。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isStaff() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('.*@hakuto-k[.]jp$');
+    }
+    // お客様が書く answer の形：v・sel・none・memo だけ。写真は300枚まで、ひとことは500字まで
+    function okAnswer(a) {
+      return a is map
+        && a.keys().hasOnly(['v', 'sel', 'none', 'memo'])
+        && a.sel is map && a.sel.size() <= 300
+        // いまは庭（niwa）だけ。部屋を足すときは hasOnly に足す
+        && (!('none' in a) || (a.none is map && a.none.keys().hasOnly(['niwa'])))
+        && (!('memo' in a) || (a.memo is map && a.memo.keys().hasOnly(['niwa'])
+            && (!('niwa' in a.memo) || (a.memo.niwa is string && a.memo.niwa.size() <= 500))));
+    }
+    match /preHearing/{token} {
+      // お客様：URLの番号（推測できない28文字）を知っている人だけが、その1件を読める。一覧は取れない
+      allow get: if token.size() >= 24 || isStaff();
+      // スタッフ：一覧・作成（作った人は自分のアドレス）・締め切り
+      allow list: if isStaff();
+      allow create: if isStaff()
+        && token.size() >= 24
+        && request.resource.data.createdBy == request.auth.token.email.lower()
+        && request.resource.data.status == 'invited'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40;
+      // お客様：締め切られていなければ、回答と状態だけ直せる（お名前・作った人は直せない）
+      allow update: if isStaff()
+        || (token.size() >= 24
+            && resource.data.status != 'closed'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'status', 'updatedAt', 'submittedAt'])
+            && request.resource.data.status in ['answering', 'submitted']
+            && request.resource.data.updatedAt == request.time
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['submittedAt'])
+                || request.resource.data.submittedAt == request.time)
+            && okAnswer(request.resource.data.answer));
+      allow delete: if false;
+    }
+  }
+}
