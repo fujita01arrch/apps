@@ -340,10 +340,21 @@ async function doSave(submit){
   const who = WHO; let data;
   if(who==='all'){ data = { answer:snapA, status:next, updatedAt:serverTimestamp() }; if(submit) data.submittedAt = serverTimestamp(); }
   else { data = { ['answers.'+who]:snapA, ['pst.'+who]:next, updatedAt:serverTimestamp() }; }
+  // 送ったときは、回数・時刻・送った中身・前回送った中身を残す（スタッフが「送り直し」と違いを見られるように）
+  let sendRec = null;
+  if(submit){
+    const ps = (DOC && DOC.sends && DOC.sends[who]) || null;
+    const legacy = !ps && (who==='all' ? !!(DOC && DOC.submittedAt) : !!(DOC && DOC.pst && DOC.pst[who]==='submitted'));
+    sendRec = { c:(ps && ps.c ? ps.c : (legacy ? 1 : 0)) + 1, at:serverTimestamp(), first:(ps && ps.first) || (legacy && who==='all' && DOC.submittedAt) || serverTimestamp(), last:cleanAnswer(snapA) };
+    if(ps && ps.last){ sendRec.prev = ps.last; if(ps.at) sendRec.pat = ps.at; }
+    else if(legacy && who==='all' && DOC.submittedAt) sendRec.pat = DOC.submittedAt;
+    data['sends.'+who] = sendRec;
+  }
   try{
     // 電波がないと返事が来ないままになるので、15秒で区切る（書き込みは裏で続き、つながれば届く）
     await Promise.race([updateDoc(ref, data), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),15000))]);
     status = next; saving = false; FROM = JSON.stringify(cleanAnswer(snapA));
+    if(sendRec){ DOC.sends = Object.assign({}, DOC.sends||{}, {[who]:Object.assign({}, sendRec, {at:null, first:(DOC.sends&&DOC.sends[who]&&DOC.sends[who].first)||null})}); }
     if(who==='all'){ DOC.answer = snapA; DOC.status = next; } else { DOC.answers = Object.assign({}, DOC.answers||{}, {[who]:snapA}); DOC.pst = Object.assign({}, DOC.pst||{}, {[who]:next}); }
     // 下書きの比べに使う時刻は、この端末の時計ではなくサーバーの時刻を読み直す
     try{ const s2 = await Promise.race([getDoc(ref), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]); const t2 = s2.exists() && s2.data().updatedAt; if(t2 && t2.seconds) BASE = t2.seconds; }catch(_){ }

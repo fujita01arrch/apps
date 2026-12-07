@@ -32,6 +32,21 @@ service cloud.firestore {
         && (!('p1' in m) || m.p1 in ['answering', 'submitted'])
         && (!('p2' in m) || m.p2 in ['answering', 'submitted']);
     }
+    // 送った記録（sends.all / sends.p1 / sends.p2）：回数・時刻・送った中身・前回送った中身
+    function okSend(x) {
+      return x is map && x.keys().hasOnly(['c', 'at', 'first', 'last', 'prev', 'pat'])
+        && x.c is int && x.c >= 1 && x.c <= 999
+        && x.at is timestamp && x.first is timestamp
+        && okAnswer(x.last)
+        && (!('prev' in x) || okAnswer(x.prev))
+        && (!('pat' in x) || x.pat is timestamp);
+    }
+    function okSends(m) {
+      return m is map && m.keys().hasOnly(['all', 'p1', 'p2'])
+        && (!('all' in m) || okSend(m.all))
+        && (!('p1' in m) || okSend(m.p1))
+        && (!('p2' in m) || okSend(m.p2));
+    }
     match /preHearing/{token} {
       // お客様：URLの番号（推測できない28文字）を知っている人だけが、その1件を読める。一覧は取れない
       allow get: if token.size() >= 24 || isStaff();
@@ -50,14 +65,15 @@ service cloud.firestore {
       allow update: if isStaff()
         || (token.size() >= 24
             && resource.data.status != 'closed'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answers', 'pst', 'status', 'updatedAt', 'submittedAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answers', 'pst', 'status', 'updatedAt', 'submittedAt', 'sends'])
             && (request.resource.data.status in ['answering', 'submitted'] || request.resource.data.status == resource.data.status)
             && request.resource.data.updatedAt == request.time
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['submittedAt'])
                 || request.resource.data.submittedAt == request.time)
             && (!('answer' in request.resource.data) || okAnswer(request.resource.data.answer))
             && (!('answers' in request.resource.data) || okPeople(request.resource.data.answers))
-            && (!('pst' in request.resource.data) || okPst(request.resource.data.pst)));
+            && (!('pst' in request.resource.data) || okPst(request.resource.data.pst))
+            && (!('sends' in request.resource.data) || okSends(request.resource.data.sends)));
       // スタッフだけが消せる（スタッフ用ページの「消す」。確認の画面を出してから）
       allow delete: if isStaff();
     }
