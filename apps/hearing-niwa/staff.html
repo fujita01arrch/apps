@@ -233,14 +233,14 @@ body{font-family:'Zen Kaku Gothic New','Yu Gothic',sans-serif;color:#3b3b3b;font
 .page{max-width:182mm;margin:0 auto}
 .logo{font-family:'Gilda Display',serif;letter-spacing:.32em;color:#5b6879;font-size:11pt}
 .hero{background:#eef0f4;padding:12mm 10mm 9mm;position:relative;overflow:hidden;margin-top:5mm}
-.hero .bg{position:absolute;right:-3mm;bottom:-6mm;font-family:'Gilda Display',serif;font-size:56pt;color:#fff;letter-spacing:.04em;white-space:nowrap;line-height:1}
+.hero .bg{position:absolute;right:4mm;top:3mm;font-family:'Gilda Display',serif;font-size:40pt;color:#fff;letter-spacing:.04em;white-space:nowrap;line-height:1}
 .hero .en{font-family:'Gilda Display',serif;color:#717ea2;letter-spacing:.18em;font-size:10pt;position:relative}
 .hero h1{font-family:'Shippori Mincho','Yu Mincho',serif;font-weight:500;font-size:22pt;letter-spacing:.05em;line-height:1.6;position:relative;margin-top:2mm}
 .hero h1 small{font-size:13pt;margin-left:2mm}
 .hero .meta{font-size:9pt;color:#6e7179;margin-top:3mm;position:relative}
 .lead{margin-top:7mm;font-size:10pt;color:#55595f}
 .sec{margin-top:9mm;break-inside:avoid}
-.sec h2{font-family:'Shippori Mincho','Yu Mincho',serif;font-weight:500;font-size:14pt;letter-spacing:.05em;border-bottom:1px solid #3b3b3b;padding-bottom:1.5mm;margin-bottom:4mm;break-after:avoid}
+.sec h2{break-inside:avoid;font-family:'Shippori Mincho','Yu Mincho',serif;font-weight:500;font-size:14pt;letter-spacing:.05em;border-bottom:1px solid #3b3b3b;padding-bottom:1.5mm;margin-bottom:4mm;break-after:avoid}
 .sec h2 .en{display:block;font-family:'Gilda Display',serif;font-weight:400;color:#717ea2;font-size:9pt;letter-spacing:.18em}
 .best{display:grid;grid-template-columns:1.35fr 1fr;gap:6mm;align-items:end}
 .best img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
@@ -262,7 +262,8 @@ body{font-family:'Zen Kaku Gothic New','Yu Gothic',sans-serif;color:#3b3b3b;font
 .chips span b{font-family:'Gilda Display',serif;font-weight:400;color:#5b6879;margin-left:2mm}
 .memo{background:#f6f7f9;border-left:3px solid #5b6879;padding:4mm 5mm;white-space:pre-wrap;font-size:10pt}
 .none{background:#f6f7f9;padding:3mm 5mm;font-size:10pt;margin-bottom:2mm}
-.photos{break-inside:auto}
+.photos{break-inside:auto;break-before:page;margin-top:0}
+.favs{break-inside:auto}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
 .card{break-inside:avoid}
 .card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
@@ -284,14 +285,13 @@ body{font-family:'Zen Kaku Gothic New','Yu Gothic',sans-serif;color:#3b3b3b;font
   <div class="hero"><div class="bg">Garden Image</div><div class="en">GARDEN IMAGE</div>
     <h1>${esc(r.name)}<small>様</small><br>お庭のイメージ</h1>
     <div class="meta">${day}　｜　事前にお選びいただいたお庭の写真のまとめ</div></div>
-  <p class="lead">次回のお打合せの前にお選びいただいた写真から、お好きなお庭の種類と、気に入っていただいたところをまとめました。お庭の計画の手がかりにさせていただきます。</p>
+  <p class="lead">次回のお打合せの前にお選びいただいた写真から、お好きなお庭の種類と、気に入っていただいたところをまとめました。お庭の計画の手がかりにさせていただきます。<br><small style="color:#6e7179">写真はARRCHで建てたお家の施工事例です。</small></p>
   ${bests.length===1?`<div class="sec"><h2><span class="en">FAVORITE</span>特にお好きな写真</h2><div class="best"><img src="${esc(absU(bests[0].i.f))}" alt=""><div><span class="tag">FAVORITE</span><span class="gn">${esc(rG(bests[0].i.g))}</span><span class="lb">${esc(rL(bests[0].i.label))}</span>${pts(bests[0].v)}</div></div></div>`:''}
-  ${bests.length>1?`<div class="sec photos"><h2><span class="en">FAVORITE</span>特にお好きな写真（${bests.length}枚）</h2><div class="grid">${bests.map(card).join('')}</div></div>`:''}
+  ${bests.length>1?`<div class="sec favs"><h2><span class="en">FAVORITE</span>特にお好きな写真（${bests.length}枚）</h2><div class="grid">${bests.map(card).join('')}</div></div>`:''}
   ${st.gardens.length?`<div class="sec"><h2><span class="en">GARDEN STYLE</span>お好きなお庭の種類</h2><div class="rank">${st.gardens.map(([g,n],k)=>{ const key=rGk(g); return `<div class="r"><span class="n">${String(k+1).padStart(2,'0')}</span><span class="g"><span class="en">${esc(R_GEN[key]||'')}</span>${esc(key?rG(key):g)}</span><span class="bar"><i style="width:${Math.max(6,Math.round(n/maxG*100))}%"></i></span><span class="c">${n}</span></div>`; }).join('')}</div><p class="note">「好き」を1点、「いちばん」を2点として数えています。</p></div>`:''}
   ${st.parts.length?`<div class="sec"><h2><span class="en">FAVORITE POINTS</span>気に入っていただいたところ</h2><div class="chips">${st.parts.map(([p,n])=>`<span>${esc(rP(p))}<b>${n}</b></span>`).join('')}</div><p class="note">数字は、そのところを「好き」と選んでいただいた写真の枚数です。</p></div>`:''}
   ${(memo||none)?`<div class="sec"><h2><span class="en">MESSAGE</span>いただいたひとこと</h2>${none?`<div class="none">「${esc(ROOM.noneLabel)}」</div>`:''}${memo?`<div class="memo">${esc(memo)}</div>`:''}</div>`:''}
   ${others.length?`<div class="sec photos"><h2><span class="en">SELECTED PHOTOS</span>そのほかの「好き」の写真（${others.length}枚）</h2><div class="grid">${others.map(card).join('')}</div></div>`:''}
-  <div class="foot"><span class="logo">ARRCH</span><span>写真はARRCHで建てたお家の施工事例です。</span></div>
 </div></body></html>`;
 }
 function openReport(r, st, memo, none){
