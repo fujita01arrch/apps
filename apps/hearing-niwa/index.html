@@ -125,7 +125,7 @@ footer{margin:34px 0 0;color:#8a8f97;font-size:12px;text-align:center}
 <script src="photos.js"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
-import { getFirestore, doc, getDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, updateDoc, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 
 const ROOM = window.NIWA_ROOM;
 const COL = 'preHearing';
@@ -354,10 +354,11 @@ async function doSave(submit){
     // 電波がないと返事が来ないままになるので、15秒で区切る（書き込みは裏で続き、つながれば届く）
     await Promise.race([updateDoc(ref, data), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),15000))]);
     status = next; saving = false; FROM = JSON.stringify(cleanAnswer(snapA));
-    if(sendRec){ DOC.sends = Object.assign({}, DOC.sends||{}, {[who]:Object.assign({}, sendRec, {at:null, first:(DOC.sends&&DOC.sends[who]&&DOC.sends[who].first)||null})}); }
     if(who==='all'){ DOC.answer = snapA; DOC.status = next; } else { DOC.answers = Object.assign({}, DOC.answers||{}, {[who]:snapA}); DOC.pst = Object.assign({}, DOC.pst||{}, {[who]:next}); }
+    // 送った記録は、読み直せなかったときのために手元にも残す（読み直せたらサーバーの値で置き換える）
+    if(sendRec){ const ps0=(DOC.sends&&DOC.sends[who])||null; DOC.sends = Object.assign({}, DOC.sends||{}, {[who]:Object.assign({}, sendRec, {at:Timestamp.now(), first:(ps0&&ps0.first)||(sendRec.first&&sendRec.first.seconds?sendRec.first:Timestamp.now())})}); }
     // 下書きの比べに使う時刻は、この端末の時計ではなくサーバーの時刻を読み直す
-    try{ const s2 = await Promise.race([getDoc(ref), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]); const t2 = s2.exists() && s2.data().updatedAt; if(t2 && t2.seconds) BASE = t2.seconds; }catch(_){ }
+    try{ const s2 = await Promise.race([getDoc(ref), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]); const t2 = s2.exists() && s2.data().updatedAt; if(t2 && t2.seconds) BASE = t2.seconds; if(s2.exists() && s2.data().sends) DOC.sends = s2.data().sends; }catch(_){ }
     if(JSON.stringify(snapA)===JSON.stringify(A) && who===WHO){ dirty=false; try{ localStorage.removeItem(lsKey()); }catch(e){} }
     setSt(submit ? '送りました' : (status==='submitted' ? '保存しました。最後にもう一度送ってください' : '保存しました。最後に「回答を送る」を押してください'));
     return true;
