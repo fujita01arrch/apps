@@ -41,7 +41,8 @@ service cloud.firestore {
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['submittedAt'])
                 || request.resource.data.submittedAt == request.time)
             && okAnswer(request.resource.data.answer));
-      allow delete: if false;
+      // スタッフだけが消せる（スタッフ用ページの「消す」。確認の画面を出してから）
+      allow delete: if isStaff();
     }
   }
 }

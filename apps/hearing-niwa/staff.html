@@ -40,6 +40,9 @@ td .acts{display:flex;gap:5px;flex-wrap:wrap}
 .stt.submitted{background:var(--navy);color:#fff;border-color:var(--navy)}
 .stt.answering{background:var(--band)}
 .stt.closed{color:#8a8f97}
+.modal p{white-space:pre-line}
+button.del{color:#a33a2c;border-color:#d9b3ad}
+.modal button.pri.del{background:#a33a2c;border-color:#a33a2c;color:#fff}
 .view{display:none}
 .view.on{display:block}
 .view h3{font-family:'Shippori Mincho',serif;font-weight:500;font-size:16px;margin:18px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
@@ -70,7 +73,7 @@ td .acts{display:flex;gap:5px;flex-wrap:wrap}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
-import { getFirestore, doc, setDoc, updateDoc, getDoc, collection, query, where, getDocs, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
+import { getFirestore, doc, setDoc, updateDoc, getDoc, collection, query, where, getDocs, serverTimestamp, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 
 const ROOM = window.NIWA_ROOM, COL = 'preHearing', DOMAIN = '@hakuto-k.jp';
 const $ = s => document.querySelector(s);
@@ -80,8 +83,8 @@ const ITEM = new Map((ROOM?ROOM.items:[]).map(i=>[i.id,i]));
 let auth, db, me = null, rows = [], showAll = false, current = null;
 
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2400); }
-function ask(text, yes='する', no='やめる'){ return new Promise(res=>{ const m=document.createElement('div'); m.className='modal';
-  m.innerHTML=`<div class="in"><p>${esc(text)}</p><div class="row"><button data-a="0">${esc(no)}</button><button class="pri" data-a="1">${esc(yes)}</button></div></div>`;
+function ask(text, yes='する', no='やめる', danger=false){ return new Promise(res=>{ const m=document.createElement('div'); m.className='modal';
+  m.innerHTML=`<div class="in"><p>${esc(text)}</p><div class="row"><button data-a="0">${esc(no)}</button><button class="pri${danger?' del':''}" data-a="1">${esc(yes)}</button></div></div>`;
   document.body.appendChild(m); m.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b&&e.target!==m) return; m.remove(); res(!!b&&b.dataset.a==='1'); }); }); }
 const custUrl = t => new URL('./#' + t, location.href).href;
 function newToken(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', b=new Uint32Array(28); crypto.getRandomValues(b); return Array.from(b, x=>a[x % a.length]).join(''); }
@@ -157,14 +160,19 @@ async function load(){
   if(!rows.length){ $('#tbl').innerHTML='<p class="note">まだありません。</p>'; return; }
   $('#tbl').innerHTML = `<table><tr><th>お名前</th><th>状態</th><th>好き・★</th><th>最後の更新</th>${showAll?'<th>作った人</th>':''}<th></th></tr>${rows.map(r=>{ const st0=stats(r.answer), n=st0.list.length, b=st0.list.filter(x=>x.v.best).length;
     return `<tr><td>${esc(r.name)} 様</td><td><span class="stt ${esc(r.status)}">${esc(ST[r.status]||r.status)}</span></td><td>${n}枚・★${b}</td><td>${fmt(r.updatedAt)}</td>${showAll?`<td class="note">${esc((r.createdBy||'').split('@')[0])}</td>`:''}
-      <td><div class="acts"><button data-v="${esc(r.id)}">回答を見る</button><button data-u="${esc(r.id)}">URL</button>${r.status==='closed'?`<button data-o="${esc(r.id)}">再開</button>`:`<button data-c="${esc(r.id)}">締め切る</button>`}</div></td></tr>`; }).join('')}</table>`;
+      <td><div class="acts"><button data-v="${esc(r.id)}">回答を見る</button><button data-u="${esc(r.id)}">URL</button>${r.status==='closed'?`<button data-o="${esc(r.id)}">再開</button>`:`<button data-c="${esc(r.id)}">締め切る</button>`}<button class="del" data-x="${esc(r.id)}">消す</button></div></td></tr>`; }).join('')}</table>`;
   $('#tbl').onclick = async e=>{ const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
     if(d.v) view(d.v);
     else if(d.u) copy(custUrl(d.u));
     else if(d.c){ if(await ask('締め切ると、お客様は選び直せなくなります（見ることはできます）。','締め切る')) setStatus(d.c,'closed'); }
+    else if(d.x){ const r=rows.find(x=>x.id===d.x)||{}; if(await ask(`「${r.name||'（お名前なし）'} 様」の回答を消します。
+本当に消しますか？
+
+消すと元に戻せません。お客様のURLも使えなくなります。`,'消す','やめる',true)) removeDoc(d.x, r.name); }
     else if(d.o) setStatus(d.o, (rows.find(r=>r.id===d.o)||{}).submittedAt ? 'submitted' : 'answering'); };
   if(current) view(current, true);
 }
+async function removeDoc(id, name){ try{ await deleteDoc(doc(db,COL,id)); toast(`${name||''} 様の回答を消しました`); if(current===id){ current=null; $('#view').classList.remove('on'); $('#view').innerHTML=''; } await load(); }catch(e){ console.error(e); toast('消せませんでした'); } }
 async function setStatus(id, st){ try{ await updateDoc(doc(db,COL,id), {status:st, updatedAt:serverTimestamp()}); toast(st==='closed'?'締め切りました':'再開しました'); await load(); }catch(e){ console.error(e); toast('変えられませんでした'); } }
 
 function stats(a){
