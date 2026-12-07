@@ -134,7 +134,15 @@ const pName = p => PLAB[p] || p;
 const lab = t => String(t||'').replace(/軒天/g,'軒の天井').replace(/シンボルツリー/g,'シンボルの木').replace(/アプローチ/g,'玄関までの道').replace(/植栽/g,'植物').replace(/\s*×\s*/g,'と');
 const GEN = {naka:'Courtyard',shiba:'Lawn',mekakushi:'Screened',deck:'Deck & Terrace',uchi:'View from inside',shokusai:'Planting & Approach'};
 
-const token = (location.hash || '').replace(/^#/, '').replace(/^k=/, '').trim();
+// URLの # の後ろの番号。種類の名前（#g-…）に変わってしまったURLでも、この端末で前に開いた番号で開き直す
+const token = (()=>{
+  const h = (location.hash || '').replace(/^#/, '').replace(/^k=/, '').trim();
+  const ok = t => /^[A-Za-z0-9_-]{24,}$/.test(t||'');
+  let last = ''; try{ last = localStorage.getItem('arrch-niwa-last') || ''; }catch(e){}
+  if(ok(h)){ try{ localStorage.setItem('arrch-niwa-last', h); }catch(e){} return h; }
+  if(/^g-/.test(h) && ok(last)){ try{ history.replaceState(null, '', '#' + last); }catch(e){} return last; }
+  return h;
+})();
 let db, ref, DOC = null;
 let A = { v:1, sel:{}, none:{}, memo:{} };
 let status = 'invited';
@@ -311,6 +319,8 @@ async function submit(){
 
 function bind(){
   const app = $('#app');
+  // 種類の名前を押したときは、URLの番号を変えずにその場所へ移る
+  document.querySelectorAll('nav.grp a').forEach(a=>a.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); const t=document.getElementById('g-'+a.dataset.g); if(t) t.scrollIntoView({behavior:'smooth'}); }));
   app.addEventListener('click', e=>{
     if(e.target.closest('#lb')) return; // 大きく見る画面の中は、下の #lbfoot で扱う
     const t = e.target.closest('[data-like],[data-best],[data-part],[data-zoom]'); if(!t || t.disabled) return;
