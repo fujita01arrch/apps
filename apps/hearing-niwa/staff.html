@@ -89,7 +89,7 @@ function ask(text, yes='する', no='やめる', danger=false){ return new Promi
 const custUrl = t => new URL('./#' + t, location.href).href;
 function newToken(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', b=new Uint32Array(28); crypto.getRandomValues(b); return Array.from(b, x=>a[x % a.length]).join(''); }
 const fmt = ts => { try{ const d=ts&&ts.toDate?ts.toDate():null; if(!d) return '—'; return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; }catch(e){ return '—'; } };
-const lineText = (name, url) => `${name}様\nお世話になっております！\n次回のお打合せの前に、お庭のイメージを選んでいただけるページをお作りしました！\n気になる写真に「好き」を押していただき、最後に「回答を送る」を押していただければ大丈夫です🙇\n10分ほどで選べます。途中で閉じても、選んだものは残ります。\n選んでいただいた写真は、次回のお打合せで一緒に見ながらお話しさせてください！\n\n${url}\n\nこのURLは、ご家族の中だけでお使いください。
+const lineText = (name, url) => `${name}様\nお世話になっております！\n次回のお打合せの前に、お庭のイメージを選んでいただけるページをお作りしました！\n気になる写真に「好き」を押していただき、最後に「回答を送る」を押していただければ大丈夫です🙇\n途中で閉じても、選んだものは残ります。\n選んでいただいた写真は、次回のお打合せで一緒に見ながらお話しさせてください！\n\n${url}\n\nこのURLは、ご家族の中だけでお使いください。
 お時間のあるときにご覧いただけますと幸いです！`;
 
 // 設定は firebase-config.js から読む。Firebaseの画面のコピーボタンで写したものを、そのまま貼っても読めるように、値だけを取り出す
