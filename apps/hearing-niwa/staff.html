@@ -190,7 +190,7 @@ async function view(id, quiet){
   if(!r) return;
   const a=(r.answer&&typeof r.answer==='object')?r.answer:{}, st=stats(a), memo=(a.memo&&typeof a.memo[ROOM.id]==='string')?a.memo[ROOM.id].slice(0,500):'', none=!!(a.none&&a.none[ROOM.id]===true);
   $('#view').innerHTML = `<div class="row noprint" style="justify-content:space-between"><h2 style="margin:0">${esc(r.name)} 様の回答</h2>
-      <div class="row"><button id="cpb">ボードに取り込む用にコピー</button><button onclick="window.print()">印刷・PDF</button><button id="vx">閉じる</button></div></div>
+      <div class="row"><button id="cpb">ボードに取り込む用にコピー</button><button class="pri" id="pdf">PDF資料にする</button><button onclick="window.print()">この画面を印刷</button><button id="vx">閉じる</button></div></div>
     <h2 style="display:none" class="printonly">${esc(r.name)} 様　お庭のイメージ</h2>
     <p class="note">状態：${esc(ST[r.status]||r.status)}　最後の更新：${fmt(r.updatedAt)}${r.submittedAt?'　送った日時：'+fmt(r.submittedAt):''}</p>
     ${none?'<p style="margin-top:8px">「'+esc(ROOM.noneLabel)+'」にチェックあり</p>':''}
@@ -201,7 +201,102 @@ async function view(id, quiet){
   $('#view').classList.add('on');
   $('#vx').onclick = ()=>{ current=null; $('#view').classList.remove('on'); };
   $('#cpb').onclick = ()=>copy(JSON.stringify({type:'arrch-prehearing', v:1, name:r.name, rooms:r.rooms||['niwa'], answer:{sel:a.sel||{}, none:a.none||{}, memo:a.memo||{}}}));
+  $('#pdf').onclick = ()=>openReport(r, st, memo, none);
   if(!quiet) $('#view').scrollIntoView({behavior:'smooth'});
+}
+
+// ---- PDF資料（ARRCHらしい見た目・A4縦）。新しい窓で開き、印刷の画面で「PDFに保存」 ----
+const R_GLAB = {shokusai:'植物・砂利・玄関までの道'};
+const R_PLAB = {'植栽・木':'植物・木','広さ':'庭の広さ'};
+const R_GEN = {naka:'Courtyard',shiba:'Lawn',mekakushi:'Screened',deck:'Deck & Terrace',uchi:'View from inside',shokusai:'Planting & Approach'};
+const rG = g => R_GLAB[g] || ROOM.groups[g] || '';
+const rGk = name => Object.keys(ROOM.groups).find(x=>ROOM.groups[x]===name);
+const rP = p => R_PLAB[p] || p;
+const rL = t => String(t||'').replace(/軒天/g,'軒の天井').replace(/シンボルツリー/g,'シンボルの木').replace(/アプローチ/g,'玄関までの道').replace(/植栽/g,'植物').replace(/\s*×\s*/g,'と');
+const absU = f => new URL(f, location.href).href;
+function d8(ts){ const d = ts && ts.seconds ? new Date(ts.seconds*1000) : new Date(); return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`; }
+function reportHtml(r, st, memo, none){
+  const best = st.list.find(x=>x.v.best);
+  const others = st.list.filter(x=>x!==best);
+  const maxG = st.gardens.length ? st.gardens[0][1] : 1;
+  const pts = v => (v.parts||[]).length ? `<span class="pt">好きなところ：${esc(v.parts.map(rP).join('・'))}</span>` : '';
+  const card = ({i,v}) => `<div class="card"><img src="${esc(absU(i.f))}" alt=""><div class="cap"><span class="en">${esc(R_GEN[i.g]||'')}</span><span class="gn">${esc(rG(i.g))}</span><span class="lb">${esc(rL(i.label))}</span>${pts(v)}</div></div>`;
+  const day = d8(r.submittedAt||r.updatedAt);
+  return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>${esc(r.name)}様_お庭のイメージ_${day.replace(/\./g,'')}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Shippori+Mincho:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet">
+<style>
+@page{size:A4 portrait;margin:14mm}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:'Zen Kaku Gothic New','Yu Gothic',sans-serif;color:#3b3b3b;font-size:10.5pt;line-height:1.85;letter-spacing:.03em;background:#fff}
+.page{max-width:182mm;margin:0 auto}
+.logo{font-family:'Gilda Display',serif;letter-spacing:.32em;color:#5b6879;font-size:11pt}
+.hero{background:#eef0f4;padding:12mm 10mm 9mm;position:relative;overflow:hidden;margin-top:5mm}
+.hero .bg{position:absolute;right:-3mm;bottom:-6mm;font-family:'Gilda Display',serif;font-size:56pt;color:#fff;letter-spacing:.04em;white-space:nowrap;line-height:1}
+.hero .en{font-family:'Gilda Display',serif;color:#717ea2;letter-spacing:.18em;font-size:10pt;position:relative}
+.hero h1{font-family:'Shippori Mincho','Yu Mincho',serif;font-weight:500;font-size:22pt;letter-spacing:.05em;line-height:1.6;position:relative;margin-top:2mm}
+.hero h1 small{font-size:13pt;margin-left:2mm}
+.hero .meta{font-size:9pt;color:#6e7179;margin-top:3mm;position:relative}
+.lead{margin-top:7mm;font-size:10pt;color:#55595f}
+.sec{margin-top:9mm;break-inside:avoid}
+.sec h2{font-family:'Shippori Mincho','Yu Mincho',serif;font-weight:500;font-size:14pt;letter-spacing:.05em;border-bottom:1px solid #3b3b3b;padding-bottom:1.5mm;margin-bottom:4mm;break-after:avoid}
+.sec h2 .en{display:block;font-family:'Gilda Display',serif;font-weight:400;color:#717ea2;font-size:9pt;letter-spacing:.18em}
+.best{display:grid;grid-template-columns:1.35fr 1fr;gap:6mm;align-items:end}
+.best img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.best .tag{font-family:'Gilda Display',serif;color:#5b6879;letter-spacing:.18em;font-size:9pt}
+.best .gn{display:block;font-family:'Shippori Mincho',serif;font-size:13pt;margin-top:1mm}
+.best .lb{display:block;color:#55595f;font-size:10pt;margin-top:1mm}
+.best .pt{display:block;margin-top:3mm;padding-top:2mm;border-top:1px solid #dcdfe5;font-size:9.5pt;color:#5b6879}
+.rank{display:grid;gap:2.4mm}
+.rank .r{display:grid;grid-template-columns:9mm 56mm 1fr 10mm;align-items:center;gap:3mm;break-inside:avoid}
+.rank .n{font-family:'Gilda Display',serif;color:#5b6879;font-size:13pt}
+.rank .g{font-size:10pt;line-height:1.5}
+.rank .g .en{display:block;font-family:'Gilda Display',serif;color:#8b97b4;font-size:7.5pt;letter-spacing:.12em;line-height:1.2}
+.rank .bar{height:2.4mm;background:#eef0f4;position:relative}
+.rank .bar i{position:absolute;left:0;top:0;bottom:0;background:#5b6879}
+.rank .c{font-family:'Gilda Display',serif;color:#5b6879;text-align:right}
+.note{font-size:8.5pt;color:#6e7179;margin-top:2.5mm}
+.chips{display:flex;flex-wrap:wrap;gap:2mm}
+.chips span{border:1px solid #b4bbcb;padding:1mm 3.5mm;font-size:9.5pt}
+.chips span b{font-family:'Gilda Display',serif;font-weight:400;color:#5b6879;margin-left:2mm}
+.memo{background:#f6f7f9;border-left:3px solid #5b6879;padding:4mm 5mm;white-space:pre-wrap;font-size:10pt}
+.none{background:#f6f7f9;padding:3mm 5mm;font-size:10pt;margin-bottom:2mm}
+.photos{break-inside:auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.card{break-inside:avoid}
+.card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.cap{padding-top:2mm}
+.cap .en{display:block;font-family:'Gilda Display',serif;color:#8b97b4;font-size:7.5pt;letter-spacing:.14em;line-height:1.3}
+.cap .gn{display:block;font-family:'Shippori Mincho',serif;font-size:10.5pt}
+.cap .lb{display:block;color:#55595f;font-size:9pt;line-height:1.6}
+.cap .pt{display:block;font-size:8.5pt;color:#5b6879;margin-top:1mm}
+.foot{margin-top:10mm;padding-top:3mm;border-top:1px solid #dcdfe5;display:flex;justify-content:space-between;align-items:center;font-size:8pt;color:#6e7179;break-inside:avoid}
+.foot .logo{font-size:9pt}
+.bar0{position:sticky;top:0;z-index:5;background:#5b6879;color:#fff;padding:3mm 5mm;display:flex;gap:4mm;align-items:center;justify-content:center;font-size:10pt}
+.bar0 button{font:inherit;background:#fff;color:#5b6879;border:0;padding:1.5mm 5mm;cursor:pointer}
+@media screen{body{background:#f6f7f9}.page{background:#fff;padding:14mm;margin:6mm auto;max-width:210mm}}
+@media print{.bar0{display:none}}
+</style></head><body>
+<div class="bar0">印刷の画面で、送り先を「PDFに保存」にするとPDFになります。<button onclick="print()">印刷・PDFに保存</button></div>
+<div class="page">
+  <div class="logo">ARRCH</div>
+  <div class="hero"><div class="bg">Garden Image</div><div class="en">GARDEN IMAGE</div>
+    <h1>${esc(r.name)}<small>様</small><br>お庭のイメージ</h1>
+    <div class="meta">${day}　｜　事前にお選びいただいたお庭の写真のまとめ</div></div>
+  <p class="lead">次回のお打合せの前にお選びいただいた写真から、お好きなお庭の種類と、気に入っていただいたところをまとめました。お庭の計画の手がかりにさせていただきます。</p>
+  ${best?`<div class="sec"><h2><span class="en">FAVORITE</span>いちばん理想に近い1枚</h2><div class="best"><img src="${esc(absU(best.i.f))}" alt=""><div><span class="tag">No.1</span><span class="gn">${esc(rG(best.i.g))}</span><span class="lb">${esc(rL(best.i.label))}</span>${pts(best.v)}</div></div></div>`:''}
+  ${st.gardens.length?`<div class="sec"><h2><span class="en">GARDEN STYLE</span>お好きなお庭の種類</h2><div class="rank">${st.gardens.map(([g,n],k)=>{ const key=rGk(g); return `<div class="r"><span class="n">${String(k+1).padStart(2,'0')}</span><span class="g"><span class="en">${esc(R_GEN[key]||'')}</span>${esc(key?rG(key):g)}</span><span class="bar"><i style="width:${Math.max(6,Math.round(n/maxG*100))}%"></i></span><span class="c">${n}</span></div>`; }).join('')}</div><p class="note">「好き」を1点、「いちばん」を2点として数えています。</p></div>`:''}
+  ${st.parts.length?`<div class="sec"><h2><span class="en">FAVORITE POINTS</span>気に入っていただいたところ</h2><div class="chips">${st.parts.map(([p,n])=>`<span>${esc(rP(p))}<b>${n}</b></span>`).join('')}</div><p class="note">数字は、そのところを「好き」と選んでいただいた写真の枚数です。</p></div>`:''}
+  ${(memo||none)?`<div class="sec"><h2><span class="en">MESSAGE</span>いただいたひとこと</h2>${none?`<div class="none">「${esc(ROOM.noneLabel)}」</div>`:''}${memo?`<div class="memo">${esc(memo)}</div>`:''}</div>`:''}
+  ${others.length?`<div class="sec photos"><h2><span class="en">SELECTED PHOTOS</span>お選びいただいた写真（全${st.list.length}枚）</h2><div class="grid">${others.map(card).join('')}</div></div>`:''}
+  <div class="foot"><span class="logo">ARRCH</span><span>写真はARRCHで建てたお家の施工事例です。</span></div>
+</div></body></html>`;
+}
+function openReport(r, st, memo, none){
+  const w = window.open('', '_blank');
+  if(!w){ toast('新しい窓を開けませんでした。ポップアップを許可してください'); return; }
+  w.document.open(); w.document.write(reportHtml(r, st, memo, none)); w.document.close();
 }
 start();
 </script>
