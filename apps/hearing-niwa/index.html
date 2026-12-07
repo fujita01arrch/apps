@@ -158,7 +158,7 @@ function cleanAnswer(d){
   if(!d || typeof d!=='object') return o;
   const ids = new Set(ROOM.items.map(i=>i.id)); let best=false;
   if(d.sel && typeof d.sel==='object') Object.keys(d.sel).forEach(id=>{ const v=d.sel[id]; if(!ids.has(id)||!v||typeof v!=='object') return;
-    let b=!!v.best; if(b){ if(best) b=false; else best=true; }
+    let b=!!v.best;
     o.sel[id] = { best:b, parts:(Array.isArray(v.parts)?v.parts:[]).filter((p,k,a)=>ROOM.parts.includes(p)&&a.indexOf(p)===k) }; });
   if(d.none && d.none[ROOM.id]===true) o.none[ROOM.id]=true;
   if(d.memo && typeof d.memo[ROOM.id]==='string' && d.memo[ROOM.id]) o.memo[ROOM.id]=d.memo[ROOM.id].slice(0,500);
@@ -229,7 +229,7 @@ function render(){
     <p class="lead2">写真は6種類・全部で${ROOM.items.length}枚あります。<b>全部見なくて大丈夫です。</b>気になる種類だけでも構いません。</p>
     <div class="steps">
       <div class="step"><div class="n">01</div><div class="t">気になる写真に<br>「♡ 好き」（何枚でも）</div></div>
-      <div class="step"><div class="n">02</div><div class="t">理想にいちばん近い1枚に「★ いちばん」<br><small>（全部で1枚だけ）</small></div></div>
+      <div class="step"><div class="n">02</div><div class="t">特に好きな写真に「★ いちばん」<br><small>（何枚でも）</small></div></div>
       <div class="step"><div class="n">03</div><div class="t">最後に、いちばん下の<br>「回答を送る」を押す</div></div>
     </div>
     <p class="note2">「好き」にすると、写真の下に「どこが好き？」が出ます。押せるときだけで大丈夫です。写真を押すと大きく見られます。<br>選んだものは自動で保存されます。途中で閉じても、LINEのURLからもう一度開けば続きから選べます。<br>「回答を送る」を押すと担当者に届き、次回のお打合せで一緒に見ながらお話しします。</p>
@@ -269,10 +269,10 @@ function refreshNav(){ document.querySelectorAll('nav.grp a').forEach(a=>{ const
 function setSt(t, err){ const el=$('#st'); if(!el) return; el.textContent=t; el.classList.toggle('err',!!err); }
 
 function like(id){ if(A.sel[id]) delete A.sel[id]; else { A.sel[id]={best:false,parts:[]}; delete A.none[ROOM.id]; const n=$('#none'); if(n) n.checked=false; } changed([id]); }
-function best(id){ const was=A.sel[id]&&A.sel[id].best, ch=[id];
-  Object.keys(A.sel).forEach(k=>{ if(A.sel[k].best){ A.sel[k].best=false; ch.push(k); } });
-  if(!was){ if(ch.length>1) toast('「★ いちばん」をこの写真に移しました'); A.sel[id]=A.sel[id]||{best:false,parts:[]}; A.sel[id].best=true; delete A.none[ROOM.id]; const n=$('#none'); if(n) n.checked=false; }
-  changed([...new Set(ch)]); }
+function best(id){ const was=A.sel[id]&&A.sel[id].best;
+  if(was){ A.sel[id].best=false; }
+  else { A.sel[id]=A.sel[id]||{best:false,parts:[]}; A.sel[id].best=true; delete A.none[ROOM.id]; const n=$('#none'); if(n) n.checked=false; }
+  changed([id]); }
 function part(id,p){ const v=A.sel[id]; if(!v) return; const j=v.parts.indexOf(p); j<0?v.parts.push(p):v.parts.splice(j,1); changed([id]); }
 function changed(ids){ ids.forEach(refreshCard); refreshBar(); refreshNav(); if(lbOpen()) renderLB(); queueSave(); }
 

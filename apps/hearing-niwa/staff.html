@@ -216,8 +216,8 @@ const rL = t => String(t||'').replace(/軒天/g,'軒の天井').replace(/シン�
 const absU = f => new URL(f, location.href).href;
 function d8(ts){ const d = ts && ts.seconds ? new Date(ts.seconds*1000) : new Date(); return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`; }
 function reportHtml(r, st, memo, none){
-  const best = st.list.find(x=>x.v.best);
-  const others = st.list.filter(x=>x!==best);
+  const bests = st.list.filter(x=>x.v.best);
+  const others = st.list.filter(x=>!x.v.best);
   const maxG = st.gardens.length ? st.gardens[0][1] : 1;
   const pts = v => (v.parts||[]).length ? `<span class="pt">好きなところ：${esc(v.parts.map(rP).join('・'))}</span>` : '';
   const card = ({i,v}) => `<div class="card"><img src="${esc(absU(i.f))}" alt=""><div class="cap"><span class="en">${esc(R_GEN[i.g]||'')}</span><span class="gn">${esc(rG(i.g))}</span><span class="lb">${esc(rL(i.label))}</span>${pts(v)}</div></div>`;
@@ -285,11 +285,12 @@ body{font-family:'Zen Kaku Gothic New','Yu Gothic',sans-serif;color:#3b3b3b;font
     <h1>${esc(r.name)}<small>様</small><br>お庭のイメージ</h1>
     <div class="meta">${day}　｜　事前にお選びいただいたお庭の写真のまとめ</div></div>
   <p class="lead">次回のお打合せの前にお選びいただいた写真から、お好きなお庭の種類と、気に入っていただいたところをまとめました。お庭の計画の手がかりにさせていただきます。</p>
-  ${best?`<div class="sec"><h2><span class="en">FAVORITE</span>いちばん理想に近い1枚</h2><div class="best"><img src="${esc(absU(best.i.f))}" alt=""><div><span class="tag">No.1</span><span class="gn">${esc(rG(best.i.g))}</span><span class="lb">${esc(rL(best.i.label))}</span>${pts(best.v)}</div></div></div>`:''}
+  ${bests.length===1?`<div class="sec"><h2><span class="en">FAVORITE</span>特にお好きな写真</h2><div class="best"><img src="${esc(absU(bests[0].i.f))}" alt=""><div><span class="tag">FAVORITE</span><span class="gn">${esc(rG(bests[0].i.g))}</span><span class="lb">${esc(rL(bests[0].i.label))}</span>${pts(bests[0].v)}</div></div></div>`:''}
+  ${bests.length>1?`<div class="sec photos"><h2><span class="en">FAVORITE</span>特にお好きな写真（${bests.length}枚）</h2><div class="grid">${bests.map(card).join('')}</div></div>`:''}
   ${st.gardens.length?`<div class="sec"><h2><span class="en">GARDEN STYLE</span>お好きなお庭の種類</h2><div class="rank">${st.gardens.map(([g,n],k)=>{ const key=rGk(g); return `<div class="r"><span class="n">${String(k+1).padStart(2,'0')}</span><span class="g"><span class="en">${esc(R_GEN[key]||'')}</span>${esc(key?rG(key):g)}</span><span class="bar"><i style="width:${Math.max(6,Math.round(n/maxG*100))}%"></i></span><span class="c">${n}</span></div>`; }).join('')}</div><p class="note">「好き」を1点、「いちばん」を2点として数えています。</p></div>`:''}
   ${st.parts.length?`<div class="sec"><h2><span class="en">FAVORITE POINTS</span>気に入っていただいたところ</h2><div class="chips">${st.parts.map(([p,n])=>`<span>${esc(rP(p))}<b>${n}</b></span>`).join('')}</div><p class="note">数字は、そのところを「好き」と選んでいただいた写真の枚数です。</p></div>`:''}
   ${(memo||none)?`<div class="sec"><h2><span class="en">MESSAGE</span>いただいたひとこと</h2>${none?`<div class="none">「${esc(ROOM.noneLabel)}」</div>`:''}${memo?`<div class="memo">${esc(memo)}</div>`:''}</div>`:''}
-  ${others.length?`<div class="sec photos"><h2><span class="en">SELECTED PHOTOS</span>お選びいただいた写真（全${st.list.length}枚）</h2><div class="grid">${others.map(card).join('')}</div></div>`:''}
+  ${others.length?`<div class="sec photos"><h2><span class="en">SELECTED PHOTOS</span>そのほかの「好き」の写真（${others.length}枚）</h2><div class="grid">${others.map(card).join('')}</div></div>`:''}
   <div class="foot"><span class="logo">ARRCH</span><span>写真はARRCHで建てたお家の施工事例です。</span></div>
 </div></body></html>`;
 }
