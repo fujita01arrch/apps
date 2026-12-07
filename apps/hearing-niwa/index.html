@@ -27,6 +27,7 @@ h1{font-family:'Shippori Mincho',serif;font-weight:500;font-size:clamp(24px,6.4v
 .intro{margin:26px 0 8px}
 .intro p{color:var(--sub)}
 .intro .lead2{margin-top:10px;color:var(--ink)}
+.intro .must{margin:14px 0 0;padding:12px 14px;border-left:3px solid var(--gold);background:#fbf7ee;font-size:14px;line-height:1.8}
 .intro .note2{font-size:14px;margin-top:8px}
 .step small{font-size:13px;color:var(--sub)}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 6px}
@@ -277,7 +278,8 @@ function render(){
       <div class="step"><div class="n">02</div><div class="t">特に好きな写真に「★ いちばん」<br><small>（何枚でも）</small></div></div>
       <div class="step"><div class="n">03</div><div class="t">最後に、いちばん下の<br>「回答を送る」を押す</div></div>
     </div>
-    <p class="note2">「好き」にすると、写真の下に「どこが好き？」が出ます。押せるときだけで大丈夫です。写真を押すと大きく見られます。<br>選んだものは自動で保存されます。途中で閉じても、LINEのURLからもう一度開けば続きから選べます。<br>「回答を送る」を押すと担当者に届き、次回のお打合せで一緒に見ながらお話しします。</p>
+    <p class="note2">「好き」にすると、写真の下に「どこが好き？」が出ます。押せるときだけで大丈夫です。写真を押すと大きく見られます。<br>選んだものは自動で保存されます。途中で閉じても、LINEのURLからもう一度開けば続きから選べます。</p>
+    <p class="must"><b>選び終わったら、必ずいちばん下の「回答を送る」を押してください。</b><br>押すと担当者に届き、次回のお打合せで一緒に見ながらお話しします。送ったあとに写真を足したり外したりしたときも、最後にもう一度「回答を送る」を押してください。</p>
     <p class="note2"><b>まずは下の種類の名前を押して、写真を見ていってください。</b></p>
     ${WHO==='all'?`<p class="note2 sep">ご夫婦で別々に答えたいときは <button type="button" class="linkbtn" data-sw="1">別々に答える</button></p>`:''}
     ${closed?'<p style="margin-top:10px;color:var(--gold)">この回答は受付を終えました。選んだものは見られますが、直すことはできません。</p>':''}
@@ -292,8 +294,8 @@ function render(){
       <label class="none"><input type="checkbox" id="none" ${A.none[ROOM.id]?'checked':''}><span>${esc(ROOM.noneLabel||'庭はいらない・まだ決められない')}</span></label>
       <textarea id="memo" maxlength="500" placeholder="${esc(ROOM.memoPh||'ひとこと')}">${esc(A.memo[ROOM.id]||'')}</textarea>
       <div class="small">写真にない庭のイメージや、お手入れ・使い方のご希望も、気軽にお書きください。書かなくても送れます。</div>
-      <button class="send" id="send">回答を送る</button>
-      <div class="done${status==='submitted'?' on':''}" id="done"><b>ありがとうございました。</b><br>回答を受け取りました。次回のお打合せで、一緒に見ながらお話しします。あとから選び直しても、そのまま担当者に届きます。</div>
+      <button class="send" id="send">${status==='submitted'?'選び直した回答を送る':'回答を送る'}</button>
+      <div class="done${status==='submitted'?' on':''}" id="done"><b>ありがとうございました。</b><br>回答を受け取りました。次回のお打合せで、一緒に見ながらお話しします。<br>あとから写真を足したり外したりもできます。前に選んだものは残っているので、その続きから選べます。選び直したら、もう一度上のボタンを押してください。担当者には、いちばん新しい選び方が届きます。</div>
     </div>
     <footer>ARRCH　お庭のイメージ選び</footer>
   </div>
@@ -303,7 +305,7 @@ function render(){
   $('#app').innerHTML = h;
   if(closed){ document.querySelectorAll('.acts button,.chip,#none,#memo,#send,#go').forEach(b=>b.disabled=true); }
   bind(); refreshBar(); refreshNav();
-  setSt(status==='submitted' ? '送りました（直すと自動で届きます）' : (status==='answering' ? '途中まで保存されています' : ''));
+  setSt(status==='submitted' ? '送りました。選び直したら、もう一度送ってください' : (status==='answering' ? '途中まで保存されています。最後に「回答を送る」を押してください' : ''));
 }
 
 function refreshCard(id){
@@ -346,7 +348,7 @@ async function doSave(submit){
     // 下書きの比べに使う時刻は、この端末の時計ではなくサーバーの時刻を読み直す
     try{ const s2 = await Promise.race([getDoc(ref), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]); const t2 = s2.exists() && s2.data().updatedAt; if(t2 && t2.seconds) BASE = t2.seconds; }catch(_){ }
     if(JSON.stringify(snapA)===JSON.stringify(A) && who===WHO){ dirty=false; try{ localStorage.removeItem(lsKey()); }catch(e){} }
-    setSt(status==='submitted' ? '送りました（直すと自動で届きます）' : '保存しました');
+    setSt(submit ? '送りました' : (status==='submitted' ? '保存しました。最後にもう一度送ってください' : '保存しました。最後に「回答を送る」を押してください'));
     return true;
   }catch(e){
     console.error(e); saving = false;
@@ -362,7 +364,7 @@ async function submit(){
   $('#send').disabled = true; $('#go').disabled = true;
   const ok = await save(true);
   $('#send').disabled = false; $('#go').disabled = false;
-  if(ok){ $('#done').classList.add('on'); $('#last').scrollIntoView({behavior:'smooth'}); toast('回答を送りました。ありがとうございました'); }
+  if(ok){ $('#send').textContent='選び直した回答を送る'; $('#done').classList.add('on'); $('#last').scrollIntoView({behavior:'smooth'}); toast('回答を送りました。ありがとうございました'); }
 }
 
 function bindOnce(){
