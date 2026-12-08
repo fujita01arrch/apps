@@ -2095,6 +2095,7 @@
       { key: 'checkWeekendModelUsageFollowup', label: '土日：確認・発注が無ければ再依頼（18時台の処理）' },
       { key: 'checkPendingDeliveryCompletion', label: '配置未報告のリマインドを送信（20時台の処理）' },
       { key: 'remindOverdueDeliveryReports', label: '配置報告がまだの人へリマインド＋3日以上は管理者へ（平日の朝9時台の処理）' },
+      { key: 'remindTomorrowPickups', label: '明日が運搬日の人へ、鴨江から持ち出す分を知らせる（毎日18時台の処理）' },
       { key: 'dailyReport', label: '日次チェックを実行して、秘書チャットへ報告（毎朝8時台の処理）' },
     ];
     const BATCH_STEPS = NO_SEND_STEPS.concat(SEND_STEPS);
@@ -2225,7 +2226,7 @@
     const MESSAGE_TEMPLATE_FIELDS = [
       { key: 'orderRequestOperations', label: '発注依頼文（業務管理宛）', vars: '{{sections}}＝品目一覧（拠点ごとにまとめた文字列。拠点の見出し・品目の書き方は下の「メッセージの部品」で変更できます）／{{to}}＝業務管理担当者へのメンション（「連携設定」タブでChatworkアカウントIDを登録した場合のみ機能。カンマ区切りで複数人も可、全員分メンションされます。未登録なら空欄＝今まで通りルーム全体宛）' },
       { key: 'orderRequestMarketing', label: '発注依頼文（集客・マーケ宛）', vars: '{{sections}}＝品目一覧（拠点ごとにまとめた文字列。拠点の見出し・品目の書き方は下の「メッセージの部品」で変更できます）／{{to}}＝集客・マーケ担当者へのメンション（「連携設定」タブでChatworkアカウントIDを登録した場合のみ機能。カンマ区切りで複数人も可、全員分メンションされます。未登録なら空欄＝今まで通りルーム全体宛）' },
-      { key: 'orderRequestAdvSelf', label: '準備依頼文（ADV本人手配）', vars: '{{to}}＝【必須・消さないでください】藤田さん・配置予定者へのメンション（送信時にGASが自動付与、プレビューでは空欄）。消すと宛先に通知が届かなくなります（エラー表示はありません）／{{staffName}}＝宛名（配置予定者の名前と、その下の「CC：藤田さん」の行。「{{to}}{{staffName}}さん」と書くと、「大峰 佑月さん」「CC：藤田 瑛二さん」の2行になります。TOのアイコンだけでは、名前は出ません。配置予定者が未定・藤田さん本人のときは、藤田さんだけ）／{{recipients}}＝この宛名の全体（「さん」付き・2行。「{{recipients}}」だけでも書けます）／{{sections}}＝品目一覧（拠点ごとに「▸拠点名」「配置予定｜配置予定者」「モデルに行く日｜日付」「・品目」が入る。見出し・品目の書き方・配置予定者の表記は下の「メッセージの部品」で変更できます）／{{printNote}}＝印刷物の注意書き（品目一覧の下に空行をあけて入る。注意書きは下の「メッセージの部品」で変更・削除できます。送信時にGASが入れるため、プレビューには出ません）／{{appUrl}}＝アプリURL' },
+      { key: 'orderRequestAdvSelf', label: '準備依頼文（ADV本人手配）', vars: '{{to}}＝【必須・消さないでください】配置予定者へのメンション（未定なら藤田さん）（送信時にGASが自動付与、プレビューでは空欄）。消すと宛先に通知が届かなくなります（エラー表示はありません）／{{staffName}}＝宛名（配置予定者の名前。「{{to}}{{staffName}}さん」と書くと「大峰 佑月さん」になります。TOのアイコンだけでは、名前は出ません。2026-12-08 から藤田さんへのCCは付けません。配置予定者が未定のときは、藤田さんだけ）／{{recipients}}＝この宛名の全体（「さん」付き。「{{recipients}}」だけでも書けます）／{{sections}}＝品目一覧（拠点ごとに「▸拠点名」「配置予定｜配置予定者」「モデルに行く日｜日付」「・品目」が入る。見出し・品目の書き方・配置予定者の表記は下の「メッセージの部品」で変更できます）／{{printNote}}＝印刷物の注意書き（品目一覧の下に空行をあけて入る。注意書きは下の「メッセージの部品」で変更・削除できます。送信時にGASが入れるため、プレビューには出ません）／{{appUrl}}＝アプリURL' },
       { key: 'deliveryRequest', label: '運搬依頼文（配達担当ADVへ）', vars: '{{to}}＝【必須・消さないでください】Chatwork TOメンション。消すと宛先に通知が届かなくなります（エラー表示はありません）／{{staffName}}＝担当者名／{{locationName}}＝拠点名／{{arrivalLine}}＝「事務所に届く日｜10/7(水)」の行（事務所に届く分があるときだけ。倉庫から持ち出す分だけのときは空欄。書き方は下の「メッセージの部品」で変更できます）／{{arrivalDateLabel}}＝備品が事務所に届く予定日（到着日が複数に分かれるときは「10/7(水)・10/9(金)」のように並びます）／{{guidance}}＝枠の下の案内文（事務所に届く分／倉庫にある分、それぞれの動き方。部品で変更できます）／{{visitDateLabel}}＝この担当ADVがモデルハウスへ運搬・配置に行く予定日（カレンダーの訪問予定から自動決定。例：9/27(土)）※「配置完了リマインド文」の{{visitDate}}とは別の変数名です／{{items}}＝品目一覧（「▸拠点名」の見出し＋業者発注分＋同じ拠点でまだ配置報告されていないADV本人手配分＋印刷物の注意書き。同じ担当者・同じ訪問日の発注はまとめて1通に。拠点名が入るため、本文の{{locationName}}と重なる場合は本文側を調整してください。見出し・品目の書き方・注意書きは下の「メッセージの部品」で変更できます）／{{appUrl}}＝アプリURL' },
       { key: 'staleCheckNotice', label: '未確認アラート文（次の訪問者へ）', vars: '{{to}}＝【必須・消さないでください】Chatwork TOメンション。消すと宛先に通知が届かなくなります／{{staffName}}＝担当者名／{{locationName}}＝拠点名／{{daysSince}}＝未確認日数／{{visitDateLabel}}＝この担当者が次にこの拠点へ行く予定日（カレンダーの訪問予定から自動決定。例：10/9(金)）／{{appUrl}}＝アプリURL' },
       { key: 'staleOrderReplyNotice', label: '到着日未確定の要確認通知文（藤田さん宛）', vars: '{{to}}＝【必須・消さないでください】Chatwork TOメンション。消すと宛先に通知が届かなくなります／{{locationName}}＝拠点名／{{orderRole}}＝発注担当区分／{{items}}＝到着予定日が未確認の品目一覧（品目の書き方は下の「メッセージの部品」で変更できます）／{{daysSince}}＝発注からの経過日数／※{{appUrl}}はこのテンプレートでは使えません（書いても空欄になります）' },
@@ -2385,6 +2386,14 @@
           let t2 = `候補${result.candidateOrders}件のうち${result.assigned}件の配達担当を自動割当しました。`;
           if (result.skippedReasons && result.skippedReasons.length) t2 += `\n保留（${result.skipped}件）：\n・` + result.skippedReasons.join('\n・');
           return t2;
+        }
+        case 'remindTomorrowPickups': {
+          if (result.skipped) return result.reason || '送れませんでした（設定を確かめてください）';
+          if (!result.candidateOrders) return result.message || '明日が運搬日の発注はありませんでした。';
+          const parts = [result.reminded ? `持ち出す分がある${result.reminded}人へ知らせました。` : '新しく知らせる人はいませんでした。'];
+          if (result.alreadyToday) parts.push(`今日すでに送った${result.alreadyToday}人には、送っていません。`);
+          if (result.noPickup) parts.push(`持ち出す分が無い${result.noPickup}人には、送っていません。`);
+          return `明日が運搬日の発注 ${result.candidateOrders}件：` + parts.join(String.fromCharCode(10));
         }
         case 'remindOverdueDeliveryReports': {
           if (result.skipped) return result.reason || '送れませんでした（設定を確かめてください）';
@@ -3814,7 +3823,7 @@
     // 承認待ちメッセージ（Phase2：GASが作った送信下書きを確認して送信する）
     // ============================================================
     const OUTBOX_KIND_LABEL = {
-      order_request: '発注依頼', delivery_request: '運搬依頼', delivery_change: '運搬の変更連絡', missed_item_followup: '未配達のフォロー', overdue_report_reminder: '配置報告のリマインド', overdue_report_escalation: '配置報告なし（管理者へ）',
+      order_request: '発注依頼', delivery_request: '運搬依頼', delivery_change: '運搬の変更連絡', missed_item_followup: '未配達のフォロー', overdue_report_reminder: '配置報告のリマインド', overdue_report_escalation: '配置報告なし（管理者へ）', tomorrow_pickup_reminder: '明日の持ち出しの知らせ',
       adv_shortage_notice: '不足報告通知', stale_alert: '未確認アラート'
     };
 
