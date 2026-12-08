@@ -2094,6 +2094,7 @@
       { key: 'checkWeekendModelUsage', label: '土日：モデル最終利用者へ備品確認依頼（8時台の処理）' },
       { key: 'checkWeekendModelUsageFollowup', label: '土日：確認・発注が無ければ再依頼（18時台の処理）' },
       { key: 'checkPendingDeliveryCompletion', label: '配置未報告のリマインドを送信（20時台の処理）' },
+      { key: 'remindOverdueDeliveryReports', label: '配置報告がまだの人へリマインド＋3日以上は管理者へ（平日の朝9時台の処理）' },
       { key: 'dailyReport', label: '日次チェックを実行して、秘書チャットへ報告（毎朝8時台の処理）' },
     ];
     const BATCH_STEPS = NO_SEND_STEPS.concat(SEND_STEPS);
@@ -2384,6 +2385,11 @@
           let t2 = `候補${result.candidateOrders}件のうち${result.assigned}件の配達担当を自動割当しました。`;
           if (result.skippedReasons && result.skippedReasons.length) t2 += `\n保留（${result.skipped}件）：\n・` + result.skippedReasons.join('\n・');
           return t2;
+        }
+        case 'remindOverdueDeliveryReports': {
+          if (result.skipped) return result.reason || '送れませんでした（設定を確かめてください）';
+          if (!result.candidateOrders) return result.message || '配置報告がまだの分はありませんでした。';
+          return `配置報告がまだの${result.candidateOrders}件について、${result.reminded}人へリマインドを送りました。` + (result.alreadyToday ? `（今日すでに送った${result.alreadyToday}人には、送っていません）` : '') + (result.escalated ? `3日以上たった${result.escalated}件を、管理者へ知らせました。` : '');
         }
         case 'reassignDeliveries': {
           if (!result.targets) return result.message || '決め直す発注はありませんでした。';
@@ -2870,6 +2876,10 @@
         const todayIso = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
         if (visit && visit < todayIso) { setError('運搬・配置予定日が、過去の日付になっています。今日以降の日付にしてください'); return; }
         if (!isWarehouse && scheduled && visit && visit < scheduled) { setError('運搬・配置予定日が、届く日より前になっています。日付を確かめてください'); return; }
+        // 運搬日を変えたとき・担当を変えたときだけ、チャットを送る日の翌日以降かを見る（届く日だけを直すときは見ない）
+        const sendIso = nextDeliverySendIso();
+        const visitOrWhoChanged = (visit || '') !== (order.deliveryVisitDate || '') || (assignee || '') !== (emailOf(order.deliveryAssignee) || '');
+        if (assignee && visit && visitOrWhoChanged && visit <= sendIso) { setError(`運搬依頼のチャットは ${mdJa(sendIso)} の15時台に送られます。運搬・配置予定日は、その翌日以降にしてください（行ったあとにチャットが届かないように）`); return; }
         const picked = staffOptions.find(s => s.email === assignee);
         const nextAssignee = assignee ? { uid: picked ? picked.uid : null, email: picked ? picked.email : assignee, name: picked ? picked.name : assignee } : null;
         const changed = emailOf(nextAssignee) !== emailOf(order.deliveryAssignee) || (visit || '') !== (order.deliveryVisitDate || '')
@@ -2877,7 +2887,7 @@
         if (!changed) { onClose(); return; }
         const ts = nowIso();
         const who = user && user.email ? user.email : null;
-        const common = { deliveryVisitDate: visit || null, deliveryAssignee: nextAssignee, deliveryNoticePending: !!(nextAssignee && visit), assignNote: '', missedNeedsReassign: false, deliveryEditedBy: who, deliveryEditedAt: ts, updatedAt: ts };
+        const common = { deliveryVisitDate: visit || null, deliveryAssignee: nextAssignee, deliveryNoticePending: !!(nextAssignee && visit), assignNote: '', missedNeedsReassign: false, overdueEscalatedAt: null, deliveryEditedBy: who, deliveryEditedAt: ts, updatedAt: ts };
         setSaving(true);
         try {
           const batch = writeBatch(db);
@@ -3804,7 +3814,7 @@
     // 承認待ちメッセージ（Phase2：GASが作った送信下書きを確認して送信する）
     // ============================================================
     const OUTBOX_KIND_LABEL = {
-      order_request: '発注依頼', delivery_request: '運搬依頼', delivery_change: '運搬の変更連絡', missed_item_followup: '未配達のフォロー',
+      order_request: '発注依頼', delivery_request: '運搬依頼', delivery_change: '運搬の変更連絡', missed_item_followup: '未配達のフォロー', overdue_report_reminder: '配置報告のリマインド', overdue_report_escalation: '配置報告なし（管理者へ）',
       adv_shortage_notice: '不足報告通知', stale_alert: '未確認アラート'
     };
 
@@ -3872,6 +3882,20 @@
     const ORDER_AUTO_SEND_HOUR = 15;
     // 次の自動送信（月・火・木の15時台）の日付ラベル。15時台の送信は15:10ごろまでに終わる想定で、
     // それを過ぎていれば次の曜日を返す。端末のタイムゾーンに関係なく日本時間で計算する。
+    // 次に運搬依頼のチャットを送る日（'YYYY-MM-DD'）。GAS側 nextDeliverySendDateStr_ と同じ決まり（月・火・木の15:10まで）。
+    function nextDeliverySendIso(now = new Date()) {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+      }).formatToParts(now).map(p => [p.type, p.value]));
+      const jstNow = new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour) % 24, Number(parts.minute));
+      for (let d = 0; d <= 7; d++) {
+        const day = new Date(jstNow.getFullYear(), jstNow.getMonth(), jstNow.getDate() + d);
+        if (!ORDER_AUTO_SEND_DAYS.includes(day.getDay())) continue;
+        if (d === 0 && new Date(day.getFullYear(), day.getMonth(), day.getDate(), ORDER_AUTO_SEND_HOUR, 10) <= jstNow) continue;
+        return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+      }
+      return '';
+    }
     function nextOrderAutoSendLabel(now = new Date()) {
       // 日本時間の「壁時計」（年月日・時分）を持つDateを作る。ブラウザ（特にSafari）ごとに解釈が違う
       // 日付文字列には頼らず、formatToPartsの数値から組み立てる。
