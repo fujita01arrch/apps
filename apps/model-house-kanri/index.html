@@ -372,6 +372,55 @@
     function buildToMentions(idsStr) {
       return String(idsStr || '').split(/[,、\s]+/).map(s => s.trim()).filter(Boolean).map(id => `[To:${id}]`).join(' ');
     }
+    // 'YYYY-MM-DD' を「12/16（水）」の形にする（日付だけの文字列は日本時間の日付として扱う）
+    function mdJa(iso) {
+      if (!iso) return '未定';
+      const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return String(iso);
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return `${d.getMonth() + 1}/${d.getDate()}（${'日月火水木金土'[d.getDay()]}）`;
+    }
+    // 運搬・配置の担当／予定が変わった・不要になったことを伝える、Chatworkの文面を作る（2026-12-08）。
+    // changes: [{ locationName, items:[{itemName, requestedLots, orderUnit}], before:{name,email,visitDate}|null, after:{name,email,visitDate}|null }]
+    // after が null のときは「運搬が不要になった」（発注を消した）連絡。
+    function buildDeliveryChangeNotice(changes, staffList) {
+      const byEmail = {};
+      (staffList || []).forEach(s => { byEmail[String(s.email || s.id || '').toLowerCase()] = s; });
+      const people = [];
+      const addPerson = (p) => {
+        if (!p || !p.name) return;
+        const email = String(p.email || '').toLowerCase();
+        if (people.some(x => (email && x.email === email) || x.name === p.name)) return;
+        const st = byEmail[email];
+        people.push({ email, name: p.name, cw: st && st.chatworkContactId ? String(st.chatworkContactId).trim() : '' });
+      };
+      changes.forEach(c => { addPerson(c.before); addPerson(c.after); });
+      const toLines = people.map(p => (p.cw ? `[To:${p.cw}]` : '') + p.name + 'さん').join('\n');
+      const allCancelled = changes.every(c => !c.after);
+      const title = allCancelled ? '運搬・配置が不要になりました' : '運搬・配置の予定が変わりました';
+      const sections = changes.map(c => {
+        const items = (c.items || []).map(i => `・${i.itemName}｜${i.requestedLots ?? 1}${i.orderUnit || ''}`).join('\n');
+        const who = (p) => p ? `${p.name}さん・${mdJa(p.visitDate)}` : '未定';
+        const lines = [`▸${c.locationName}`, items];
+        if (c.after) {
+          lines.push(`変更前｜${c.before ? who(c.before) : '未定'}`);
+          lines.push(`変更後｜${who(c.after)}`);
+        } else {
+          lines.push(`担当だった方｜${c.before ? who(c.before) : '未定'}`);
+          lines.push('→ この分の運搬・配置は不要になりました');
+        }
+        return lines.join('\n');
+      }).join('\n\n');
+      const tail = [];
+      changes.forEach(c => {
+        if (c.after && c.before && String(c.before.email || c.before.name) !== String(c.after.email || c.after.name)) {
+          const t = `${c.before.name}さんは、${c.locationName}のこの分の運搬は不要です。`;
+          if (!tail.includes(t)) tail.push(t);
+        }
+      });
+      if (!allCancelled) tail.push('新しい担当の方には、あらためて運搬依頼をお送りします。ご都合が合わない場合は、藤田か染矢にご一報ください。');
+      return `${toLines}\nお疲れ様です！\n[info][title]${title}[/title]${sections}\n[/info]\n${tail.join('\n')}`.replace(/\n{3,}/g, '\n\n');
+    }
     // 品目1行の書き方（部品テンプレート）に品目を当てはめる。GAS側（MessageTemplates.gs formatItemLine_）と同じ仕様にすること。
     // {{qty}}＝数量、{{unit}}＝単位、{{unitNote}}＝単位の補足（例：（1箱=24足））。
     function formatItemLine(tpl, item) {
@@ -950,7 +999,7 @@
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
           <div className="bg-white max-w-sm w-full p-6 shadow-xl border border-gray-200">
             <h3 className="font-serif tracking-wide text-sm text-gray-800 mb-1">{order.locationName}</h3>
-            <p className="text-[10px] text-rose-500 tracking-widest uppercase mb-4">配置できなかった品目を選択してください</p>
+            <p className="text-[10px] text-rose-500 tracking-widest uppercase mb-4">配置できなかった（未配達の）品目を選択してください</p>
             <div className="space-y-2 mb-4">
               {pendingItems.map(i => (
                 <label key={i.itemId} className="flex items-center gap-2 text-sm text-gray-700">
@@ -959,7 +1008,7 @@
                 </label>
               ))}
             </div>
-            <p className="text-[10px] text-gray-400 mb-4">選択した品目以外は配置済みとして記録されます。</p>
+            <p className="text-[10px] text-gray-400 mb-4">選択した品目以外は配置済みとして記録されます。未配達の品目は、次にこの拠点へ行く方へ自動で引き継ぎ、その方への運搬依頼のチャットにまとめて載せます。</p>
             <div className="flex justify-end gap-2">
               <button onClick={onClose} className="px-4 py-2 text-xs tracking-widest border border-gray-300 text-gray-600 hover:bg-gray-100">キャンセル</button>
               <button
@@ -1008,6 +1057,9 @@
             patch.missedAt = ts;
             patch.missedBy = actor;
             patch.missedItemIds = missedItemIds;
+            // GASが、次にこの拠点へ行く人へ担当を移し、その人への運搬依頼にまとめて載せる（2026-12-08）
+            patch.missedNeedsReassign = true;
+            patch.missedReassignTriedAt = null;
           }
 
           // 発注ステータス更新・在庫確認ログ・在庫現在値・拠点の最終確認日時を1つのバッチにまとめ、
@@ -1187,6 +1239,8 @@
                     {hasMissed && (
                       <div className="text-[10px] text-rose-500 mt-0.5">
                         前回の配置漏れ：{missedNames.join('、')}（次の訪問時にお願いします）
+                        {g.some(o => o.missedNeedsReassign && !o.missedReassignTriedAt) && <span className="text-gray-500">／次に行く方を探しています（担当がこの後、自動で変わります）</span>}
+                        {g.some(o => o.missedNeedsReassign && o.missedReassignTriedAt) && <span className="text-rose-600">／14日以内に、この拠点へ行く予定が見つかりません。管理者へご連絡ください</span>}
                       </div>
                     )}
                     <div className="flex gap-2 mt-2">
@@ -1199,8 +1253,9 @@
                         onClick={() => setMissedModalOrder(g)}
                         disabled={submittingId === key || !isRegistered}
                         className="flex-1 border border-gray-300 text-gray-600 hover:bg-gray-100 transition-colors px-4 py-2.5 text-xs tracking-widest disabled:opacity-50"
-                      >忘れました</button>
+                      >未配達がある</button>
                     </div>
+                    <div className="text-[10px] text-rose-600 mt-1.5">⚠ 置けなかった備品がある場合は、必ず「未配達がある」で報告してください（次に行く方へ自動で引き継ぎます）</div>
                   </div>
                 );
               })}
@@ -2024,13 +2079,14 @@
     // 設定の「実行」画面のボタン。Chatworkに送らない処理と、送る処理を、別々に分けている（2026-10-13）。
     const NO_SEND_STEPS = [
       { key: 'checkChatworkReplies', label: 'Chatwork返信を確認（到着日を反映）' },
+      { key: 'reassignDeliveries', label: '配達予定者をカレンダーから決め直す（まだ運搬依頼を送っていない分。手で変えた分は除く）' },
       { key: 'cleanupOldLogs', label: '古い履歴ログを削除（35日以上前）' },
       { key: 'dailyReportPreview', label: '日次チェックのプレビュー（秘書チャットへは送らない）' },
     ];
     const SEND_STEPS = [
       { key: 'autoSendOrderRequests', label: '発注依頼を自動送信（業務管理・集客マーケ・ADV本人手配）' },
       { key: 'assignDeliveries', label: 'ADVへの運搬依頼を送信（同じ拠点の返信待ちは待機）' },
-      { key: 'notifyMissedItemFollowups', label: '「忘れました」の備品を、次にその拠点へ行く人へ連絡' },
+      { key: 'notifyMissedItemFollowups', label: '未配達の備品を、次にその拠点へ行く人へ移す（ADV本人手配の分だけ別に連絡）' },
       { key: 'checkStaleOrderReplies', label: '到着日未確定の発注に要確認アラートを送信' },
       { key: 'checkStaleLocations', label: '未確認アラートを送信' },
       { key: 'discoverCompletionViewingLocations', label: '完成見学会の新規拠点を自動登録（新規があれば通知）' },
@@ -2176,7 +2232,7 @@
       { key: 'weekendCheckRequest', label: '土日：備品確認依頼文（モデル最終利用者へ）', vars: '{{to}}＝【必須・消さないでください】Chatwork TOメンション。消すと宛先に通知が届かなくなります／{{staffName}}＝担当者名／{{locationName}}＝拠点名／{{appUrl}}＝アプリURL' },
       { key: 'weekendCheckFollowup', label: '土日：備品確認の再依頼文', vars: '{{to}}＝【必須・消さないでください】Chatwork TOメンション。消すと宛先に通知が届かなくなります／{{staffName}}＝担当者名／{{locationName}}＝拠点名／{{appUrl}}＝アプリURL' },
       { key: 'deliveryCompletionReminder', label: '配置完了リマインド文（配達担当へ）', vars: '{{to}}＝【必須・消さないでください】Chatwork TOメンション。消すと宛先に通知が届かなくなります／{{staffName}}＝担当者名／{{locationName}}＝拠点名／{{visitDate}}＝配置予定日※「運搬依頼文」の{{visitDateLabel}}とは別の変数名です／{{appUrl}}＝アプリURL' },
-      { key: 'missedItemFollowup', label: '「忘れました」後のフォロー文（次にその拠点へ行く人へ）', vars: '{{to}}＝【必須・消さないでください】Chatwork TOメンション。消すと宛先に通知が届かなくなります／{{staffName}}＝次にその拠点へ行く予定の人（カレンダーの訪問予定から自動決定）／{{locationName}}＝拠点名／{{visitDateLabel}}＝その人がその拠点へ行く予定日（例：10/9(金)）／{{items}}＝配置できなかった品目の一覧（品目の書き方は下の「メッセージの部品」の「品目1行の書き方（運搬依頼文）」で変更できます）／{{appUrl}}＝アプリURL。配置報告で「忘れました」が記録された後、次の月・火・木の15時台に送られます（同じ報告につき1回だけ。その拠点の訪問予定が14日以内に見つからない場合は、見つかるまで送られません）' },
+      { key: 'missedItemFollowup', label: '未配達のフォロー文（ADV本人手配の分。次にその拠点へ行く人へ）', vars: '{{to}}＝【必須・消さないでください】Chatwork TOメンション。消すと宛先に通知が届かなくなります／{{staffName}}＝次にその拠点へ行く予定の人（カレンダーの訪問予定から自動決定）／{{locationName}}＝拠点名／{{visitDateLabel}}＝その人がその拠点へ行く予定日（例：10/9(金)）／{{items}}＝配置できなかった品目の一覧（品目の書き方は下の「メッセージの部品」の「品目1行の書き方（運搬依頼文）」で変更できます）／{{appUrl}}＝アプリURL。配置報告で「忘れました」が記録された後、次の月・火・木の15時台に送られます（同じ報告につき1回だけ。その拠点の訪問予定が14日以内に見つからない場合は、見つかるまで送られません）' },
       { key: 'newCompletionViewingLocationNotice', label: '完成見学会の新規拠点を自動登録した通知文（藤田さん宛）', vars: '{{to}}＝【必須・消さないでください】藤田さんへのメンション。消すと宛先に通知が届かなくなります／{{sections}}＝登録した拠点の一覧（期間・住所。既存拠点と重複と判定しスキップしたものがあれば参考情報として併記。書き方は下の「メッセージの部品」で変更できます）／{{appUrl}}＝アプリURL' },
       { key: 'itemLineOrder', part: true, rows: 2, label: '品目1行の書き方（発注依頼文・準備依頼文）', vars: '{{itemName}}＝品名／{{qty}}＝数量／{{unit}}＝単位（箱・個など）／{{unitNote}}＝単位の補足（例：（1箱=24足）。登録がなければ空欄）。この1行が品目の数だけ並び、各発注依頼文・準備依頼文の{{sections}}の中に入ります' },
       { key: 'itemLineShortage', part: true, rows: 2, label: '品目1行の書き方（ADV不足報告の共有通知）', vars: '{{itemName}}＝品名／{{qty}}＝数量／{{unit}}＝単位。品目の数だけ並び、共有通知の{{items}}の中に入ります' },
@@ -2329,9 +2385,19 @@
           if (result.skippedReasons && result.skippedReasons.length) t2 += `\n保留（${result.skipped}件）：\n・` + result.skippedReasons.join('\n・');
           return t2;
         }
+        case 'reassignDeliveries': {
+          if (!result.targets) return result.message || '決め直す発注はありませんでした。';
+          let tr = `${result.targets}件を決め直しました：担当・運搬日が変わった ${result.changed}件／変わらない ${result.unchanged}件`;
+          if (result.restored) tr += `／予定が見つからず前のまま ${result.restored}件`;
+          if (result.manualKept) tr += `（手で変えた${result.manualKept}件は、そのまま）`;
+          tr += '。Chatworkへは送っていません。';
+          (result.changes || []).forEach(c => { tr += `\n・${c.locationName}：${c.before.name}さん ${mdJa(c.before.visitDate)} → ${c.after.name}さん ${mdJa(c.after.visitDate)}`; });
+          if (result.skippedReasons && result.skippedReasons.length) tr += `\n保留：\n・` + result.skippedReasons.join('\n・');
+          return tr;
+        }
         case 'notifyMissedItemFollowups': {
-          if (!result.candidateOrders) return result.message || '通知が必要な「忘れました」の報告はありませんでした。';
-          let tm = `「忘れました」の報告${result.candidateOrders}件について、次にその拠点へ行く人へ${result.notified}通を送りました（同じ人・拠点・訪問日の分は1通にまとめます）。`;
+          if (!result.candidateOrders) return result.message || '別に通知する未配達の報告はありませんでした。';
+          let tm = `未配達（ADV本人手配）の報告${result.candidateOrders}件について、次にその拠点へ行く人へ${result.notified}通を送りました（同じ人・拠点・訪問日の分は1通にまとめます）。`;
           if (result.skippedReasons && result.skippedReasons.length) tm += `\n保留（${result.skipped}件）：\n・` + result.skippedReasons.join('\n・');
           return tm;
         }
@@ -2360,8 +2426,9 @@
       }
     }
 
-    const BatchRunView = ({ config, user, locations, orders, showAlert, showConfirm }) => {
+    const BatchRunView = ({ config, user, locations, orders, staffList, showAlert, showConfirm }) => {
       const [runningStep, setRunningStep] = useState(null);
+      const [reassignNotice, setReassignNotice] = useState(null); // 決め直しで担当が変わった分の連絡文
       const [lastResults, setLastResults] = useState([]); // [{step,label,text}]
       const [forceSavingId, setForceSavingId] = useState(null);
 
@@ -2382,6 +2449,10 @@
             setLastResults(entries);
           } else {
             setLastResults([{ step, label, at: ts, text: formatBatchStepResult(step, result && result.result) }]);
+            const rr = result && result.result;
+            if (step === 'reassignDeliveries' && rr && rr.changes && rr.changes.length) {
+              setReassignNotice({ text: buildDeliveryChangeNotice(rr.changes, staffList), ids: rr.changes.flatMap(c => c.orderIds || []) });
+            }
           }
         } catch (e) {
           showAlert('実行に失敗しました。' + String.fromCharCode(10) + (e && e.message ? e.message : ''));
@@ -2434,6 +2505,16 @@
                 >{runningStep === 'allNoSend' ? '実行中...' : '送らない処理をすべて実行'}</button>
               </div>
             </div>
+          </section>
+
+          <section>
+            {reassignNotice && (
+              <div className="mx-4 mt-2 p-3 border border-indigo-200 bg-indigo-50 text-xs text-indigo-800 flex items-center justify-between gap-2">
+                <span>担当・運搬日が変わった分があります。変わったことを伝える文面を作れます。</span>
+                <button onClick={() => setReassignNotice(n => ({ ...n, open: true }))} className="shrink-0 px-3 py-1.5 bg-indigo-700 text-white hover:bg-indigo-800">連絡文を見る</button>
+              </div>
+            )}
+            {reassignNotice && reassignNotice.open && <DeliveryNoticeModal initialText={reassignNotice.text} orderIds={reassignNotice.ids} canSend={true} user={user} showAlert={showAlert} onClose={() => setReassignNotice(null)} />}
           </section>
 
           <section>
@@ -2532,9 +2613,86 @@
     const ADMIN_SUB_TABS = [
       { key: 'orders', label: '発注管理' },
       { key: 'approvals', label: '承認待ち' },
+      { key: 'warehouse', label: '鴨江倉庫の在庫' },
       { key: 'batchRun', label: '実行' },
       { key: 'settings', label: '設定' },
     ];
+
+    // 鴨江倉庫にある備品の数を登録する画面（2026-12-08の要望）。
+    // ここに数があれば、月・火・木15時台の自動発注で、業者へは発注せず「倉庫から持ち出す」発注にする（足りない分だけ業者へ）。
+    // 数は「発注する単位」（箱・袋など）で数える。自動で倉庫から出した分は、ここの数から自動で引かれる。
+    const WarehouseStockView = ({ items, user, showAlert }) => {
+      const list = (items || []).filter(i => i.isActive && i.category !== '鴨江個人用').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      const [vals, setVals] = useState(() => Object.fromEntries(list.map(i => [i.id, String(i.warehouseQty ?? '')])));
+      const [saving, setSaving] = useState(false);
+      const [filter, setFilter] = useState('');
+      // ほかの人の保存や、自動で引かれた数が届いたら、まだ手を付けていない欄だけ新しい数にする
+      const [touched, setTouched] = useState({}); // 品目ID → 入力を始めたときの数（その間に変わったら保存しない）
+      useEffect(() => {
+        setVals(prev => { const next = { ...prev }; list.forEach(i => { if (!(i.id in touched)) next[i.id] = String(i.warehouseQty ?? ''); }); return next; });
+      }, [items]);
+      const changed = list.filter(i => (i.id in touched) && String(vals[i.id] ?? '') !== String(i.warehouseQty ?? ''));
+      const save = async () => {
+        for (const i of changed) {
+          const v = String(vals[i.id] ?? '').trim();
+          if (v !== '' && (!/^\d+$/.test(v) || Number(v) > 9999)) { showAlert(`「${i.name}」の数は、0〜9999の整数で入力してください（空欄＝登録しない）。`); return; }
+        }
+        // 入力を始めてから、自動の持ち出しなどで数が変わった品目は、上書きしない（引かれた分が消えないように）
+        const moved = changed.filter(i => String(i.warehouseQty ?? '') !== touched[i.id]);
+        const toSave = changed.filter(i => !moved.includes(i));
+        if (moved.length) {
+          showAlert(`次の品目は、入力している間に倉庫の数が変わりました（自動で持ち出した分など）。いまの数を確かめて、入れ直してください：${moved.map(i => `${i.name}（いま${i.warehouseQty ?? '未登録'}）`).join('、')}`);
+          setTouched(t => { const n = { ...t }; moved.forEach(i => { delete n[i.id]; }); return n; });
+          setVals(v => { const n = { ...v }; moved.forEach(i => { n[i.id] = String(i.warehouseQty ?? ''); }); return n; });
+          if (!toSave.length) return;
+        }
+        setSaving(true);
+        try {
+          const ts = nowIso();
+          const batch = writeBatch(db);
+          toSave.forEach(i => {
+            const v = String(vals[i.id] ?? '').trim();
+            batch.update(docRef('equipmentItems', i.id), { warehouseQty: v === '' ? null : Number(v), warehouseQtyUpdatedAt: ts, warehouseQtyUpdatedBy: user && user.email ? user.email : null });
+          });
+          await batch.commit();
+          setTouched({});
+          if (!moved.length) showAlert(`${toSave.length}品目の倉庫の数を保存しました。`);
+        } catch (e) {
+          showAlert('保存に失敗しました。' + String.fromCharCode(10) + (e && e.message ? e.message : ''));
+        } finally {
+          setSaving(false);
+        }
+      };
+      const shown = list.filter(i => !filter || i.name.includes(filter));
+      return (
+        <div className="max-w-2xl mx-auto space-y-3">
+          <div className="px-4 text-[11px] text-gray-500 leading-relaxed space-y-1">
+            <p>鴨江の倉庫にある数を、<b>発注する単位</b>（箱・袋など）で入れてください。数がある品目は、月・火・木15時台の自動発注で<b>業者へ発注せず</b>、「倉庫から持ち出す」発注になり、次にその拠点へ行く人への運搬依頼に「【倉庫にある分】」として載ります。倉庫の数が足りない分だけ、業者へ発注します。</p>
+            <p>倉庫から出した分は、ここの数から自動で引かれます。業者から届いて倉庫に入れたときは、数を足してください。ADV本人手配の品目と、「依頼文を作成」で手動で送る発注は、対象外です。</p>
+          </div>
+          <div className="px-4 flex items-center gap-2">
+            <input className={inputCls + ' max-w-xs'} placeholder="品目名でしぼりこむ" value={filter} onChange={e => setFilter(e.target.value)} />
+            <button onClick={save} disabled={saving || !changed.length} className="text-xs tracking-widest bg-gray-800 text-white hover:bg-gray-900 px-4 py-2 disabled:opacity-40">{saving ? '保存中...' : `保存（${changed.length}品目）`}</button>
+          </div>
+          <div className="bg-white border border-gray-200 mx-4 divide-y divide-gray-100">
+            {shown.map(i => (
+              <div key={i.id} className="flex items-center justify-between gap-3 px-4 py-2">
+                <div className="min-w-0">
+                  <div className="text-sm text-gray-800 truncate">{i.name}</div>
+                  <div className="text-[10px] text-gray-400">{i.orderRole}{i.warehouseQtyUpdatedAt ? `｜更新 ${formatRelativeDate(i.warehouseQtyUpdatedAt)}` : ''}</div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <input type="number" min="0" inputMode="numeric" className="w-20 border border-gray-300 text-sm px-2 py-1 text-right"
+                    value={vals[i.id] ?? ''} onChange={e => { const v = e.target.value; setVals(p => ({ ...p, [i.id]: v })); setTouched(t => (i.id in t ? t : { ...t, [i.id]: String(i.warehouseQty ?? '') })); }} />
+                  <span className="text-xs text-gray-500 w-8">{i.orderUnit || i.stockUnit || ''}</span>
+                </div>
+              </div>
+            ))}
+            {!shown.length && <p className="px-4 py-6 text-center text-xs text-gray-400">品目がありません</p>}
+          </div>
+        </div>
+      );
+    };
 
     const AdminHubView = (props) => {
       const [subTab, setSubTab] = useState('orders');
@@ -2555,6 +2713,7 @@
           {subTab === 'approvals' && <PendingApprovalView {...props} />}
           {subTab === 'batchRun' && <BatchRunView {...props} />}
           {subTab === 'settings' && <SettingsView {...props} />}
+          {subTab === 'warehouse' && <WarehouseStockView {...props} />}
         </div>
       );
     };
@@ -2649,7 +2808,43 @@
     // カードの品目の「編集」：届く日・運搬（配置）予定日・担当者を変える（2026-10-28の要望）。
     // 配置漏れで担当が変わるとき・スケジュールの都合で担当や日を変えるときに使う。変更すると「通知待ち」に戻し、
     // 次の月・火・木の15時台に、新しい担当者へ運搬依頼のチャットが送られる（GAS側の仕組み）。
-    const DeliveryEditModal = ({ order, orders, staffList, user, showAlert, onClose }) => {
+    // 変更の連絡文を見せて、コピー、またはChatwork（ADV備品発注依頼ルーム）へ送る画面（2026-12-08）。
+    // 送るのは、管理者（承認者）が、文面を確かめて「送る」を押したときだけ。自動送信がOFFの設定なら「承認待ち」に入る。
+    const DeliveryNoticeModal = ({ initialText, orderIds, canSend, user, showAlert, onClose }) => {
+      const [text, setText] = useState(initialText || '');
+      const [sending, setSending] = useState(false);
+      const copy = async () => {
+        try { await navigator.clipboard.writeText(text); showAlert('文面をコピーしました。'); }
+        catch (e) { showAlert('コピーできませんでした。文面を長押し（右クリック）してコピーしてください。'); }
+      };
+      const send = async () => {
+        setSending(true);
+        try {
+          const r = await callGasFunction('handleSendDeliveryNotice_', [{ body: text, orderIds: orderIds || [], approverEmail: user.email }]);
+          showAlert(r && r.sent ? 'ADV備品発注依頼ルームへ送りました。' : '「管理者→承認待ち」に入れました（自動送信がOFFのため）。承認待ちから送ってください。');
+          onClose();
+        } catch (e) {
+          showAlert('送れませんでした。' + String.fromCharCode(10) + (e && e.message ? e.message : ''));
+          setSending(false);
+        }
+      };
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-white max-w-md w-full p-5 shadow-xl border border-gray-200 max-h-full overflow-y-auto">
+            <h3 className="text-sm font-medium text-gray-800 mb-1">変更を伝えるチャットの文面</h3>
+            <p className="text-[11px] text-gray-500 mb-2 leading-relaxed">変更前・変更後の担当の方に、変わったことを伝える文面です。必要なら直してから、コピーするか、送ってください。{canSend ? '送り先は「ADV備品発注依頼」のルームです。' : '（送るボタンは管理者だけに出ます）'}</p>
+            <textarea className={inputCls + ' h-64 font-mono text-xs'} value={text} onChange={e => setText(e.target.value)} />
+            <div className="flex flex-wrap justify-end gap-2 mt-3">
+              <button onClick={onClose} disabled={sending} className="px-4 py-2 text-xs tracking-widest border border-gray-300 text-gray-600 hover:bg-gray-100">送らずに閉じる</button>
+              <button onClick={copy} disabled={sending} className="px-4 py-2 text-xs tracking-widest border border-gray-300 text-gray-700 hover:bg-gray-100">コピー</button>
+              {canSend && <button onClick={send} disabled={sending || !text.trim()} className="px-4 py-2 text-xs tracking-widest bg-indigo-700 text-white hover:bg-indigo-800 disabled:opacity-40">{sending ? '送信中...' : 'この文面でChatworkへ送る'}</button>}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const DeliveryEditModal = ({ order, orders, staffList, user, showAlert, onClose, canSend = false }) => {
       const isWarehouse = order.fulfillment === 'warehouse';
       const emailOf = (a) => ((a && a.email) || '').toLowerCase();
       const [scheduled, setScheduled] = useState(order.deliveryScheduledDate || '');
@@ -2658,6 +2853,7 @@
       const [withSiblings, setWithSiblings] = useState(true);
       const [saving, setSaving] = useState(false);
       const [error, setError] = useState('');
+      const [notice, setNotice] = useState(null); // 保存後に出す変更の連絡文 { text, orderIds }
 
       const staffOptions = (staffList || []).map(s => ({ email: (s.email || s.id || '').toLowerCase(), name: s.displayName || s.email || s.id, uid: s.uid || null })).filter(s => s.email);
       if (order.deliveryAssignee && emailOf(order.deliveryAssignee) && !staffOptions.some(s => s.email === emailOf(order.deliveryAssignee))) {
@@ -2681,13 +2877,29 @@
         if (!changed) { onClose(); return; }
         const ts = nowIso();
         const who = user && user.email ? user.email : null;
-        const common = { deliveryVisitDate: visit || null, deliveryAssignee: nextAssignee, deliveryNoticePending: !!(nextAssignee && visit), deliveryEditedBy: who, deliveryEditedAt: ts, updatedAt: ts };
+        const common = { deliveryVisitDate: visit || null, deliveryAssignee: nextAssignee, deliveryNoticePending: !!(nextAssignee && visit), assignNote: '', missedNeedsReassign: false, deliveryEditedBy: who, deliveryEditedAt: ts, updatedAt: ts };
         setSaving(true);
         try {
           const batch = writeBatch(db);
-          batch.update(docRef('orders', order.id), isWarehouse ? common : { ...common, deliveryScheduledDate: scheduled || null });
-          if (withSiblings) siblings.forEach(o => batch.update(docRef('orders', o.id), common));
+          // 未配達の報告がある発注は、手で担当を決めた時点で「対応済み」にする（自動の引き継ぎ・別通知で上書きしない。夜のリマインドは出る）
+          const missedDone = (o) => (o.missedAt ? { missedNoticeFor: o.missedAt } : {});
+          batch.update(docRef('orders', order.id), { ...(isWarehouse ? common : { ...common, deliveryScheduledDate: scheduled || null }), ...missedDone(order) });
+          if (withSiblings) siblings.forEach(o => batch.update(docRef('orders', o.id), { ...common, ...missedDone(o) }));
           await batch.commit();
+          const done = [order].concat(withSiblings ? siblings : []);
+          const whoChanged = emailOf(nextAssignee) !== emailOf(order.deliveryAssignee) || (visit || '') !== (order.deliveryVisitDate || '');
+          if (whoChanged && (order.deliveryAssignee || nextAssignee)) {
+            // 担当・運搬日が変わったときは、変わったことを伝える文面を作る（2026-12-08の要望）
+            const text = buildDeliveryChangeNotice([{
+              locationName: order.locationName,
+              items: done.flatMap(o => (o.items || []).map(i => ({ itemName: i.itemName, requestedLots: i.requestedLots, orderUnit: i.orderUnit || i.stockUnit || '' }))),
+              before: order.deliveryAssignee ? { name: order.deliveryAssignee.name, email: order.deliveryAssignee.email, visitDate: order.deliveryVisitDate || null } : null,
+              after: nextAssignee ? { name: nextAssignee.name, email: nextAssignee.email, visitDate: visit || null } : null,
+            }], staffList);
+            setNotice({ text, orderIds: done.map(o => o.id) });
+            setSaving(false);
+            return;
+          }
           showAlert('変更しました。' + (nextAssignee && visit ? '次の月・火・木の15時台に、新しい担当者へ運搬依頼のチャットが送られます。それまでに間に合わないときは、担当者へ直接お伝えください。' : '担当者または運搬日が未定のため、チャットは送られません。'));
           onClose();
         } catch (e) {
@@ -2696,6 +2908,9 @@
         }
       };
 
+      if (notice) {
+        return <DeliveryNoticeModal initialText={notice.text} orderIds={notice.orderIds} canSend={canSend} user={user} showAlert={showAlert} onClose={onClose} />;
+      }
       return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
           <div className="bg-white max-w-md w-full p-5 shadow-xl border border-gray-200 max-h-full overflow-y-auto">
@@ -2725,7 +2940,7 @@
                   <span>同じ日・同じ担当者で運ぶ予定の、ほかの発注（{siblings.length}件）も、一緒に変える</span>
                 </label>
               )}
-              <p className="text-[11px] text-gray-500 leading-relaxed">変更すると、次の月・火・木の15時台に、担当者へ運搬依頼のチャットが送られます。</p>
+              <p className="text-[11px] text-gray-500 leading-relaxed">変更すると、次の月・火・木の15時台に、担当者へ運搬依頼のチャットが送られます。担当・運搬日を変えたときは、保存のあとに、変わったことを伝える文面が出ます。</p>
             </div>
             {error && <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2 mt-3">{error}</p>}
             <div className="flex justify-end gap-2 mt-4">
@@ -2741,7 +2956,7 @@
     // 不足の報告（stockLevels）と、進行中の発注（orders）から、品目ごとに、いまの段階を出す。
     // 段階：発注待ち（報告済み・まだ依頼していない）／保留中／発注済み（返信待ち）／配達待ち（届く日・担当・運搬日）／
     //       ADVが用意中（本人手配）／配置報告待ち（運搬日を過ぎた）／配置漏れ（前回置けなかった）
-    const LocationStatusBoard = ({ locations, items, stockLevels, orders, staleCheckDays, loaded = true, staffList, canEdit, user, showAlert }) => {
+    const LocationStatusBoard = ({ locations, items, stockLevels, orders, staleCheckDays, loaded = true, staffList, canEdit, canSend = false, user, showAlert }) => {
       // 見た目は、他のタブ（発注履歴など）と同じ：白地・細い灰色の枠・区切り線・小さなバッジ。
       // 色の意味：赤＝対応が必要／黄＝まだ届いていない／藍＝運搬待ち／灰＝待つだけ。色だけに頼らず、必ず文字を添える
       const KIND_CLS = {
@@ -2924,12 +3139,12 @@
               </div>
             )}
           </div>
-          {editingOrder && <DeliveryEditModal order={editingOrder} orders={orders} staffList={staffList} user={user} showAlert={showAlert} onClose={() => setEditingOrderId(null)} />}
+          {editingOrder && <DeliveryEditModal order={editingOrder} orders={orders} staffList={staffList} user={user} showAlert={showAlert} canSend={canSend} onClose={() => setEditingOrderId(null)} />}
         </section>
       );
     };
 
-    const DashboardView = ({ locations, items, stockLevels, orders, recentSessions, staleCheckDays, locationsLoaded, staffList, isRegistered, user, showAlert }) => {
+    const DashboardView = ({ locations, items, stockLevels, orders, recentSessions, staleCheckDays, locationsLoaded, staffList, isRegistered, isAdmin, user, showAlert }) => {
       const itemById = useMemo(() => Object.fromEntries(items.map(i => [i.id, i])), [items]);
       const sortedLocations = [...locations].filter(l => l.isActive).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
       // 「そろそろ確認（黄）」は、公式な「要確認（赤）」の一歩手前として、staleCheckDaysの3日前から表示する
@@ -3057,7 +3272,7 @@
             </div>
           </div>
 
-          <LocationStatusBoard locations={locations} items={items} stockLevels={stockLevels} orders={orders} staleCheckDays={staleCheckDays} loaded={locationsLoaded} staffList={staffList} canEdit={isRegistered} user={user} showAlert={showAlert} />
+          <LocationStatusBoard locations={locations} items={items} stockLevels={stockLevels} orders={orders} staleCheckDays={staleCheckDays} loaded={locationsLoaded} staffList={staffList} canEdit={isRegistered} canSend={!!isAdmin} user={user} showAlert={showAlert} />
 
           <section>
             <div className="flex items-center justify-between px-4 mb-2">
@@ -3428,9 +3643,60 @@
 
     const ORDER_STATUS_DISPLAY = { '依頼送信済み': '発注済み', '配達待ち': '配達待ち', '配達済み': '配達済み' };
 
-    const OrderStatusUpdateRow = ({ order, showAlert, showConfirm }) => {
+    // 発注を消す画面（管理者。2026-12-08の要望）。消す前の内容は、GAS側で deletedOrders に控えを残す。
+    const OrderDeleteModal = ({ order, staffList, user, showAlert, onClose, onNotice }) => {
+      const [clearShortage, setClearShortage] = useState(true);
+      const [saving, setSaving] = useState(false);
+      const notified = !!(order.deliveryAssignee && order.deliveryNotifiedAt);
+      const run = async () => {
+        setSaving(true);
+        try {
+          const r = await callGasFunction('handleDeleteOrders_', [{ orderIds: [order.id], clearShortage, approverEmail: user.email }]);
+          const msgs = ['消しました。'];
+          if (r && r.restoredWarehouse && r.restoredWarehouse.length) msgs.push('鴨江倉庫の在庫数を戻しました：' + r.restoredWarehouse.join('、'));
+          msgs.push(clearShortage ? '不足の報告も外しました（「発注が必要な状態」には出ません）。' : '品目は「発注が必要な状態」に戻ります。');
+          if (order.status === '依頼送信済み' && order.orderRole !== 'ADV本人手配') msgs.push('※業者・集客マーケへは、すでに依頼が出ています。取り消しは、別途お伝えください。');
+          showAlert(msgs.join(String.fromCharCode(10)));
+          if (notified) {
+            onNotice(buildDeliveryChangeNotice([{
+              locationName: order.locationName,
+              items: (order.items || []).map(i => ({ itemName: i.itemName, requestedLots: i.requestedLots, orderUnit: i.orderUnit || i.stockUnit || '' })),
+              before: { name: order.deliveryAssignee.name, email: order.deliveryAssignee.email, visitDate: order.deliveryVisitDate || null }, after: null,
+            }], staffList), [order.id]);
+          } else onClose();
+        } catch (e) {
+          showAlert('消せませんでした。' + String.fromCharCode(10) + (e && e.message ? e.message : ''));
+          setSaving(false);
+        }
+      };
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-white max-w-md w-full p-5 shadow-xl border border-gray-200 max-h-full overflow-y-auto">
+            <h3 className="text-sm font-medium text-gray-800 mb-1">この発注を消す</h3>
+            <p className="text-xs text-gray-500 mb-3 break-words">{order.locationName}｜{order.orderRole}／{(order.items || []).map(i => `${i.itemName}×${i.requestedLots ?? 1}${i.orderUnit || ''}`).join('、')}（{ORDER_STATUS_DISPLAY[order.status] || order.status}）</p>
+            <label className="flex items-start gap-2 text-xs text-gray-700 mb-3">
+              <input type="checkbox" className="mt-0.5" checked={clearShortage} onChange={e => setClearShortage(e.target.checked)} />
+              <span>不足の報告も消す（オフにすると、品目が「発注が必要な状態」に戻り、次の発注依頼に載ります）</span>
+            </label>
+            <div className="text-[11px] text-gray-500 leading-relaxed space-y-1">
+              {order.status === '依頼送信済み' && order.orderRole !== 'ADV本人手配' && <p className="text-rose-600">業者・集客マーケへは、すでに依頼が出ています。消しても、先方へは何も送られません。取り消しは、別途お伝えください。</p>}
+              {notified && <p>運搬依頼が、すでに{order.deliveryAssignee.name}さんへ送られています。消したあとに、運搬が不要になったことを伝える文面が出ます。</p>}
+              {order.items && order.items.some(i => i.warehouseTakenLots) && <p>鴨江倉庫の在庫から出した分は、倉庫の在庫数に戻します。</p>}
+              <p>消した発注の内容は、控えとして残ります（画面には出ません）。</p>
+            </div>
+            <div className="flex justify-end gap-2 mt-4">
+              <button onClick={onClose} disabled={saving} className="px-4 py-2 text-xs tracking-widest border border-gray-300 text-gray-600 hover:bg-gray-100">やめる</button>
+              <button onClick={run} disabled={saving} className="px-4 py-2 text-xs tracking-widest bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-40">{saving ? '消しています...' : '消す'}</button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const OrderStatusUpdateRow = ({ order, orders, staffList, user, isAdmin, showAlert, showConfirm, onDelete }) => {
       const [scheduledDate, setScheduledDate] = useState(order.deliveryScheduledDate || '');
       const [saving, setSaving] = useState(false);
+      const [editing, setEditing] = useState(false);
 
       // 管理者が「倉庫（フリースペース）から出す」と指定した発注を取り消す。業者への依頼は出していない発注なので、
       // 発注のドキュメントを削除するだけで、品目は「発注が必要な状態」に戻る（在庫の記録は変えていない）。
@@ -3468,11 +3734,11 @@
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm text-gray-800">{order.locationName}｜{order.orderRole}</div>
-              <div className="text-[10px] text-gray-400 mt-0.5">{order.items.map(i => `${i.itemName}×${i.requestedLots ?? 1}${i.orderUnit || ''}`).join('、')}</div>
+              <div className="text-[10px] text-gray-400 mt-0.5">{(order.items || []).map(i => `${i.itemName}×${i.requestedLots ?? 1}${i.orderUnit || ''}`).join('、')}</div>
               <div className="text-[10px] text-gray-400 mt-0.5">
                 発注日：{order.requestedAt ? order.requestedAt.slice(0, 10) : '不明'}
                 {order.deliveryScheduledDate ? `／鴨江到着予定 ${order.deliveryScheduledDate}` : ''}
-                {order.fulfillment === 'warehouse' ? ('／' + (order.pickupPlace === 'freespace' ? 'フリースペース' : '倉庫') + 'から持ち出し（' + (order.adminStockPick ? '管理者の指定' : order.orderRole + 'の返信') + '）') : ''}
+                {order.fulfillment === 'warehouse' ? ('／' + (order.pickupPlace === 'freespace' ? 'フリースペース' : '倉庫') + 'から持ち出し（' + (order.autoStockPick ? '鴨江倉庫の在庫から自動' : order.adminStockPick ? '管理者の指定' : order.orderRole + 'の返信') + '）') : ''}
               </div>
               {order.orderRole === 'ADV本人手配' ? (
                 <div className="text-[10px] text-gray-400 mt-0.5">ご本人手配（ADVが直接調達・配置）</div>
@@ -3522,7 +3788,14 @@
                 className="text-[11px] tracking-widest border border-rose-300 text-rose-600 hover:bg-rose-50 px-3 py-1 disabled:opacity-50"
               >取り消して、発注が必要な状態に戻す</button>
             )}
+            {order.status === '配達待ち' && order.orderRole !== 'ADV本人手配' && (
+              <button onClick={() => setEditing(true)} className="text-[11px] tracking-widest border border-gray-300 text-gray-600 hover:bg-gray-100 px-3 py-1">担当・予定を変更</button>
+            )}
+            {isAdmin && order.status !== '配達済み' && (
+              <button onClick={() => onDelete && onDelete(order)} className="text-[11px] tracking-widest border border-rose-300 text-rose-600 hover:bg-rose-50 px-3 py-1">消す</button>
+            )}
           </div>
+          {editing && <DeliveryEditModal order={order} orders={orders} staffList={staffList} user={user} showAlert={showAlert} canSend={!!isAdmin} onClose={() => setEditing(false)} />}
         </div>
       );
     };
@@ -3531,7 +3804,7 @@
     // 承認待ちメッセージ（Phase2：GASが作った送信下書きを確認して送信する）
     // ============================================================
     const OUTBOX_KIND_LABEL = {
-      order_request: '発注依頼', delivery_request: '運搬依頼',
+      order_request: '発注依頼', delivery_request: '運搬依頼', delivery_change: '運搬の変更連絡', missed_item_followup: '未配達のフォロー',
       adv_shortage_notice: '不足報告通知', stale_alert: '未確認アラート'
     };
 
@@ -3801,8 +4074,39 @@
       );
     };
 
-    const OrderManagementView = ({ locations, items, stockLevels, orders, config, user, showAlert, showConfirm }) => {
+    // 「発注が必要な状態」の品目から、不足の報告を消すものを選ぶ画面（2026-12-08）
+    const ShortageClearModal = ({ group, onClose, onConfirm }) => {
+      const lines = group.locationGroups.flatMap(lg => lg.lines.map(l => ({ ...l, locationName: lg.location.name, key: lg.location.id + '_' + l.itemId })));
+      const [picked, setPicked] = useState(() => Object.fromEntries(lines.map(l => [l.key, false])));
+      const chosen = lines.filter(l => picked[l.key]);
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-white max-w-md w-full p-5 shadow-xl border border-gray-200 max-h-full overflow-y-auto">
+            <h3 className="text-sm font-medium text-gray-800 mb-1">不足の報告を消す（{group.role}）</h3>
+            <p className="text-[11px] text-gray-500 mb-3 leading-relaxed">選んだ品目は、発注されなくなります（倉庫にある・もう要らない、など）。在庫の記録は残ります。足りなくなったら、また在庫確認で報告されます。</p>
+            <div className="divide-y divide-gray-100 border border-gray-200">
+              {lines.map(l => (
+                <label key={l.key} className="flex items-center gap-2 px-3 py-2 text-xs text-gray-700">
+                  <input type="checkbox" checked={!!picked[l.key]} onChange={e => setPicked(p => ({ ...p, [l.key]: e.target.checked }))} />
+                  <span>{l.locationName}｜{l.itemName}×{l.requestedLots}{l.item.orderUnit || ''}</span>
+                </label>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 mt-4">
+              <button onClick={onClose} className="px-4 py-2 text-xs tracking-widest border border-gray-300 text-gray-600 hover:bg-gray-100">やめる</button>
+              <button onClick={() => onConfirm(chosen)} disabled={!chosen.length} className="px-4 py-2 text-xs tracking-widest bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-40">選んだ{chosen.length}品目を消す</button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const OrderManagementView = ({ locations, items, stockLevels, orders, config, user, isAdmin, staffList, showAlert, showConfirm }) => {
       const [modalGroup, setModalGroup] = useState(null);
+      const [clearGroup, setClearGroup] = useState(null); // 「報告を消す」の画面を開いている担当区分のグループ
+      // 消す画面と、消したあとの連絡文は、行の外に持つ（消すと、その行は一覧から消えるため）
+      const [deletingOrder, setDeletingOrder] = useState(null);
+      const [deleteNotice, setDeleteNotice] = useState(null);
       const [editGroup, setEditGroup] = useState(null);
       const [releasingKey, setReleasingKey] = useState(null);
 
@@ -3812,7 +4116,7 @@
       // 未発注（発注点割れかつ、進行中の発注に含まれていない品目）を拠点×発注担当区分でグルーピング
       const openOrderItemKeys = useMemo(() => {
         const set = new Set();
-        orders.filter(o => o.status !== '配達済み').forEach(o => o.items.forEach(i => set.add(o.locationId + '_' + i.itemId)));
+        orders.filter(o => o.status !== '配達済み').forEach(o => (o.items || []).forEach(i => set.add(o.locationId + '_' + i.itemId)));
         return set;
       }, [orders]);
 
@@ -3859,6 +4163,23 @@
           showAlert('保留の解除に失敗しました。\n' + (e && e.message ? e.message : ''));
         } finally {
           setReleasingKey(null);
+        }
+      };
+
+      // 不足の報告（発注前の品目）を消す：在庫の記録は残し、「発注が必要」の印だけ外す（2026-12-08の要望）。
+      // 足りなくなったら、また在庫確認で報告されれば、もう一度出る。
+      const clearShortageLines = async (lines) => {
+        try {
+          const ts = nowIso();
+          const by = user && user.email ? user.email : null;
+          const batch = writeBatch(db);
+          lines.forEach(l => batch.update(docRef('stockLevels', stockDocId(l.locationId, l.itemId)), {
+            belowReorderPoint: false, orderHold: false, orderHoldAt: null, orderHoldBy: null, shortageClearedAt: ts, shortageClearedBy: by,
+          }));
+          await batch.commit();
+          showAlert(`${lines.length}品目の不足の報告を消しました。`);
+        } catch (e) {
+          showAlert('消せませんでした。' + String.fromCharCode(10) + (e && e.message ? e.message : ''));
         }
       };
 
@@ -3910,6 +4231,7 @@
                     </div>
                     <div className="flex flex-col gap-1.5 shrink-0">
                       <button onClick={() => setEditGroup(g)} className="text-[11px] tracking-widest border border-gray-300 text-gray-600 hover:bg-gray-100 px-3 py-1.5">内容を編集</button>
+                      <button onClick={() => setClearGroup(g)} className="text-[11px] tracking-widest border border-rose-300 text-rose-600 hover:bg-rose-50 px-3 py-1.5">報告を消す</button>
                       <button onClick={() => setModalGroup(g)} className="text-[11px] tracking-widest bg-gray-800 text-white hover:bg-gray-900 px-3 py-1.5">依頼文を作成</button>
                     </div>
                   </div>
@@ -3932,7 +4254,10 @@
                           {s.location.name}｜{s.item.orderRole}{s.orderHoldAt ? `｜${formatRelativeDate(s.orderHoldAt)}から保留` : ''}
                         </div>
                       </div>
-                      <button onClick={() => releaseHold(s)} disabled={releasingKey === key} className="text-[11px] tracking-widest border border-gray-300 text-gray-600 hover:bg-gray-100 px-3 py-1.5 shrink-0 disabled:opacity-50">{releasingKey === key ? '解除中...' : '保留を解除'}</button>
+                      <div className="flex flex-col gap-1.5 shrink-0">
+                        <button onClick={() => releaseHold(s)} disabled={releasingKey === key} className="text-[11px] tracking-widest border border-gray-300 text-gray-600 hover:bg-gray-100 px-3 py-1.5 disabled:opacity-50">{releasingKey === key ? '解除中...' : '保留を解除'}</button>
+                        <button onClick={() => showConfirm(`「${s.location.name}｜${s.item.name}」の不足の報告を消しますか？（発注はされません。足りなくなったら、また在庫確認で報告されます）`, () => clearShortageLines([s]), '消す')} disabled={releasingKey === key} className="text-[11px] tracking-widest border border-rose-300 text-rose-600 hover:bg-rose-50 px-3 py-1.5 disabled:opacity-50">報告を消す</button>
+                      </div>
                     </div>
                   );
                 })}
@@ -3944,7 +4269,7 @@
             <SectionLabel>進行中の発注（{openOrders.length}件）</SectionLabel>
             <div className="bg-white border border-gray-200 mx-4 divide-y divide-gray-100">
               {openOrders.length === 0 && <p className="px-4 py-6 text-center text-xs text-gray-400">進行中の発注はありません</p>}
-              {openOrders.map(o => <OrderStatusUpdateRow key={o.id} order={o} showAlert={showAlert} showConfirm={showConfirm} />)}
+              {openOrders.map(o => <OrderStatusUpdateRow key={o.id} order={o} orders={orders} staffList={staffList} user={user} isAdmin={isAdmin} showAlert={showAlert} showConfirm={showConfirm} onDelete={(ord) => setDeletingOrder({ ...ord })} />)}
             </div>
           </section>
 
@@ -3969,6 +4294,17 @@
               group={editGroup} autoSendEnabled={!!config.orderRequestAutoSendEnabled} user={user} showAlert={showAlert}
               onClose={() => setEditGroup(null)}
             />
+          )}
+
+          {deletingOrder && (
+            <OrderDeleteModal order={deletingOrder} staffList={staffList} user={user} showAlert={showAlert}
+              onClose={() => setDeletingOrder(null)}
+              onNotice={(text, ids) => { setDeletingOrder(null); setDeleteNotice({ text, ids }); }} />
+          )}
+          {deleteNotice && <DeliveryNoticeModal initialText={deleteNotice.text} orderIds={deleteNotice.ids} canSend={!!isAdmin} user={user} showAlert={showAlert} onClose={() => setDeleteNotice(null)} />}
+
+          {clearGroup && (
+            <ShortageClearModal group={clearGroup} onClose={() => setClearGroup(null)} onConfirm={(lines) => { setClearGroup(null); clearShortageLines(lines); }} />
           )}
 
           {modalGroup && (
