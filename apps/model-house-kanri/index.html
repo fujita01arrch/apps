@@ -662,7 +662,7 @@
       '配達待ち': 'bg-sky-50',
     };
 
-    const StockCheckForm = ({ location, items, stockLevels, orders, user, isRegistered, onBack, onSubmitted, showAlert, showConfirm }) => {
+    const StockCheckForm = ({ location, items, stockLevels, orders, user, isRegistered, onBack, onSubmitted, showAlert, showConfirm, embedded }) => {
       const isWithdrawal = location.type === 'office_reserve';
       const relevantItems = items
         .filter(i => i.isActive && isItemApplicableToLocation(i, location))
@@ -850,15 +850,15 @@
 
       return (
         <div className="max-w-xl mx-auto pb-24">
-          <div className="sticky top-0 bg-[#f9f9f9]/95 backdrop-blur-sm z-10 px-4 py-3 border-b border-gray-200 flex items-center gap-2">
+          {!embedded && <div className="sticky top-0 bg-[#f9f9f9]/95 backdrop-blur-sm z-10 px-4 py-3 border-b border-gray-200 flex items-center gap-2">
             <button onClick={onBack} className="text-gray-400 hover:text-gray-700 text-xs">← 拠点選択に戻る</button>
-          </div>
-          <div className="px-4 pt-4 pb-2">
+          </div>}
+          {!embedded && <div className="px-4 pt-4 pb-2">
             <h2 className="font-serif tracking-wide text-base text-gray-800">{location.name}</h2>
             <p className="text-[10px] text-gray-400 tracking-widest uppercase mt-1">
               {isWithdrawal ? '予備在庫の持ち出し・棚卸' : '発注が必要な品目をタップしてください'}
             </p>
-          </div>
+          </div>}
 
           {!isWithdrawal && (
             <div className="px-4 py-2">
@@ -969,8 +969,43 @@
       );
     };
 
+    // 鴨江事務所（予備在庫）を開いたときの画面（2026-12-08 藤田さん「鴨江の在庫は管理者以外も触れるように。備品管理のタブの鴨江の中で
+    // 備品数を管理する形式で。全部の備品を出し、数字を入力しておく」）。上で「倉庫の備品の数」と「個人用の持ち出し」を切り替える。
+    const KamoeOfficeView = (props) => {
+      const { location, onBack } = props;
+      const [mode, setMode] = useState('warehouse');
+      const [dirty, setDirty] = useState(false);
+      // 保存していない数があるときは、切り替え・戻るの前に確かめる
+      const guard = (fn) => () => {
+        if (mode === 'warehouse' && dirty) props.showConfirm('入れた数をまだ保存していません。保存せずに移りますか？', () => { setDirty(false); fn(); }, '保存せずに移る');
+        else fn();
+      };
+      const tabCls = (on) => 'flex-1 py-2 text-xs tracking-widest border ' + (on ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50');
+      return (
+        <div className="pb-24">
+          <div className="sticky top-0 bg-[#f9f9f9]/95 backdrop-blur-sm z-10 px-4 py-3 border-b border-gray-200 flex items-center gap-2">
+            <button onClick={guard(onBack)} className="text-gray-400 hover:text-gray-700 text-xs">← 拠点選択に戻る</button>
+          </div>
+          <div className="max-w-2xl mx-auto px-4 pt-4 pb-3">
+            <h2 className="font-serif tracking-wide text-base text-gray-800">{location.name}</h2>
+            <div className="flex gap-2 mt-3">
+              <button className={tabCls(mode === 'warehouse')} onClick={() => setMode('warehouse')}>倉庫の備品の数</button>
+              <button className={tabCls(mode === 'personal')} onClick={guard(() => setMode('personal'))}>個人用の持ち出し</button>
+            </div>
+          </div>
+          {mode === 'warehouse'
+            ? <WarehouseStockView {...props} location={location} onDirtyChange={setDirty} />
+            : <StockCheckForm {...props} embedded />}
+        </div>
+      );
+    };
+
     const StockCheckView = (props) => {
       const [selected, setSelected] = useState(null);
+      if (selected && selected.type === 'office_reserve') {
+        return <KamoeOfficeView {...props} location={selected} onBack={() => setSelected(null)}
+          onSubmitted={() => { props.showAlert('記録しました。ありがとうございます。'); setSelected(null); }} />;
+      }
       if (selected) {
         return (
           <StockCheckForm
@@ -2628,16 +2663,16 @@
     const ADMIN_SUB_TABS = [
       { key: 'orders', label: '発注管理' },
       { key: 'approvals', label: '承認待ち' },
-      { key: 'warehouse', label: '鴨江倉庫の在庫' },
       { key: 'batchRun', label: '実行' },
       { key: 'settings', label: '設定' },
     ];
 
-    // 鴨江倉庫にある備品の数を登録する画面（2026-12-08の要望）。
+    // 鴨江倉庫にある備品の数を登録する画面（2026-12-08の要望）。在庫確認 → 鴨江事務所（予備在庫）の中にある（管理者以外の登録済みスタッフも使う）。
     // ここに数があれば、月・火・木15時台の自動発注で、業者へは発注せず「倉庫から持ち出す」発注にする（足りない分だけ業者へ）。
     // 数は「発注する単位」（箱・袋など）で数える。自動で倉庫から出した分は、ここの数から自動で引かれる。
-    const WarehouseStockView = ({ items, user, showAlert }) => {
-      const list = (items || []).filter(i => i.isActive && i.category !== '鴨江個人用' && i.orderRole !== 'ADV本人手配').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const WarehouseStockView = ({ items, user, showAlert, isRegistered, location, onDirtyChange }) => {
+      // 全部の備品（鴨江個人用は「個人用の持ち出し」で数えるので除く）。ADV本人手配の品目も出すが、自動では減らない
+      const list = (items || []).filter(i => i.isActive && i.category !== '鴨江個人用').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
       const [vals, setVals] = useState(() => Object.fromEntries(list.map(i => [i.id, String(i.warehouseQty ?? '')])));
       const [saving, setSaving] = useState(false);
       const [filter, setFilter] = useState('');
@@ -2670,41 +2705,62 @@
             batch.update(docRef('equipmentItems', i.id), { warehouseQty: v === '' ? null : Number(v), warehouseQtyUpdatedAt: ts, warehouseQtyUpdatedBy: user && user.email ? user.email : null });
           });
           await batch.commit();
+          // 鴨江事務所の「最終確認」も更新する（拠点の一覧の「要確認」を消す）。失敗しても、数の保存はそのまま
+          if (location && location.id) {
+            updateDoc(docRef('locations', location.id), { lastCheckedAt: ts, lastCheckedBy: { uid: user.uid, name: user.displayName || user.email, email: user.email }, updatedAt: ts }).catch(() => {});
+          }
           setTouched({});
           if (!moved.length) showAlert(`${toSave.length}品目の倉庫の数を保存しました。`);
         } catch (e) {
-          showAlert('保存に失敗しました。' + String.fromCharCode(10) + (e && e.message ? e.message : ''));
+          const denied = e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
+          showAlert(denied ? '保存する権限がありませんでした。入れた数は画面に残っています。藤田か染矢にお知らせください。'
+            : '保存に失敗しました。通信状態を確かめて、もう一度「保存」を押してください。' + String.fromCharCode(10) + (e && e.message ? e.message : ''));
         } finally {
           setSaving(false);
         }
       };
-      const shown = list.filter(i => !filter || i.name.includes(filter));
+      // 入力したまま保存していない品目があるか（切り替え・戻るの前の確認に使う）
+      useEffect(() => { if (onDirtyChange) onDirtyChange(changed.length > 0); }, [changed.length]);
+      const [onlyBlank, setOnlyBlank] = useState(false);
+      const shown = list.filter(i => (!filter || i.name.includes(filter)) && (!onlyBlank || i.warehouseQty == null));
       return (
         <div className="max-w-2xl mx-auto space-y-3">
           <div className="px-4 text-[11px] text-gray-500 leading-relaxed space-y-1">
-            <p>鴨江の倉庫にある数を、<b>発注する単位</b>（箱・袋など）で入れてください。数がある品目は、月・火・木15時台の自動発注で<b>業者へ発注せず</b>、「倉庫から持ち出す」発注になり、次にその拠点へ行く人への運搬依頼に「【倉庫にある分】」として載ります。倉庫の数が足りない分だけ、業者へ発注します。</p>
-            <p>倉庫から出した分は、ここの数から自動で引かれます。業者から届いて倉庫に入れたときは、数を足してください。ADV本人手配の品目（一覧に出していません）と、「依頼文を作成」で手動で送る発注は、対象外です。</p>
+            <p>鴨江の倉庫にある数を、<b>発注する単位</b>（欄の右の単位。箱・袋など）で入れてください。数がある品目は、月・火・木15時台の自動発注で<b>業者へ発注せず</b>、「倉庫から持ち出す」発注になり、次にその拠点へ行く人への運搬依頼に「【倉庫にある分】」として載ります。倉庫の数が足りない分だけ、業者へ発注します。</p>
+            <p>倉庫から出した分は、ここの数から自動で引かれます。業者から届いて倉庫に入れたとき・自分で持ち出したときは、数を直してください。ADV本人手配の品目と、「依頼文を作成」で手動で送る発注は、自動では引かれません。</p>
+            {!isRegistered && <p className="text-rose-500">スタッフ登録がまだのため、見るだけです（保存できません）。</p>}
           </div>
           <div className="px-4 flex items-center gap-2">
             <input className={inputCls + ' max-w-xs'} placeholder="品目名でしぼりこむ" value={filter} onChange={e => setFilter(e.target.value)} />
-            <button onClick={save} disabled={saving || !changed.length} className="text-xs tracking-widest bg-gray-800 text-white hover:bg-gray-900 px-4 py-2 disabled:opacity-40">{saving ? '保存中...' : `保存（${changed.length}品目）`}</button>
+            <label className="text-[11px] text-gray-500 flex items-center gap-1 shrink-0"><input type="checkbox" checked={onlyBlank} onChange={e => setOnlyBlank(e.target.checked)} />未入力だけ</label>
+            <button onClick={save} disabled={saving || !changed.length || !isRegistered} className="text-xs tracking-widest bg-gray-800 text-white hover:bg-gray-900 px-4 py-2 disabled:opacity-40">{saving ? '保存中...' : `保存（${changed.length}品目）`}</button>
           </div>
           <div className="bg-white border border-gray-200 mx-4 divide-y divide-gray-100">
-            {shown.map(i => (
-              <div key={i.id} className="flex items-center justify-between gap-3 px-4 py-2">
+            {shown.map((i, idx) => (
+              <React.Fragment key={i.id}>
+              {(idx === 0 || (shown[idx - 1].group || '') !== (i.group || '')) && i.group && (
+                <div className="px-4 py-1 bg-gray-50 text-[10px] text-gray-400 tracking-widest">{i.group}</div>
+              )}
+              <div className="flex items-center justify-between gap-3 px-4 py-2">
                 <div className="min-w-0">
                   <div className="text-sm text-gray-800 truncate">{i.name}</div>
-                  <div className="text-[10px] text-gray-400">{i.orderRole}{i.warehouseQtyUpdatedAt ? `｜更新 ${formatRelativeDate(i.warehouseQtyUpdatedAt)}` : ''}</div>
+                  <div className="text-[10px] text-gray-400">{i.orderRole}{i.orderRole === 'ADV本人手配' ? '（自動では引かれません）' : ''}{i.warehouseQtyUpdatedAt ? `｜更新 ${formatRelativeDate(i.warehouseQtyUpdatedAt)}` : ''}</div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <input type="number" min="0" inputMode="numeric" className="w-20 border border-gray-300 text-sm px-2 py-1 text-right"
+                  <input type="number" min="0" inputMode="numeric" disabled={!isRegistered} className="w-20 border border-gray-300 text-sm px-2 py-1 text-right disabled:bg-gray-50"
                     value={vals[i.id] ?? ''} onChange={e => { const v = e.target.value; setVals(p => ({ ...p, [i.id]: v })); setTouched(t => (i.id in t ? t : { ...t, [i.id]: String(i.warehouseQty ?? '') })); }} />
                   <span className="text-xs text-gray-500 w-8">{i.orderUnit || i.stockUnit || ''}</span>
                 </div>
               </div>
+              </React.Fragment>
             ))}
             {!shown.length && <p className="px-4 py-6 text-center text-xs text-gray-400">品目がありません</p>}
           </div>
+          {changed.length > 0 && (
+            <div className="sticky bottom-0 mx-4 bg-white/95 border-t border-gray-200 py-2 flex justify-end">
+              <button onClick={save} disabled={saving || !isRegistered} className="text-xs tracking-widest bg-gray-800 text-white hover:bg-gray-900 px-4 py-2 disabled:opacity-40">{saving ? '保存中...' : `保存（${changed.length}品目）`}</button>
+            </div>
+          )}
         </div>
       );
     };
@@ -2728,7 +2784,6 @@
           {subTab === 'approvals' && <PendingApprovalView {...props} />}
           {subTab === 'batchRun' && <BatchRunView {...props} />}
           {subTab === 'settings' && <SettingsView {...props} />}
-          {subTab === 'warehouse' && <WarehouseStockView {...props} />}
         </div>
       );
     };
@@ -3722,8 +3777,26 @@
       const cancelStockPick = async () => {
         setSaving(true);
         try {
-          await deleteDoc(docRef('orders', order.id));
-          showAlert('取り消しました。品目は「発注が必要な状態」に戻りました。');
+          let restored = [];
+          let gone = false;
+          await runTransaction(db, async (tx) => {
+            restored = []; gone = false;
+            const oref = docRef('orders', order.id);
+            const osnap = await tx.get(oref);
+            // すでに消えた・配達待ちでなくなった発注は、取り消さない
+            if (!osnap.exists() || osnap.data().status !== '配達待ち') { gone = true; return; }
+            const items = (osnap.data().items || []).filter(i => i.warehouseTakenLots);
+            const snaps = [];
+            for (const i of items) { const r = docRef('equipmentItems', i.itemId); snaps.push({ i, r, s: await tx.get(r) }); }
+            tx.delete(oref);
+            snaps.forEach(({ i, r, s }) => {
+              if (!s.exists()) return;
+              tx.update(r, { warehouseQty: (Number(s.data().warehouseQty) || 0) + i.warehouseTakenLots, warehouseQtyUpdatedAt: nowIso() });
+              restored.push(`${i.itemName}×${i.warehouseTakenLots}`);
+            });
+          });
+          if (gone) { showAlert('この発注は、すでに消えたか、配達済みなどに変わっていたため、取り消しませんでした。画面を最新にして確かめてください。'); return; }
+          showAlert('取り消しました。品目は「発注が必要な状態」に戻りました。' + (restored.length ? String.fromCharCode(10) + '鴨江倉庫の数を戻しました：' + restored.join('、') : ''));
         } catch (e) {
           showAlert('取り消しに失敗しました。\n' + (e && e.message ? e.message : ''));
         } finally {
@@ -3979,6 +4052,15 @@
               const snap = await tx.get(ref);
               reads.push({ ...p, ref, data: snap.exists() ? snap.data() : null });
             }
+            // 鴨江倉庫から持ち出す品目は、倉庫の数（equipmentItems.warehouseQty）を読んでおく（あとで引く。2026-12-08）
+            const whItems = {};
+            for (const x of reads) {
+              if (x.m !== 'warehouse' || whItems[x.r.itemId]) continue;
+              const iref = docRef('equipmentItems', x.r.itemId);
+              const isnap = await tx.get(iref);
+              const q = isnap.exists() ? isnap.data().warehouseQty : null;
+              whItems[x.r.itemId] = { ref: iref, registered: q != null, qty: Math.max(0, Math.floor(Number(q) || 0)), changed: false };
+            }
             const stockPickGroups = {}; // 拠点×担当区分×置き場所ごとに、1つの発注にまとめる
             for (const x of reads) {
               const d = x.data;
@@ -4008,9 +4090,19 @@
               tx.update(x.ref, patch);
             }
             Object.values(stockPickGroups).forEach(g => {
+              // 倉庫から出す分を、倉庫の数から引く（数が足りなければ、ある分だけ。消したとき・取り消したときに戻せるよう、引いた数を品目に残す）
+              const takenOf = (x) => {
+                const w = g.place === 'warehouse' ? whItems[x.r.itemId] : null;
+                if (!w || !w.registered) return null;
+                const take = Math.min(w.qty, x.n);
+                if (take <= 0) return null;
+                w.qty -= take; w.changed = true;
+                return take;
+              };
               tx.set(doc(col('orders')), {
                 locationId: g.locationId, locationName: g.locationName, orderRole: g.role,
                 items: g.rows.map(x => ({
+                  warehouseTakenLots: takenOf(x),
                   itemId: x.r.itemId, itemName: x.r.itemName, requestedLots: x.n,
                   stockUnit: x.r.item.stockUnit ?? null, orderUnit: x.r.item.orderUnit ?? null, orderUnitLabel: x.r.item.orderUnitLabel || '',
                   reorderPoint: x.r.item.reorderPoint ?? null, fullStockQty: x.r.item.fullStockQty ?? null,
@@ -4024,6 +4116,7 @@
                 fulfillment: 'warehouse', pickupPlace: g.place, warehouseNote: '', adminStockPick: true,
               });
             });
+            Object.values(whItems).forEach(w => { if (w.changed) tx.update(w.ref, { warehouseQty: w.qty, warehouseQtyUpdatedAt: ts, warehouseQtyUpdatedBy: user && user.email ? user.email : null }); });
           });
           onClose();
           const savedCount = patches.length - skipped.length;
