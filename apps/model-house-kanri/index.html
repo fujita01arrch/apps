@@ -2622,7 +2622,7 @@
     // ここに数があれば、月・火・木15時台の自動発注で、業者へは発注せず「倉庫から持ち出す」発注にする（足りない分だけ業者へ）。
     // 数は「発注する単位」（箱・袋など）で数える。自動で倉庫から出した分は、ここの数から自動で引かれる。
     const WarehouseStockView = ({ items, user, showAlert }) => {
-      const list = (items || []).filter(i => i.isActive && i.category !== '鴨江個人用').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      const list = (items || []).filter(i => i.isActive && i.category !== '鴨江個人用' && i.orderRole !== 'ADV本人手配').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
       const [vals, setVals] = useState(() => Object.fromEntries(list.map(i => [i.id, String(i.warehouseQty ?? '')])));
       const [saving, setSaving] = useState(false);
       const [filter, setFilter] = useState('');
@@ -2668,7 +2668,7 @@
         <div className="max-w-2xl mx-auto space-y-3">
           <div className="px-4 text-[11px] text-gray-500 leading-relaxed space-y-1">
             <p>鴨江の倉庫にある数を、<b>発注する単位</b>（箱・袋など）で入れてください。数がある品目は、月・火・木15時台の自動発注で<b>業者へ発注せず</b>、「倉庫から持ち出す」発注になり、次にその拠点へ行く人への運搬依頼に「【倉庫にある分】」として載ります。倉庫の数が足りない分だけ、業者へ発注します。</p>
-            <p>倉庫から出した分は、ここの数から自動で引かれます。業者から届いて倉庫に入れたときは、数を足してください。ADV本人手配の品目と、「依頼文を作成」で手動で送る発注は、対象外です。</p>
+            <p>倉庫から出した分は、ここの数から自動で引かれます。業者から届いて倉庫に入れたときは、数を足してください。ADV本人手配の品目（一覧に出していません）と、「依頼文を作成」で手動で送る発注は、対象外です。</p>
           </div>
           <div className="px-4 flex items-center gap-2">
             <input className={inputCls + ' max-w-xs'} placeholder="品目名でしぼりこむ" value={filter} onChange={e => setFilter(e.target.value)} />
