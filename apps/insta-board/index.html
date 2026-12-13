@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f3540">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>インスタ投稿ボード｜arrch_fujita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Shippori+Mincho:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="slides.css">
+<link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">ARRCH</span><span class="bt">インスタ投稿ボード</span><span class="acct">@arrch_fujita</span></div>
+  <nav id="nav">
+    <a data-v="swipe">見る</a>
+    <a data-v="dash">ダッシュボード</a>
+    <a data-v="memo">メモ<span class="nb" id="nbmemo"></span></a>
+    <a data-v="grid">グリッド</a>
+    <a data-v="stock">ネタ帳</a>
+    <a data-v="plan">予定と進み具合</a>
+    <a data-v="set">設定</a>
+  </nav>
+  <div class="save" id="save">読み込み中</div>
+</header>
+<div id="banner"></div>
+<main id="main"></main>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+<button class="qmemo" id="qmemo" title="思いついたネタをすぐメモ">＋ メモ</button>
+<div id="measure" style="position:fixed;left:-99999px;top:0"></div>
+<script src="render.js"></script>
+<script src="app.js"></script>
+<script type="module" src="fb.js"></script>
+</body>
+</html>

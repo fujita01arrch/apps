@@ -1,0 +1,74 @@
+/* 投稿の1枚（1080×1350）の見た目。型B（ARRCHらしいデザイン）。アプリ・書き出しで共通 */
+:root{--navy:#5b6879;--ink:#3b3b3b;--sub:#717ea2;--band:#eef0f4;--pale:#f6f7f9;--line:#dcdfe5;--gold:#b0904f}
+.s{width:1080px;height:1350px;position:relative;overflow:hidden;font-family:"Zen Kaku Gothic New","Yu Gothic",sans-serif;color:var(--ink);background:#fff;box-sizing:border-box}
+.s *{box-sizing:border-box;margin:0;padding:0}
+.s.pale{background:var(--pale)}
+.s.pale:before{content:"";position:absolute;left:0;top:0;right:0;height:14px;background:var(--navy)}
+.s .cv{position:absolute;inset:0;background-size:cover;background-position:center;background-color:#c9ced6}
+.s .ser{position:absolute;left:96px;top:92px;display:flex;align-items:baseline;gap:22px}
+.s .ser .no{font-family:"Gilda Display",serif;font-size:58px;letter-spacing:.06em;color:var(--navy)}
+.s .ser .nm{font-family:"Shippori Mincho",serif;font-size:34px;letter-spacing:.08em;color:var(--sub)}
+.s .ttl{position:absolute;left:96px;right:96px;font-family:"Shippori Mincho",serif;font-weight:500;font-size:100px;line-height:1.42;letter-spacing:.04em}
+.s .lead{position:absolute;left:96px;right:96px;font-size:38px;line-height:1.8}
+.s .foot{position:absolute;left:96px;right:96px;bottom:84px;display:flex;justify-content:space-between;align-items:center;font-family:"Gilda Display",serif;font-size:30px;letter-spacing:.3em;color:var(--sub);border-top:2px solid var(--line);padding-top:26px}
+.s .foot b{font-weight:400;color:var(--navy);letter-spacing:.32em}
+/* 表紙: 写真いっぱい */
+.s.full .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(28,34,44,.45) 0%,rgba(28,34,44,.05) 30%,rgba(28,34,44,.25) 55%,rgba(28,34,44,.82) 100%)}
+.s.full.navy .shade{background:linear-gradient(180deg,rgba(40,50,66,.55) 0%,rgba(40,50,66,.2) 35%,rgba(52,62,80,.9) 100%)}
+.s.full .ser .no,.s.full .ser .nm{color:#fff}
+.s.full .ttl{bottom:300px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.s.full .lead{bottom:190px;color:#e9edf3}
+.s.full .foot{color:#d8dee8;border-color:rgba(255,255,255,.4)}.s.full .foot b{color:#fff}
+/* 表紙: 上に写真・下に題名 */
+.s.split .cv{bottom:auto;height:60%}
+.s.split .pnl{position:absolute;left:0;right:0;bottom:0;height:40%;background:var(--pale);border-top:10px solid var(--navy)}
+.s.split .ser{background:rgba(255,255,255,.93);padding:14px 26px 12px;left:72px;top:72px}
+.s.split .ttl{top:870px;font-size:76px}
+/* 表紙: 写真に短い一言 */
+.s.lbl .cap2{position:absolute;left:72px;right:72px;bottom:110px;background:rgba(255,255,255,.94);padding:40px 46px;font-family:"Shippori Mincho",serif;font-size:62px;line-height:1.5}
+.s.lbl .ser{background:rgba(255,255,255,.94);padding:14px 26px 12px;left:72px;top:72px}
+.s.lbl .soon{position:absolute;right:72px;top:84px;background:rgba(0,0,0,.5);color:#fff;font-size:28px;padding:8px 18px}
+/* 写真＋白い箱 */
+.s.pp .bx{position:absolute;left:72px;right:72px;bottom:96px;background:rgba(255,255,255,.95);padding:48px 56px 44px}
+.s.pp .bx .k{font-family:"Gilda Display",serif;font-size:58px;color:var(--navy);line-height:1}
+.s.pp .bx .t{font-family:"Shippori Mincho",serif;font-size:58px;line-height:1.45;margin-top:18px;letter-spacing:.03em}
+.s.pp .bx ul{margin-top:22px;padding-top:22px;border-top:2px solid var(--line)}
+.s.pp .bx li{list-style:none;font-size:36px;line-height:1.7;padding-left:1.1em;text-indent:-1.1em}
+.s.pp .bx li:before{content:"・";color:var(--navy)}
+.s.pp .tagk{position:absolute;left:72px;top:72px;background:var(--navy);color:#fff;font-family:"Gilda Display",serif;font-size:30px;letter-spacing:.2em;padding:10px 22px}
+/* 文字のページ */
+.s .h{position:absolute;left:96px;right:96px;top:200px}
+.s .h .num{font-family:"Gilda Display",serif;font-size:96px;color:var(--navy);line-height:1}
+.s .h .t{font-family:"Shippori Mincho",serif;font-size:66px;line-height:1.5;margin-top:26px;padding-bottom:30px;border-bottom:2px solid var(--ink);letter-spacing:.04em}
+.s .tx{position:absolute;left:96px;right:96px;top:640px;font-size:42px;line-height:1.85;letter-spacing:.03em}
+.s .tx li{list-style:none;padding-left:1.1em;text-indent:-1.1em;margin-bottom:22px}
+.s .tx li:before{content:"・";color:var(--navy)}
+.s .tx b,.s .bx b{color:var(--navy)}
+.s .box{position:absolute;left:96px;right:96px;bottom:180px;background:var(--band);padding:34px 40px;font-size:36px;line-height:1.7}
+.s .box .k{font-family:"Gilda Display",serif;color:var(--sub);letter-spacing:.2em;font-size:28px;display:block;margin-bottom:6px}
+.s .q{position:absolute;left:96px;right:96px;top:300px;background:var(--navy);color:#fff;padding:60px 64px;font-family:"Shippori Mincho",serif;font-size:62px;line-height:1.6}
+.s .q .k{display:block;font-family:"Gilda Display",serif;font-size:30px;letter-spacing:.2em;color:#cfd6e2;margin-bottom:14px}
+.s .flow{position:absolute;left:96px;right:96px;top:600px;display:flex;flex-direction:column}
+.s .flow .st{border:2px solid var(--navy);background:#fff;padding:30px 44px;display:flex;align-items:center;gap:36px;font-family:"Shippori Mincho",serif;font-size:52px}
+.s .flow .st .n{font-family:"Gilda Display",serif;color:var(--sub);font-size:44px;width:80px}
+.s .flow .ar{height:50px;display:flex;justify-content:center;align-items:center;color:var(--navy);font-size:38px}
+.s .flow .st.on{background:#faf5ea;border-color:var(--gold)}
+.s .lands{position:absolute;left:96px;right:96px;top:620px;display:flex;gap:60px;align-items:flex-end;justify-content:center}
+.s .lands .l{text-align:center;font-size:36px}
+.s .lands .lot{border:2px dashed #8b97b4;display:flex;align-items:flex-end;justify-content:center;padding:20px;background:#fff;margin:0 auto}
+.s .lands .bld{background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px}
+/* 最後の1枚 */
+.s.end{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.s.end .shade{position:absolute;inset:0;background:rgba(26,31,40,.62)}
+.s.end .mk{width:150px;height:190px;margin-bottom:70px;position:relative}
+.s.end .m1{font-family:"Shippori Mincho",serif;font-size:72px;line-height:1.6;color:#fff;position:relative}
+.s.end .m2{font-size:40px;margin-top:40px;line-height:1.8;color:#e3e7ee;position:relative}
+.s.end .sig{position:absolute;bottom:110px;left:0;right:0;font-family:"Gilda Display",serif;letter-spacing:.3em;color:#cfd6e2;font-size:30px}
+.s.end .sig span{display:block;font-family:"Zen Kaku Gothic New",sans-serif;letter-spacing:.1em;font-size:32px;color:#fff;margin-top:14px}
+.s.img img{width:100%;height:100%;object-fit:cover;display:block}
+.s.todo .tdx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:#9aa1ab;background:repeating-linear-gradient(45deg,#f6f7f9 0 30px,#eef0f4 30px 60px);text-align:center;line-height:1.8;padding:80px}
+/* 段が多い順番の図は詰める（2026-12-14） */
+.s .flow.f5{top:540px}.s .flow.f5 .st{padding:18px 40px;font-size:44px}.s .flow.f5 .st .n{font-size:38px}.s .flow.f5 .ar{height:30px;font-size:28px}
+.s .flow.f6{top:520px}.s .flow.f6 .st{padding:14px 36px;font-size:40px}.s .flow.f6 .st .n{font-size:34px}.s .flow.f6 .ar{height:20px;font-size:22px}
+.s .flow .st .n{width:auto;min-width:80px;flex-shrink:0;white-space:nowrap}
+.s .flow .st .tx2{flex:1;min-width:0}
