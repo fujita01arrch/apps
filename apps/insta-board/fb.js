@@ -208,6 +208,6 @@ if (!ready) {
         return { board: b, images: k };
       }
     };
-    window.dispatchEvent(new Event('fbsync'));
+    A.onAuthStateChanged(auth, () => window.dispatchEvent(new Event('fbsync')));
   }
 }
