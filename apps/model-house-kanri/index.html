@@ -339,6 +339,10 @@
       if (location.type === 'completion_viewing') return item.appliesToCompletionViewing !== false;
       return true;
     }
+    // 鴨江事務所（予備在庫）あての、倉庫に入れる発注か（鴨江個人用・ADV本人手配は除く）。2026-12-20
+    function isReserveStockLine(location, item) {
+      return !!(location && location.type === 'office_reserve' && item && item.category !== '鴨江個人用' && item.orderRole !== 'ADV本人手配');
+    }
     function daysSince(isoString) {
       if (!isoString) return Infinity;
       const diffMs = Date.now() - new Date(isoString).getTime();
@@ -977,7 +981,7 @@
       const [dirty, setDirty] = useState(false);
       // 保存していない数があるときは、切り替え・戻るの前に確かめる
       const guard = (fn) => () => {
-        if (mode === 'warehouse' && dirty) props.showConfirm('入れた数をまだ保存していません。保存せずに移りますか？', () => { setDirty(false); fn(); }, '保存せずに移る');
+        if (mode !== 'personal' && dirty) props.showConfirm('入れた数をまだ保存していません。保存せずに移りますか？', () => { setDirty(false); fn(); }, '保存せずに移る');
         else fn();
       };
       const tabCls = (on) => 'flex-1 py-2 text-xs tracking-widest border ' + (on ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50');
@@ -989,12 +993,15 @@
           <div className="max-w-2xl mx-auto px-4 pt-4 pb-3">
             <h2 className="font-serif tracking-wide text-base text-gray-800">{location.name}</h2>
             <div className="flex gap-2 mt-3">
-              <button className={tabCls(mode === 'warehouse')} onClick={() => setMode('warehouse')}>倉庫の備品の数</button>
+              <button className={tabCls(mode === 'warehouse')} onClick={guard(() => { setDirty(false); setMode('warehouse'); })}>倉庫の備品の数</button>
+              <button className={tabCls(mode === 'reserveOrder')} onClick={guard(() => { setDirty(false); setMode('reserveOrder'); })}>予備の発注</button>
               <button className={tabCls(mode === 'personal')} onClick={guard(() => setMode('personal'))}>個人用の持ち出し</button>
             </div>
           </div>
           {mode === 'warehouse'
             ? <WarehouseStockView {...props} location={location} onDirtyChange={setDirty} />
+            : mode === 'reserveOrder'
+            ? <ReserveOrderView {...props} location={location} onDirtyChange={setDirty} />
             : <StockCheckForm {...props} embedded />}
         </div>
       );
@@ -1062,7 +1069,9 @@
       const [missedModalOrder, setMissedModalOrder] = useState(null);
       // ADV本人手配は「鴨江事務所への到着を待つ」という概念が無く（ADV自身が調達・配置するため）、
       // 業者からの到着日返信を待たずに、依頼送信済みの時点ですぐ配置報告できるようにする。
-      const orders = (allOrders || []).filter(o => o.status === '配達待ち' || (o.status === '依頼送信済み' && o.orderRole === 'ADV本人手配'));
+      // 中身が全部「鴨江の倉庫に入れる」発注は、在庫確認→鴨江事務所→予備の発注の「届いた」で記録する（倉庫の数の二重加算を防ぐ。2026-12-20）
+      const isPureReserve = (o) => (o.items || []).length > 0 && (o.items || []).every(i => i.toWarehouse);
+      const orders = (allOrders || []).filter(o => !isPureReserve(o) && (o.status === '配達待ち' || (o.status === '依頼送信済み' && o.orderRole === 'ADV本人手配')));
       const pendingOrders = (allOrders || []).filter(o => o.status === '依頼送信済み' && o.orderRole !== 'ADV本人手配');
 
       // missedItemIds: 直近の「忘れました」報告で配置できなかった品目。ここでは記録のみ行い、次にこの拠点へ
@@ -1115,16 +1124,22 @@
               batch.set(docRef('stockLevels', stockDocId(order.locationId, line.itemId)), {
                 locationId: order.locationId, itemId: line.itemId,
                 currentCount: line.newCount, belowReorderPoint: false, requestedLots: 0, // 前回の発注数が、次に発注点割れした時に残らないようにする
-                orderHold: false, orderHoldAt: null, orderHoldBy: null,
+                orderHold: false, orderHoldAt: null, orderHoldBy: null, orderNote: null,
                 requestedLotsOriginal: null, adminEditedAt: null, adminEditedBy: null,
                 lastCheckedAt: ts, lastCheckedBy: actor, lastCheckMode: 'restock',
               }, { merge: true });
             }
           }
+          // 鴨江事務所の予備の発注が届いた分は、倉庫の数に足す（2026-12-20。数は発注する単位）
+          const toWarehouseItems = deliveredItems.filter(i => i.toWarehouse);
+          toWarehouseItems.forEach(i => batch.update(docRef('equipmentItems', i.itemId), {
+            warehouseQty: increment(i.requestedLots || 1), warehouseQtyUpdatedAt: ts, warehouseQtyUpdatedBy: user && user.email ? user.email : null,
+          }));
           batch.update(docRef('locations', order.locationId), { lastCheckedAt: ts, lastCheckedBy: actor, updatedAt: ts });
           await batch.commit();
 
-          if (!silent) showAlert(allDelivered ? '配置完了を記録しました。ありがとうございます。' : '未配置の品目を記録しました。次の月・火・木の15時台に、この拠点を次に使う予定の方へChatworkでお知らせします。訪問予定が14日以内に見つからない場合は通知されないため、その場合は藤田・染矢へご連絡ください。');
+          if (!silent && toWarehouseItems.length) showAlert(`配置完了を記録しました。鴨江の倉庫の数に足しました：${toWarehouseItems.map(i => `${i.itemName}＋${i.requestedLots || 1}${i.orderUnit || ''}`).join('、')}`);
+          else if (!silent) showAlert(allDelivered ? '配置完了を記録しました。ありがとうございます。' : '未配置の品目を記録しました。次の月・火・木の15時台に、この拠点を次に使う予定の方へChatworkでお知らせします。訪問予定が14日以内に見つからない場合は通知されないため、その場合は藤田・染矢へご連絡ください。');
           return true;
         } catch (e) {
           showAlert('記録に失敗しました。\n' + (e && e.message ? e.message : ''));
@@ -2667,6 +2682,236 @@
       { key: 'settings', label: '設定' },
     ];
 
+    // 鴨江事務所の予備（倉庫）用に、業者へ発注をかける画面（2026-12-20 藤田さん「鴨江の予備用の発注をかけたい時がある。その際に
+    // 添付する文字もアプリ上で打ち込んで置けるようにしたい。そして、自動実行の時にまとめて送りたい」）。
+    // 入れた数は、モデルハウスの「発注が必要」と同じ在庫の記録（stockLevels：鴨江事務所×品目）に置き、月・火・木15時台の自動発注で、
+    // ほかの拠点の分と1通にまとめて送る。添える文（orderNote）は、依頼文の「▸鴨江事務所予備」の品目のすぐ下に「⇒」付きで載る。
+    // 鴨江事務所あての発注は、倉庫から持ち出さない（業者へそのまま出す）。届いたら、この画面の「届いた」か、配置報告の「配置しました」で、倉庫の数に足す。
+    // 添える文は、Chatworkの記法（[toall]・[To:…] など）にならないよう、[ ] を全角にして保存する。電話番号らしい数字は保存しない。
+    // 改行は空白にする（依頼文の中に、品目行や見出しのような行を作れないように。「⇒」の1行に収める）
+    const sanitizeOrderNote = (t) => String(t || '').replace(/\[/g, '［').replace(/\]/g, '］').replace(/[\r\n]+/g, ' ').trim();
+    // 電話番号・口座番号・メールアドレスらしいもの：@ がある／区切りなしで7桁以上続く数字（口座番号など）／
+    // 区切り（- . / 括弧 空白など）でつながった数字が合わせて10桁以上（電話番号）。「2026-12-25」のような日付（8桁）は通す
+    const looksLikePhoneOrAccount = (t) => {
+      const h = String(t || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[＠]/g, '@');
+      if (/@/.test(h) || /\d{7,}/.test(h)) return true;
+      const groups = h.match(/[(（]?\d+(?:[)）]?[\s\-‐ー－―.．\/／()（）]+[(（]?\d+)+[)）]?/g) || [];
+      return groups.some(g => g.replace(/\D/g, '').length >= 10);
+    };
+    const ReserveOrderView = ({ items, stockLevels, orders, user, isRegistered, location, showAlert, showConfirm, config, onDirtyChange }) => {
+      const ROLES = ['業務管理', '集客・マーケ'];
+      const list = (items || []).filter(i => i.isActive && isReserveStockLine(location, i)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      const levelOf = (i) => stockLevels[stockDocId(location.id, i.id)];
+      const openOrderOf = (i) => (orders || []).find(o => o.locationId === location.id && o.status !== '配達済み' && (o.items || []).some(x => x.itemId === i.id));
+      const pendingLotsOf = (i) => { const s = levelOf(i); return s && s.belowReorderPoint && !openOrderOf(i) ? (s.requestedLots || 1) : 0; };
+      const savedNoteOf = (role) => {
+        const s = list.filter(i => i.orderRole === role && pendingLotsOf(i) > 0).map(levelOf).find(x => x && x.orderNote);
+        return s ? s.orderNote : '';
+      };
+      const [lots, setLots] = useState({});   // 品目ID → { v: 入れた数（文字）, was: 触ったときの送信待ちの数 }
+      const [notes, setNotes] = useState({}); // 担当区分 → { v: 添える文, was: 触ったときの保存済みの文 }
+      const [saving, setSaving] = useState(false);
+      const [filter, setFilter] = useState('');
+      const lotsOf = (i) => (i.id in lots ? lots[i.id].v : String(pendingLotsOf(i) || ''));
+      const noteOf = (role) => (role in notes ? notes[role].v : savedNoteOf(role));
+      const changedItems = list.filter(i => (i.id in lots) && Number(lots[i.id].v || 0) !== pendingLotsOf(i));
+      const changedRoles = ROLES.filter(r => (r in notes) && sanitizeOrderNote(notes[r].v) !== sanitizeOrderNote(savedNoteOf(r)));
+      const dirty = changedItems.length > 0 || changedRoles.length > 0;
+      useEffect(() => { if (onDirtyChange) onDirtyChange(dirty); }, [dirty]);
+      const autoOn = !!(config && config.orderRequestAutoSendEnabled);
+
+      const doSave = async () => {
+        if (resetIfMoved()) return; // 確認の画面を開いている間に変わったときも、書かない
+        setSaving(true);
+        try {
+          const ts = nowIso();
+          const by = { uid: user.uid, name: user.displayName || user.email, email: user.email || null };
+          const batch = writeBatch(db);
+          let writes = 0;
+          list.forEach(i => {
+            if (openOrderOf(i)) return; // もう業者へ送った品目は触らない
+            const n = Number(lotsOf(i) || 0);
+            const was = pendingLotsOf(i);
+            const note = sanitizeOrderNote(noteOf(i.orderRole)) || null;
+            const noteChanged = changedRoles.includes(i.orderRole);
+            const ref = docRef('stockLevels', stockDocId(location.id, i.id));
+            if (n > 0 && was === 0) {
+              // 新しく発注に入れる品目
+              batch.set(ref, {
+                locationId: location.id, itemId: i.id, belowReorderPoint: true, requestedLots: n, orderNote: note,
+                orderHold: false, orderHoldAt: null, orderHoldBy: null, requestedLotsOriginal: null, adminEditedAt: null, adminEditedBy: null,
+                reserveOrderedAt: ts, reserveOrderedBy: by,
+              }, { merge: true });
+              writes++;
+            } else if (n > 0) {
+              // 送信待ちの品目：変わったところだけ書く（管理者の「保留」・数量の編集の記録は消さない）
+              const patch = {};
+              if (n !== was) { patch.requestedLots = n; patch.reserveOrderedAt = ts; patch.reserveOrderedBy = by; patch.requestedLotsOriginal = null; patch.adminEditedAt = null; patch.adminEditedBy = null; }
+              if (noteChanged) patch.orderNote = note;
+              if (Object.keys(patch).length) { batch.update(ref, patch); writes++; }
+            } else if (was > 0) {
+              batch.update(ref, { belowReorderPoint: false, requestedLots: 0, orderNote: null, shortageClearedAt: ts, shortageClearedBy: by.email });
+              writes++;
+            }
+          });
+          if (writes) await batch.commit();
+          setLots({}); setNotes({});
+          showAlert((writes ? '保存しました。' : '変わったところはありませんでした。')
+            + (autoOn ? `発注依頼は、次の自動送信（${nextOrderAutoSendLabel()}）で、ほかの拠点の分とまとめて送ります。それまでは、ここで数・文を直せます。` : '発注依頼の自動送信がOFFのため、管理者が「発注管理」から送ります。'));
+        } catch (e) {
+          const denied = e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
+          showAlert(denied ? '保存する権限がありませんでした。入れた数は画面に残っています。藤田か染矢にお知らせください。'
+            : '保存に失敗しました。通信状態を確かめて、もう一度「保存」を押してください。' + String.fromCharCode(10) + (e && e.message ? e.message : ''));
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      // 入力している間に、ほかの人が同じ品目・文を保存した（または自動送信で送られた）ものを見つけて、入力を戻す。見つけたら true
+      const resetIfMoved = () => {
+        const movedItems = changedItems.filter(i => pendingLotsOf(i) !== lots[i.id].was || openOrderOf(i));
+        // 文は、ほかの人が別の文を保存したときだけ（品目の出入りで文が見えなくなっただけのときは、そのまま）
+        const movedRoles = changedRoles.filter(r => { const cur = sanitizeOrderNote(savedNoteOf(r)); return cur && cur !== sanitizeOrderNote(notes[r].was); });
+        if (!movedItems.length && !movedRoles.length) return false;
+        showAlert(`入力している間に、ほかの人の保存か自動送信で内容が変わりました。いまの内容を確かめて、入れ直してください：${[...movedItems.map(i => i.name), ...movedRoles.map(r => r + 'あての文')].join('、')}`);
+        setLots(p => { const n = { ...p }; movedItems.forEach(i => { delete n[i.id]; }); return n; });
+        setNotes(p => { const n = { ...p }; movedRoles.forEach(r => { delete n[r]; }); return n; });
+        return true;
+      };
+      const save = () => {
+        for (const i of changedItems) {
+          const v = String(lots[i.id].v ?? '').trim();
+          if (v !== '' && (!/^\d+$/.test(v) || Number(v) > 999)) { showAlert(`「${i.name}」の数は、0〜999の整数で入れてください（0か空欄＝発注しない）。`); return; }
+        }
+        if (resetIfMoved()) return;
+        for (const r of ROLES) {
+          const t = noteOf(r);
+          if (String(t).length > 300) { showAlert(`${r}あての添える文は、300字までにしてください。`); return; }
+          if (looksLikePhoneOrAccount(t)) { showAlert(`${r}あての添える文に、電話番号・口座番号のような数字があります。業者へそのまま送られるので、消してから保存してください。`); return; }
+          // 文だけ入れて、その区分に送信待ちの品目が1つも無いときは、文の置き場所が無い
+          const hasLines = list.some(i => i.orderRole === r && !openOrderOf(i) && Number(lotsOf(i) || 0) > 0);
+          if (changedRoles.includes(r) && sanitizeOrderNote(t) && !hasLines) { showAlert(`${r}あての文は、${r}の品目に数を入れてから保存してください（文だけでは送れません）。入れた文は残してあります。`); return; }
+        }
+        // 保存の前に、業者へ送る内容を見せる（誤タップでの大量発注を防ぐ）
+        const isHeld = (i) => { const s = levelOf(i); return !!(s && s.belowReorderPoint && s.orderHold); };
+        const heldNames = list.filter(i => !openOrderOf(i) && Number(lotsOf(i) || 0) > 0 && isHeld(i)).map(i => i.name);
+        const after = list.filter(i => !openOrderOf(i) && Number(lotsOf(i) || 0) > 0 && !isHeld(i));
+        const big = after.filter(i => Number(lotsOf(i)) >= 30);
+        const preview = ROLES.map(r => {
+          const rows = after.filter(i => i.orderRole === r);
+          if (!rows.length) return '';
+          const note = sanitizeOrderNote(noteOf(r));
+          return `【${r}あて】\n▸鴨江事務所予備\n` + rows.map(i => `・${i.name}｜${lotsOf(i)}${i.orderUnit || ''}`).join('\n') + (note ? '\n⇒' + note : '');
+        }).filter(Boolean).join('\n\n');
+        showConfirm(
+          (preview ? `次の自動送信で、業者へこの内容を送ります（ほかの拠点の分と同じ1通に入ります。見出しなどの体裁は、実際の依頼文に合わせます）。\n\n${preview}` : heldNames.length ? '送る品目はありません。' : list.some(i => pendingLotsOf(i) > 0) ? '鴨江事務所の予備の発注を、すべて取り消します。' : '内容を保存します。')
+          + (heldNames.length ? `\n\n※管理者が「保留」にしている品目は送られません：${heldNames.join('、')}` : '')
+          + (big.length ? `\n\n※数が多い品目があります（${big.map(i => i.name + ' ' + lotsOf(i) + (i.orderUnit || '')).join('、')}）。単位（箱・袋など）を確かめてください。` : ''),
+          doSave, '保存する');
+      };
+
+      // 届くのを待っている、鴨江事務所の予備の発注（中の品目がすべて倉庫に入れるもの）。届いたら「届いた」で倉庫の数に足して終わりにする
+      const waiting = (orders || []).filter(o => o.locationId === location.id && o.status !== '配達済み' && (o.items || []).length && (o.items || []).every(x => x.toWarehouse));
+      const [receivingId, setReceivingId] = useState(null);
+      const receive = (o) => showConfirm(`実物が鴨江事務所に届いていますか？届いた品目を、鴨江の倉庫の数に足します：${(o.items || []).map(x => `${x.itemName}＋${x.requestedLots || 1}${x.orderUnit || ''}`).join('、')}。よろしいですか？`, async () => {
+        setReceivingId(o.id);
+        try {
+          const ts = nowIso();
+          const actor = { uid: user.uid, name: user.displayName || user.email };
+          let gone = false;
+          await runTransaction(db, async (tx) => {
+            gone = false;
+            const r = docRef('orders', o.id);
+            const snap = await tx.get(r);
+            if (!snap.exists() || snap.data().status === '配達済み') { gone = true; return; }
+            const its = (snap.data().items || []).filter(x => x.toWarehouse);
+            const itemSnaps = [];
+            for (const x of its) itemSnaps.push(await tx.get(docRef('equipmentItems', x.itemId)));
+            tx.update(r, { status: '配達済み', deliveredAt: ts, deliveredBy: actor, updatedAt: ts, receivedToWarehouse: true });
+            its.forEach((x, k) => {
+              if (itemSnaps[k].exists()) tx.update(docRef('equipmentItems', x.itemId), { warehouseQty: (Number(itemSnaps[k].data().warehouseQty) || 0) + (x.requestedLots || 1), warehouseQtyUpdatedAt: ts, warehouseQtyUpdatedBy: user.email || null });
+              tx.set(docRef('stockLevels', stockDocId(location.id, x.itemId)), { belowReorderPoint: false, requestedLots: 0, orderNote: null, orderHold: false }, { merge: true });
+            });
+          });
+          showAlert(gone ? 'この発注は、もう届いた記録になっていました（ほかの人が記録済み）。' : '届いた記録をつけ、倉庫の数に足しました。');
+        } catch (e) {
+          showAlert('記録できませんでした。' + String.fromCharCode(10) + (e && e.message ? e.message : ''));
+        } finally {
+          setReceivingId(null);
+        }
+      }, '倉庫に足す');
+
+      const shown = list.filter(i => !filter || i.name.includes(filter));
+      const saveBtn = (
+        <button onClick={save} disabled={saving || !dirty || !isRegistered} className="text-xs tracking-widest bg-gray-800 text-white hover:bg-gray-900 px-4 py-2 disabled:opacity-40">{saving ? '保存中...' : '保存'}</button>
+      );
+      return (
+        <div className="max-w-2xl mx-auto space-y-3">
+          <div className="px-4 text-[11px] text-gray-500 leading-relaxed space-y-1">
+            <p><b className="text-gray-700">鴨江の倉庫（予備）に補充したい品目の数</b>を、<b>発注する単位</b>（欄の右の箱・袋など）で入れて「保存」してください。{autoOn ? `次の自動送信（${nextOrderAutoSendLabel()}）で、ほかの拠点の分と1通にまとめて業者へ送ります。` : '発注依頼の自動送信がOFFのため、管理者が「発注管理」から送ります。'}</p>
+            <p>業者へ伝えたいことは、区分ごとの欄に書きます。依頼文では「▸鴨江事務所予備」の品目のすぐ下に「⇒（書いた文）」と載ります（例：見学会の予定が多く、手袋の予備がなくなったため発注をお願いしたいです）。<b className="text-rose-500">電話番号・口座・お客様のお名前などは書かないでください。</b></p>
+            <p>届いたら、下の「届くのを待っている発注」の「届いた」を押すと、倉庫の備品の数に自動で足されます。鴨江個人用・ADV本人手配の品目は、ここには出ません。</p>
+            {!isRegistered && <p className="text-rose-500">スタッフ登録がまだのため、見るだけです（保存できません）。</p>}
+          </div>
+          {waiting.length > 0 && (
+            <div className="mx-4">
+              <div className="text-[11px] text-gray-500 tracking-widest mb-1">届くのを待っている発注</div>
+              <div className="bg-white border border-gray-200 divide-y divide-gray-100">
+                {waiting.map(o => (
+                  <div key={o.id} className="flex items-center justify-between gap-3 px-4 py-2">
+                    <div className="min-w-0 text-xs text-gray-700">
+                      <div className="truncate">{(o.items || []).map(x => `${x.itemName}×${x.requestedLots || 1}${x.orderUnit || ''}`).join('、')}</div>
+                      <div className="text-[10px] text-gray-400">{o.orderRole}あて｜{ORDER_STATUS_DISPLAY[o.status] || o.status}{o.deliveryScheduledDate ? `｜到着予定 ${String(o.deliveryScheduledDate).slice(5).replace('-', '/')}` : ''}</div>
+                    </div>
+                    <button onClick={() => receive(o)} disabled={!isRegistered || receivingId === o.id} className="shrink-0 text-xs tracking-widest border border-gray-800 text-gray-800 hover:bg-gray-100 px-3 py-1.5 disabled:opacity-40">{receivingId === o.id ? '記録中...' : '届いた'}</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="px-4 flex items-center gap-2">
+            <input className={inputCls + ' max-w-xs'} placeholder="品目名でしぼりこむ" value={filter} onChange={e => setFilter(e.target.value)} />
+          </div>
+          {ROLES.map(role => {
+            const rows = shown.filter(i => i.orderRole === role);
+            if (!rows.length) return null;
+            return (
+              <div key={role} className="mx-4">
+                <div className="text-[11px] text-gray-500 tracking-widest mb-1">{role}あて</div>
+                <div className="bg-white border border-gray-200 divide-y divide-gray-100">
+                  {rows.map(i => {
+                    const open = openOrderOf(i);
+                    const pend = pendingLotsOf(i);
+                    return (
+                      <div key={i.id} className="flex items-center justify-between gap-3 px-4 py-2">
+                        <div className="min-w-0">
+                          <div className="text-sm text-gray-800 truncate">{i.name}</div>
+                          <div className="text-[10px] text-gray-400">
+                            倉庫 {i.warehouseQty ?? '未登録'}{i.warehouseQty != null ? (i.orderUnit || i.stockUnit || '') : ''}
+                            {open ? `｜${ORDER_STATUS_DISPLAY[open.status] || open.status}（業者へ送信済み）` : pend ? `｜送信待ち ${pend}${i.orderUnit || ''}${levelOf(i) && levelOf(i).orderHold ? '（管理者が保留中のため、いまは送られません）' : ''}` : ''}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <input type="number" min="0" inputMode="numeric" disabled={!isRegistered || !!open} className="w-20 border border-gray-300 text-sm px-2 py-1 text-right disabled:bg-gray-50"
+                            value={open ? '' : lotsOf(i)} placeholder={open ? '—' : '0'} onChange={e => { const v = e.target.value; setLots(p => ({ ...p, [i.id]: { v, was: i.id in p ? p[i.id].was : pendingLotsOf(i) } })); }} />
+                          <span className="text-xs text-gray-500 w-8">{i.orderUnit || i.stockUnit || ''}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <textarea rows={2} maxLength={300} disabled={!isRegistered} className={inputCls + ' mt-1 text-xs disabled:bg-gray-50'} placeholder={`${role}への発注に添える文（任意。数を入れた品目があるときだけ送られます）`}
+                  value={noteOf(role)} onChange={e => { const v = e.target.value; setNotes(p => ({ ...p, [role]: { v, was: role in p ? p[role].was : savedNoteOf(role) } })); }} />
+                <p className="text-[10px] text-rose-500 mt-0.5">業者へそのまま届きます。電話番号・口座・お客様のお名前などは書かないでください。</p>
+              </div>
+            );
+          })}
+          {!shown.length && <p className="px-4 py-6 text-center text-xs text-gray-400">品目がありません</p>}
+          <div className="sticky bottom-0 mx-4 bg-white/95 border-t border-gray-200 py-2 flex justify-end">{saveBtn}</div>
+        </div>
+      );
+    };
+
     // 鴨江倉庫にある備品の数を登録する画面（2026-12-08の要望）。在庫確認 → 鴨江事務所（予備在庫）の中にある（管理者以外の登録済みスタッフも使う）。
     // ここに数があれば、月・火・木15時台の自動発注で、業者へは発注せず「倉庫から持ち出す」発注にする（足りない分だけ業者へ）。
     // 数は「発注する単位」（箱・袋など）で数える。自動で倉庫から出した分は、ここの数から自動で引かれる。
@@ -3497,6 +3742,15 @@
     // 業務管理／集客・マーケの{{to}}は、カレンダー参照が不要（設定画面で固定登録した担当者の
     // ChatworkアカウントIDを使うだけ）なのでここで計算でき、GAS側（buildOrderRequestTextGas_）とも
     // 完全に一致する。未登録なら空欄（＝ルーム全体宛のまま、2026-09-30追加）。
+    // 発注依頼に添える文（鴨江事務所の「予備の発注」で入れたもの。在庫の記録 stockLevels.orderNote）。
+    // 拠点の品目行のすぐ下に「⇒」を付けて載せる（藤田さんの見本どおり）。同じ文は1回だけ。GAS側 orderNoteBlock_ と同じ作り方にすること（2026-12-20）。
+    function orderNoteBlock(lines) {
+      const notes = [];
+      (lines || []).forEach(l => { const n = String(l.orderNote || '').replace(/\[/g, '［').replace(/\]/g, '］').replace(/[\r\n]+/g, ' ').trim(); if (n && !notes.includes(n)) notes.push(n); });
+      return notes.length ? '\n' + notes.map(n => '⇒' + n).join('\n') : '';
+    }
+    // 発注依頼の拠点の見出し。鴨江事務所（予備在庫）は「鴨江事務所予備」と書く（藤田さんの見本。GAS側 orderLocationLabel_ と同じ）
+    function orderLocationLabel(location) { return location && location.type === 'office_reserve' ? '鴨江事務所予備' : (location ? location.name : ''); }
     function buildOrderRequestText(role, locationGroups, config) {
       // 拠点の見出しと品目行は、設定画面の「メッセージの部品」で変えられる。GAS側 buildOrderRequestTextGas_ と同じ作り方にすること。
       const sections = locationGroups.map(g => {
@@ -3504,7 +3758,7 @@
           itemName: l.itemName, requestedLots: l.requestedLots, orderUnit: l.item.orderUnit,
           stockUnit: l.item.stockUnit, orderUnitLabel: l.item.orderUnitLabel,
         })).join('\n');
-        return renderTemplate(messageTemplateOf(config, 'sectionHeading'), { locationName: g.location.name, assignee: '' }) + '\n' + itemLines;
+        return renderTemplate(messageTemplateOf(config, 'sectionHeading'), { locationName: orderLocationLabel(g.location), assignee: '' }) + '\n' + itemLines + orderNoteBlock(g.lines);
       }).join('\n\n');
 
       const key = role === '業務管理' ? 'orderRequestOperations'
@@ -3595,6 +3849,8 @@
               reorderPoint: l.item.reorderPoint, fullStockQty: l.item.fullStockQty,
               // 管理者が送信前に数量を編集した場合の記録（元の数量・編集者・編集日時。未編集ならnull）
               requestedLotsOriginal: l.requestedLotsOriginal ?? null, adminEditedBy: l.adminEditedBy ?? null, adminEditedAt: l.adminEditedAt ?? null,
+              // 鴨江事務所の予備の発注：届いて「配置しました」になったら、倉庫の数に足す（2026-12-20）
+              toWarehouse: isReserveStockLine(g.location, l.item),
             })),
             status: '依頼送信済み', requestDraftText: text,
             requestedAt: ts, requestedBy: { uid: user.uid, name: user.displayName || user.email },
@@ -4005,7 +4261,7 @@
         key: g.location.id + '_' + l.itemId, locationId: g.location.id, locationName: g.location.name,
         itemId: l.itemId, itemName: l.itemName, unit: l.item.orderUnit || '', original: l.requestedLots || 1,
         firstOriginal: l.requestedLotsOriginal ?? null, openedLastCheckedAt: l.lastCheckedAt || null,
-        item: l.item, role: g.role,
+        item: l.item, role: g.role, isOffice: isReserveStockLine(g.location, l.item), // 鴨江の倉庫へ補充する品目は、倉庫から出せない
       })));
       // 扱い：order＝通常どおり業者へ発注／warehouse・freespace＝在庫から出す（業者へは発注せず、ADVへの運搬依頼に載せる）／hold＝保留（どちらにも載せない）
       // ADV本人手配の品目は、ADV自身が用意するもので運搬依頼の対象外のため、「在庫から出す」は選べない。
@@ -4171,8 +4427,8 @@
                       className="w-full border border-gray-300 px-2 py-2 text-base bg-white mt-1"
                     >
                       <option value="order">通常どおり発注</option>
-                      {canPickFromStock && <option value="warehouse">倉庫から出す</option>}
-                      {canPickFromStock && <option value="freespace">フリースペースから出す</option>}
+                      {canPickFromStock && !r.isOffice && <option value="warehouse">倉庫から出す</option>}
+                      {canPickFromStock && !r.isOffice && <option value="freespace">フリースペースから出す</option>}
                       <option value="hold">保留</option>
                     </select>
                   </label>
