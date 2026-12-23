@@ -1,0 +1,83 @@
+// 公開版だけの部品: ログイン、教材の読み出し（Firestore）、端末どうしの記録の同期
+const CLOUD = (() => {
+  const gate = document.getElementById("gate"), say = (t, b, f) => { gate.hidden = false; gate.querySelector("p").textContent = t; const x = gate.querySelector("button"); x.hidden = !b; x.disabled = false; x.textContent = b || ""; x.onclick = async () => { x.disabled = true; try { await f(); } catch (e) { say("うまくいきませんでした。通信を確かめて、もう一度お試しください。（" + (e.code || e.message) + "）", b, f); } }; };
+  const gz = async t => new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+  const un = async b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  let B, meta = null, imgs = {};
+  const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
+
+  /* ----- 教材 ----- */
+  // 版（h）が同じなら端末の控えを使い、違うときだけ取りに行く
+  async function text(name) { const h = meta.files[name], p = "files/" + name; let x = await B.cached(p); if (!x || x.h !== h) x = await B.get(p); if (!x) throw new Error("no " + name); return un(x.gz); }
+  async function url(name) { const t = (await text(name)).replaceAll('src=\\"data/exam/img/', 'data-x=\\"'); return URL.createObjectURL(new Blob([t], { type: "text/javascript" })); }
+  const tag = src => new Promise((ok, ng) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ng(new Error(src)); document.body.append(s); });
+  const img = n => imgs[n] ??= (async () => { const p = "imgs/" + n.replace(".webp", ""), x = await B.cached(p) || await B.get(p); return URL.createObjectURL(new Blob([x.b], { type: "image/webp" })); })().catch(e => { delete imgs[n]; throw e; });
+  const fill = r => r.querySelectorAll?.("img[data-x]").forEach(i => { const n = i.dataset.x; delete i.dataset.x; i.loading = "eager"; img(n).then(u => i.src = u, () => i.alt = "図を読み込めませんでした（通信を確かめてください）"); });
+  new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && fill(n)))).observe(document.body, { childList: true, subtree: true });
+
+  // PCで作った教材のファイル（教材.json）を入れる。変わったものだけ送る
+  async function putAll(file, note) {
+    const x = parse(await file.text()); if (x?.app !== "tango-cho-kyozai") throw new Error("教材のファイルではありません");
+    const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), m = meta || { files: {}, imgs: [] }, have = new Set(m.imgs), nf = Object.entries(x.files).filter(([k, v]) => m.files[k] !== v.h), ni = Object.entries(x.imgs || {}).filter(([k]) => !have.has(k));
+    const jobs = [...ni.map(([k, v]) => ["imgs/" + k.replace(".webp", ""), { b: b64(v) }, k]), ...nf.map(([k, v]) => ["files/" + k, { gz: b64(v.gz), h: v.h }, null, k, v.h])];
+    const now = { files: { ...m.files }, imgs: [...m.imgs] }; let part = [], size = 0, done = 0;
+    const flush = async () => { if (!part.length) return; await B.setAll(part.map(j => [j[0], j[1]])); part.forEach(j => { if (j[2]) now.imgs.push(j[2]); else now.files[j[3]] = j[4]; }); done += part.length; await B.setAll([["files/meta", { ...now, at: new Date().toISOString() }]]); note(`教材を入れています（${done} / ${jobs.length}）。画面を閉じないでください。`); part = []; size = 0; };
+    for (const j of jobs) { const n = (j[1].b || j[1].gz).length; if (part.length >= 60 || size + n > 4e6) await flush(); part.push(j); size += n; }
+    await flush(); return jobs.length;
+  }
+  const pick = () => new Promise(ok => { const i = document.createElement("input"); i.type = "file"; i.accept = ".json"; i.id = "kyozai"; i.style.cssText = "position:fixed;left:0;top:0;opacity:.01;z-index:99"; i.onchange = () => { i.remove(); ok(i.files[0]); }; document.getElementById("kyozai")?.remove(); document.body.append(i); i.click(); });
+  const put = async () => { const f = await pick(); if (!f) return; say("教材を入れています。画面を閉じないでください。"); const n = await putAll(f, t => say(t)); say(n ? `${n}件を入れました。` : "新しい教材はありませんでした。", "はじめる", () => location.reload()); };
+
+  /* ----- 記録の同期 ----- */
+  // 前にそろえた時点（base）と比べ、両方の端末の変化を足し合わせる
+  const isO = x => x && typeof x === "object" && !Array.isArray(x), eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), ids = a => Array.isArray(a) && a.every(x => isO(x) && typeof x.id === "string");
+  function merge(b, m, t, path = "") {
+    if (eq(m, b) || eq(m, t)) return t; if (eq(t, b)) return m;
+    if (isO(m) && isO(t)) { const o = {}, B_ = isO(b) ? b : {}; for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) { const v = merge(B_[k], m[k], t[k], path + "/" + k); if (v !== undefined) o[k] = v; } return o; }
+    if (m === undefined || t === undefined) return m ?? t;                                     // 片方で消し、片方で変えたら、残す
+    if (/^\/G\/log\//.test(path) && Array.isArray(m)) return m.map((n, i) => Math.max(0, n + t[i] - (b?.[i] || 0)));
+    if (/^\/G\/ut\/|^\/S\/log\//.test(path)) return Math.max(0, m + t - (b || 0));
+    if (/^\/G\/[qc]\//.test(path) && Array.isArray(m)) { const last = path[3] === "q" ? 5 : m.length - 1; return (m[last] || "") + "" >= (t[last] || "") + "" ? m : t; }
+    if (ids(m) && ids(t)) { const f = l => Object.fromEntries((ids(l) ? l : []).map(x => [x.id, x])), o = merge(f(b), f(m), f(t), path); return Object.values(o); }
+    return m;
+  }
+  const BASE = "tango-cho-base"; let base = { v: 0, d: null }, timer = null, busy = false, live = false, state = "", dirty = false;
+  const mine = () => ({ S, G: { ...G, tm: null } }), blank = () => ({ S: clean(null), G: cleanG(null) });
+  const setBase = (v, d) => { base = { v, d }; try { localStorage.setItem(BASE, JSON.stringify(base)); } catch (e) {} };
+  const mark = t => { state = t; const e = document.getElementById("sync"); if (e) e.textContent = t; };
+  function take(d) { const tm = G.tm; S = clean(d.S); G = cleanG(d.G); G.tm = tm; regOwn(); live = false; save(); saveG(); live = true; if (!LIVE.includes(view.name)) render(); }
+  async function sync() {
+    if (busy) { dirty = true; return; } busy = true; dirty = false; clearTimeout(timer); mark("同期しています");
+    try {
+      const me = mine(), gzd = {}; let got = null, put_ = null;
+      const cur = await B.get("rec/main"), their = cur ? parse(await un(cur.gz)) : null, joined = their ? merge(base.d || blank(), me, their) : me;
+      if (cur && eq(joined, their)) { if (!eq(me, their)) got = joined; setBase(cur.v, their); }
+      else { const z = await gz(JSON.stringify(joined)), v = (cur?.v || 0) + 1; const r = await B.update("rec/main", x => (x?.v || 0) === (cur?.v || 0) ? { v, gz: z, at: new Date().toISOString() } : null); if (!r) { dirty = true; } else { setBase(v, joined); if (!eq(joined, me)) got = joined; } }
+      if (got) { const now = mine(); take(eq(now, me) ? got : merge(me, now, got)); if (!eq(now, me)) dirty = true; }
+      const t = new Date(); mark(`同期ずみ（${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}）`);
+    } catch (e) { mark("まだ同期できていません。つながったときに送ります。"); timer = setTimeout(sync, 60000); }
+    busy = false; if (dirty) timer = setTimeout(sync, 1500);
+  }
+  const later = () => { if (!live) return; clearTimeout(timer); timer = setTimeout(sync, 4000); };
+
+  /* ----- 始まり ----- */
+  async function boot() {
+    if (/\.(web\.app|github\.io)$/.test(location.hostname)) return location.replace("https://tango-cho-fujita.firebaseapp.com/");   // ログインが動く場所へ
+    say("読み込んでいます。"); B = await import("./backend.js");
+    const { user, err } = await B.start();
+    if (!user) return say(err ? "ログインできませんでした。もう一度お試しください。（" + err.code + "）" : "許可されたGoogleアカウントでログインすると使えます。", "Googleでログイン", B.login);
+    // だれが使えるかは、サーバーの決まり（firestore.rules）が判断する
+    try { meta = await B.get("files/meta"); } catch (e) { if (e.code !== "permission-denied") throw e; return say("このアカウントでは使えません。", "別のアカウントでログイン", async () => { await B.logout(); location.reload(); }); } if (!meta?.files?.index) return say("教材がまだ入っていません。PCで作った「教材.json」を選んでください。", "教材を入れる", put);
+    base = parse(localStorage.getItem(BASE)) || base;
+    await tag(await url("index")); await tag(await url("work")); await tag("study.js");
+    const s0 = save, g0 = saveG; window.save = () => { const r = s0(); later(); return r; }; window.saveG = () => { const r = g0(); later(); return r; };
+    const st = V.settings; V.settings = () => st().replace(/(<h2>[^<]*<\/h2>)?(?=<div class="group">)/, `<h2>この端末とほかの端末</h2><div class="group"><button class="li" data-a="syncNow"><span class="t">記録を同期する<span class="sub" id="sync">${state}</span></span></button><button class="li" data-a="kyozai"><span class="t">教材を入れかえる<span class="sub">PCで作った「教材.json」を選びます</span></span></button><button class="li" data-a="logout"><span class="t">ログアウトする<span class="sub">この端末から教材と記録を消します</span></span></button></div>$&`);
+    A.syncNow = sync; A.kyozai = () => put().catch(e => say("入れられませんでした。（" + (e.code || e.message) + "）", "もどる", () => location.reload()));
+    A.logout = async () => { await sync(); if (!await confirm_(`ログアウトしますか。\nこの端末の教材と記録を消します。${/^同期ずみ/.test(state) ? "記録はサーバーに残ります。" : "まだ送れていない記録は消えます。"}`, "ログアウト")) return; live = false; [KEY, KEY2, BASE].forEach(k => localStorage.removeItem(k)); await B.logout(); location.reload(); };
+    gate.hidden = true; live = true; await sync();
+    B.watch("rec/main", x => { if (x && x.v > base.v && !busy) sync(); });
+    addEventListener("online", sync); document.addEventListener("visibilitychange", () => { if (document.hidden && timer) sync(); });
+  }
+  boot().catch(e => say("読み込めませんでした。通信を確かめてください。（" + (e.code || e.message) + "）", "もう一度", () => location.reload()));
+  return { url, merge };
+})();
