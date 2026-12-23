@@ -3,7 +3,7 @@
    index.html の部品（V・A・go・render・esc・I など）の上に足す。記録は KEY2 に保存する */
 const KEY2 = "benkyo-v1";
 const SUBJ = ["計画", "環境・設備", "法規", "構造", "施工"], CODE = { "計画": "pl", "環境・設備": "en", "法規": "la", "構造": "st", "施工": "co", "共通": "xx" };
-const WORKS = ["ARRCHのこと", "銀行・お金のこと", "土地のこと"];
+const WORKS = ["ARRCHのこと", "建築時事", "建築専門用語", "浜松の住宅会社", "銀行・お金のこと", "土地のこと"];
 const FULLS = [20, 20, 30, 30, 25], MINS = { "計画": 60, "環境・設備": 60, "法規": 105, "構造": 90, "施工": 75 };
 const FIELDS = [...SUBJ, "模試・総合", ...WORKS, "英語・その他"], KINDS = ["問題", "単語・用語", "講義・テキスト", "過去問・模試", "その他"];
 const GROUPS = { smart: "○×（スマート問題集）", select: "4択（セレクト過去問）", past: "年度別 過去問", mock: "合格模試", "new": "新傾向" };
@@ -18,7 +18,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const jd = s => { const d = new Date(s + "T00:00"); return `${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）`; };
 
 function cleanG(x) {
-  const o = { v: 1, q: {}, c: {}, log: {}, fl: {}, memo: {}, mock: [], own: [], tries: [], df: {}, ut: {}, bk: "", exd: null, ex: { name: "一級建築士 学科試験", date: "2027-07-25", tent: true, goal: 0, pass: [11, 11, 16, 16, 13, 94], aim: [15, 15, 25, 25, 20] }, set: { size: 10, mix: true }, tm: null };
+  const o = { v: 1, q: {}, c: {}, log: {}, fl: {}, memo: {}, mock: [], own: [], tries: [], df: {}, ut: {}, bk: "", exd: null, ex: { name: "一級建築士 学科試験", date: "2027-07-25", tent: true, goal: 0, pass: [11, 11, 16, 16, 13, 94], aim: [15, 15, 25, 25, 20] }, set: { size: 10, mix: true, goal: 30, name: "", anext: true, cdir: "w" }, tm: null, nb: {}, nr: {}, fb: {}, cb: { n: 0, b: 0 }, last: "", tkS: "" };
   if (!x || typeof x !== "object") return o;
   const id = k => k.length < 80 && !["__proto__", "constructor", "prototype"].includes(k);
   for (const [k, r] of Object.entries(x.q || {})) if (id(k) && Array.isArray(r) && int(r[0], 1, 6) && isD(r[1]) && int(r[2], 1, 1e6) && int(r[3], 0, r[2])) o.q[k] = [r[0], r[1], r[2], r[3], r[4] ? 1 : 0, isD(r[5]) ? r[5] : r[1], isD(r[6]) ? r[6] : ""];
@@ -40,12 +40,18 @@ function cleanG(x) {
   const e = x.ex || {}; if (isD(e.date)) o.ex.date = e.date; if (typeof e.name === "string" && e.name) o.ex.name = e.name.slice(0, 40); if (typeof e.tent === "boolean") o.ex.tent = e.tent; if (int(e.goal, 0, 9999)) o.ex.goal = e.goal;
   if (Array.isArray(e.pass) && e.pass.length === 6 && e.pass.every((n, i) => int(n, 0, [...FULLS, 125][i]))) o.ex.pass = e.pass.slice(); if (Array.isArray(e.aim) && e.aim.length === 5 && e.aim.every((n, i) => int(n, 0, FULLS[i]))) o.ex.aim = e.aim.slice();
   if ([5, 10, 20, 50].includes(x.set?.size)) o.set.size = x.set.size; if (typeof x.set?.mix === "boolean") o.set.mix = x.set.mix;
+  if ([10, 20, 30, 50, 100].includes(x.set?.goal)) o.set.goal = x.set.goal; if (typeof x.set?.name === "string") o.set.name = x.set.name.slice(0, 12); if (typeof x.set?.anext === "boolean") o.set.anext = x.set.anext; if (["w", "m"].includes(x.set?.cdir)) o.set.cdir = x.set.cdir;
+  // ニュース: nb=保存した記事（元が消えても読めるよう中身ごと）、nr=読んだ記事。fb=お気に入りの教材、cb=連続正解、last=前回の続き
+  for (const [k, n] of Object.entries(x.nb || {})) if (/^n-[\w-]{3,76}$/.test(k) && n && typeof n.t === "string" && typeof n.url === "string" && /^https?:\/\//.test(n.url)) o.nb[k] = { id: k, ...Object.fromEntries(["c", "k", "t", "b", "w", "co", "p", "url", "by", "add"].map(i => [i, String(n[i] ?? "").slice(0, 1200)])), c: n.c === "arch" ? "arch" : "local", p: isD(n.p) ? n.p : day(), ...(n.ev && typeof n.ev === "object" ? { ev: { s: isD(n.ev.s) ? n.ev.s : "", e: isD(n.ev.e) ? n.ev.e : "", at: String(n.ev.at || "").slice(0, 80) } } : {}) };
+  for (const k of Object.keys(x.nr || {})) if (/^n-[\w-]{3,76}$/.test(k)) o.nr[k] = 1;
+  for (const k of Object.keys(x.fb || {})) if (/^[a-z]{2,10}$/.test(k)) o.fb[k] = 1;
+  if (int(x.cb?.n, 0, 1e6) && int(x.cb?.b, 0, 1e6)) o.cb = { n: x.cb.n, b: Math.max(x.cb.n, x.cb.b) }; if (typeof x.last === "string") o.last = x.last.slice(0, 200); if (isD(x.tkS)) o.tkS = x.tkS;
   if (x.tm && FIELDS.includes(x.tm.s) && KINDS.includes(x.tm.k) && Number.isFinite(x.tm.t)) o.tm = { s: x.tm.s, k: x.tm.k, t: x.tm.t, p: Object.fromEntries(Object.entries(x.tm.p || {}).filter(([i, n]) => { const [d, s, k] = i.split("|"); return isD(d) && FIELDS.includes(s) && KINDS.includes(k) && int(n, 0, 1e6); })) };
   return o;
 }
 let G; try { G = cleanG(JSON.parse(localStorage.getItem(KEY2))); } catch (e) { G = cleanG(null); broken = "前の学習記録を読み込めませんでした。新しい記録で始めます。"; try { const o = localStorage.getItem(KEY2); if (o) localStorage.setItem(KEY2 + "-broken", o); } catch (_) {} }
 function saveG() { try { localStorage.setItem(KEY2, JSON.stringify(G)); delete unsaved.G; return true; } catch (e) { unsaved.G = "学習の記録を保存できませんでした。空き容量をご確認ください。"; return false; } }
-const LIVE = ["quiz", "card", "result", "qz", "ex", "lc", "qres", "edit", "add", "mockAdd", "exam", "ownEdit", "tryAdd"];
+const LIVE = ["quiz", "card", "result", "qz", "ex", "lc", "qres", "edit", "add", "mockAdd", "exam", "ownEdit", "tryAdd", "cq", "rvw", "ticket"];
 addEventListener("storage", e => { if (e.key === KEY2 && e.newValue) { try { G = cleanG(JSON.parse(e.newValue)); regOwn(); } catch (_) {} if (!LIVE.includes(view.name)) render(); } });
 
 /* ===== 学習時間 ===== */
@@ -79,7 +85,7 @@ regOwn();
 const base = id => id.split("#")[0];
 const subjOf = id => { const q = base(id); if (q.startsWith("law:")) return "法規"; const u = BYID[q.split("-")[0]]; return u ? (u.s === "共通" ? "模試・総合" : u.s) : POOL[q]?.s || "英語・その他"; };
 const need = id => { const q = base(id); if (q.startsWith("law:")) return "lawtext"; const u = BYID[q.split("-")[0]]; return u ? (u.g === "lec" ? "c_" : "q_") + CODE[u.s] : null; };
-async function ready(ids) { await Promise.all([...new Set(ids.map(need).filter(Boolean))].map(load)); }
+async function ready(ids) { await Promise.all([...new Set(ids.flatMap(i => i.startsWith("law:") ? ["lawtext", "lawref"] : [need(i)]).filter(Boolean))].map(load)); }
 const units = (s, g) => { const l = Object.values(BYID).filter(u => u.s === s && (g ? u.g === g : u.g !== "lec")); return g === "past" ? l.sort((a, b) => b.y - a.y) : l; };
 const uName = u => u.u.includes(u.s) ? u.u : `${u.s}・${u.u}`;
 const uq = u => Array.from({ length: u.n }, (_, i) => `${u.id}-${i + 1}`);
@@ -94,6 +100,8 @@ function gradeQ(id, ok, sure, sec, kind = "問題") {
   const r = G.q[id], t = day(); let lv = !ok ? 1 : !sure ? 2 : !r ? 3 : r[1] <= t ? Math.min(6, r[0] + 1) : Math.max(2, r[0]);
   const keep = r && ok && sure && r[1] > t && r[0] >= lv;           // 復習日より前の正解では、間隔を延ばさない
   G.q[id] = [lv, keep ? r[1] : day(ok && !sure ? 1 : DAYS[lv]), (r?.[2] || 0) + 1, (r?.[3] || 0) + (ok ? 1 : 0), ok ? 1 : 0, t, r ? r[6] || "" : t];
+  // まちがえた直後の復習は、覚え具合だけ進める（回数・正解率・「最後にまちがえた」は1回目のまま）
+  if (r && R?.rv) G.q[id] = [G.q[id][0], G.q[id][1], ...r.slice(2)];
   addUnit(id, sec); logT(t, subjOf(id), kind, sec, 1, ok ? 1 : 0); return saveG();
 }
 
@@ -108,7 +116,7 @@ function ask_(v) { Object.assign(R, { t: Date.now(), done: false, pick: null, su
 const sizeUp = ids => (G.set.mix ? shuffle(ids) : ids).slice(0, G.set.size);
 const unlook = () => { R = R.hold; view = { name: "qres" }; render("same"); };
 function next_() { if (R.look) return unlook(); if (++R.i < R.ids.length) ask_(view.name); else { view = { name: "qres" }; render("same"); } }
-const quit = () => { if (R.look) return unlook(); const b = R.back; if (view.name === "qz" || view.name === "lc") { const t = spent(R.t, 180); if (!R.done && t > 20) { logT(day(), subjOf(R.ids[R.i]), view.name === "lc" ? "単語・用語" : "問題", t); saveG(); } } R = null; go(b.name, b); };
+const quit = () => { if (R.look) return unlook(); const b = R.back; if (["qz", "lc", "cq"].includes(view.name)) { const t = spent(R.t, 180); if (!R.done && t > 20) { logT(day(), subjOf(R.ids[R.i]), view.name === "qz" ? "問題" : "単語・用語", t); saveG(); } } R = null; go(b.name, b); };
 const settled_ = () => Date.now() - R.t > 350;
 function item(id) { const q = POOL[base(id)], n = +id.split("#")[1]; if (!q) return null; return n ? { ...q, k: "ox", lb: n, q: q.q + `<p><b>この記述は正しいか</b></p><p>${q.o[n - 1]}</p>`, a: q.m[n - 1], o: null } : q; }
 function pickA(v) {
@@ -141,11 +149,11 @@ const newLaw = q => q.nw ? `<div class="nw"><p><b>${{ "ウ": "法改正の補足
 const lawChips = (id, q) => { const x = window.EX.lawref?.ref[base(id)] || []; const t = q.law || []; return x.length || t.length ? `<p class="sub" style="margin-top:16px">関連する条文</p><div class="chips" style="margin-top:6px">${x.map(r => `<button class="chip" data-a="law" data-r="${r.join(",")}">${esc(lawName(r))}</button>`).join("")}${t.map(s => `<span class="chip" style="color:var(--ink)">${esc(s)}</span>`).join("")}</div>` : ""; };
 
 /* ===== 画面の部品 ===== */
-Object.assign(DEPTH, { top: 0, qhome: 0, rec: 0, home: 0, qsub: 1, wsub: 1, csub: 1, add: 1, exam: 1, ana: 1, mock: 1, kako: 1, tryAdd: 3, search: 1, cunit: 2, qunit: 2, mockAdd: 2, own: 1, ownEdit: 2, saved: 1, widget: 2 }); SES.push("qz", "ex", "lc", "qres");
-const T4 = { top: ["ホーム", '<path d="M4 11 12 4.5 20 11v8.5h-5.5V14h-5v5.5H4z"/>'], qhome: ["問題", '<path d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h3.5"/>'], home: ["単語", '<path d="M8 7.5h12v12H8zM16 7.5v-3H4v12h4"/>'], rec: ["記録", '<path d="M5 20v-7M12 20V5M19 20v-10"/>'] };
+Object.assign(DEPTH, { top: 0, qhome: 0, rec: 0, home: 0, qsub: 1, wsub: 1, csub: 1, add: 1, exam: 1, ana: 1, mock: 1, kako: 1, tryAdd: 3, search: 1, cunit: 2, qunit: 2, mockAdd: 2, own: 1, ownEdit: 2, saved: 1, widget: 2 }); SES.push("qz", "ex", "lc", "qres", "cq", "rvw", "ticket");
+const T4 = { top: ["ホーム", '<path d="M4 11 12 4.5 20 11v8.5h-5.5V14h-5v5.5H4z"/>'], qhome: ["教材", '<path d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h3.5"/>'], news: ["ニュース", '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.500h6M7.5 16h4"/>'], rec: ["記録", '<path d="M5 20v-7M12 20V5M19 20v-10"/>'] };
 const tabs = document.createElement("nav"); tabs.id = "tabs"; tabs.setAttribute("aria-label", "メニュー"); tabs.innerHTML = Object.entries(T4).map(([k, [t, p]]) => `<button data-t="${k}">${I(p)}${t}</button>`).join(""); document.body.append(tabs);
 tabs.onclick = e => { const b = e.target.closest("button"); if (b) { if (view.name === b.dataset.t) scrollTo({ top: 0, behavior: "smooth" }); else go(b.dataset.t); } };
-const render0 = render; render = function (dir) { render0(dir); tint(); const on = own(T4, view.name); tabs.hidden = !on; $("#app").classList.toggle("tab", on); $("#app").classList.toggle("wide", ["qz", "ex", "lc"].includes(view.name)); tabs.querySelectorAll("button").forEach(b => b.dataset.t === view.name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")); };
+const render0 = render; render = function (dir) { render0(dir); tint(); const on = own(T4, view.name); tabs.hidden = !on; $("#app").classList.toggle("tab", on); $("#app").classList.toggle("wide", ["qz", "ex", "lc", "cq"].includes(view.name)); tabs.querySelectorAll("button").forEach(b => b.dataset.t === view.name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")); };
 const li = (t, sub, v, attr, dis) => `<button class="li" ${attr} ${dis ? "disabled" : ""}><span class="t">${t}${sub ? `<span class="sub">${sub}</span>` : ""}</span>${v !== "" ? `<span class="v">${v}</span>` : ""}${GO}</button>`;
 const thin = (v, bad) => `<span class="thin${bad ? " bad" : ""}" style="display:block"><i style="--v:${v}"></i></span>`;
 function prog(ids) { let d = 0, ok = 0, n = 0, l = 0; for (const i of ids) { const r = G.q[i]; if (r) { d++; n += r[2]; ok += r[3]; l += r[4]; } } return { d, n, ok, l, all: ids.length }; }
@@ -162,28 +170,6 @@ const export0 = A.export; A.export = () => { const t = G.tm, L = JSON.stringify(
 const set0 = V.settings; V.settings = () => set0().replace('控えを書き出す</span>', `控えを書き出す<span class="sub">${G.bk ? "最後に書き出した日 " + G.bk.replaceAll("-", "/") : "まだ書き出していません"}</span></span>`);
 const needBk = () => { const n = Object.keys(G.log).filter(d => d > (G.bk || "")).length; return n >= 10 && (!G.bk || daysTo(G.bk) <= -14); };
 Object.assign(V, {
-  top() {
-    const e = G.ex, n = daysTo(e.date), t = total(isExamField), today = dayTotal(day()), d1 = dueQ().length, d2 = dueW(), q = Math.max(0, quota() - newToday());
-    const wk = Array.from({ length: 7 }, (_, i) => day(i - 6));
-    return top_("ホーム", "", `<button class="gb" data-a="settings" aria-label="設定">${TUNE}</button>`) + msgBox() + (needBk() ? `<button class="msg" data-a="settings" style="display:block;width:100%;text-align:left">記録の控えをしばらく書き出していません。ここから設定を開き、「控えを書き出す」を押してください。</button>` : "") +
-      `<button class="group pad" data-a="exam" id="count"><span class="sub">${esc(e.name)}まで</span>${n >= 0 ? `<span class="hero"><span>あと</span><b>${n}</b><span>日</span></span>` : `<span class="hero"><b style="font-size:28px;line-height:36px">試験日を過ぎました</b></span>`}<span class="sub">${e.date.slice(0, 4)}年${jd(e.date)} ${e.tent ? '<span class="pill w">予想日・公式発表前</span>' : ""}</span>
-      <span class="two"><span><b>${secs(t.s)}</b><span class="sub">試験勉強の累計${e.goal ? `（目標 ${e.goal}時間）` : ""}</span></span><span><b>${secs(today.s)}</b><span class="sub">今日の勉強</span></span></span>${e.goal ? thin(Math.min(100, t.s / 36 / e.goal)) + (n > 0 && t.s < e.goal * 3600 ? `<span class="sub" style="display:block;margin-top:8px">目標まで1日あたり ${secs((e.goal * 3600 - t.s) / n)}</span>` : "") : ""}</button>
-      ${exdBox()}${goalBox()}
-      <h2>今日やること</h2><div class="group">${li("問題の復習", "忘れるころに、もう一度出します", d1 + "問", 'data-a="dueQ"', !d1)}${li("新しい問題", quota() ? `試験${n > 45 ? "45日前" : "日"}までにひと通り終える量は、1日${quota()}問` : "ひと通り終わりました", q + "問", 'data-a="todayNew"', !q)}${li("単語・用語の復習", "", d2 + "語", 'data-a="dueC"', !d2)}</div>
-      <h2>時間をはかる</h2><div class="group pad">${G.tm ? `<p class="sub" style="text-align:center">${esc(G.tm.s)}・${esc(G.tm.k)}</p><p class="run" id="clk">0:00:00</p><div class="row"><button class="btn" data-a="tmDrop">取り消す</button><button class="btn main" data-a="tmStop">終えて記録する</button></div>` : `<div class="row"><select id="ts" aria-label="分野">${FIELDS.map(s => `<option>${s}</option>`).join("")}</select><select id="tk" aria-label="勉強の種類">${KINDS.map((s, i) => `<option ${i === 2 ? "selected" : ""}>${s}</option>`).join("")}</select></div><button class="btn" style="margin-top:12px" data-a="tmStart">はかり始める</button>`}</div><p class="note">問題と単語を解いた時間は自動で入ります。テキストや動画の時間をはかるときに使ってください。</p>
-      <h2>この7日間</h2><div class="group pad"><div class="nums tri" style="margin-bottom:0"><div><b>${streakG()}</b><span class="sub">続けた日数</span></div><div><b>${hrs(total(undefined, wk[0]).s)}</b><span class="sub">7日間の時間</span></div><div><b>${total(undefined, wk[0]).n}</b><span class="sub">7日間の回答</span></div></div></div>`;
-  },
-  qhome() {
-    const di = doneIn(), row = s => { const u = units(s), all = u.reduce((n, x) => n + x.n, 0), d = u.reduce((n, x) => n + (di[x.id]?.[0] || 0), 0); return `<button class="li" data-a="qsub" data-s="${s}"><span class="t"><b>${s}</b><span class="sub">解いた ${d} / ${all}問</span>${thin(pct(d, all))}</span>${GO}</button>`; };
-    const sv = Object.keys(G.fl).filter(exists).length, ng = Object.keys(G.q).filter(k => !G.q[k][4] && exists(k)).length;
-    return top_("問題帖", "", `<button class="gb" data-a="search" aria-label="探す">${I('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/>')}</button>`) + msgBox() +
-      `<h2 style="margin-top:0">一級建築士</h2><div class="group">${SUBJ.map(row).join("")}</div>
-      <div class="group" style="margin-top:16px">${li("<b>過去問を時間を計って解く</b>", "点数の推移と、合格ライン・目標までの差", G.tries.length + "回", 'data-a="kako"')}</div>
-      <h2>会社の仕事</h2><div class="group">${WORKS.map(s => { const ids = WORK.q.filter(q => q.s === s).map(q => q.id), p = prog(ids); return `<button class="li" data-a="wsub" data-s="${s}"><span class="t"><b>${s}</b><span class="sub">解いた ${p.d} / ${p.all}問</span>${thin(pct(p.d, p.all))}</span>${GO}</button>`; }).join("")}</div><p class="note">社内のナレッジからAIが作った問題です。最終更新 ${esc(WORK.updated)}</p>
-      <h2>その他の勉強</h2><div class="group">${G.own.map(b => { const p = prog(b.qs.map(q => q.id)); return `<button class="li" data-a="own" data-i="${b.id}"><span class="t"><b>${esc(b.n)}</b><span class="sub">解いた ${p.d} / ${p.all}問</span>${thin(pct(p.d, p.all))}</span>${GO}</button>`; }).join("")}<button class="li act" data-a="ownEdit"><span class="t">問題帖を作る</span></button></div>
-      <h2>解き直す</h2><div class="group">${li("最後にまちがえた問題", "", ng + "問", 'data-a="wrong"', !ng)}${li("印をつけた問題", "", sv + "問", 'data-a="flagged"', !sv)}</div>
-      <h2>出し方</h2><div class="group"><div class="li col">1回に出す問題の数${segs("qsz", [[5, "5問"], [10, "10問"], [20, "20問"], [50, "50問"]], G.set.size, 'data-a="qsize"')}</div><div class="li"><span class="t" id="mx">順番をまぜる</span><button class="sw" role="switch" aria-checked="${G.set.mix}" aria-labelledby="mx" data-a="qmix" data-g="mix" style="--v:${+G.set.mix}"><i></i></button></div></div>`;
-  },
   qsub() {
     const s = view.s, g = view.g || "smart", us = g === "limb" ? [] : units(s, g), di = doneIn(), list = [["smart", "○×"], ["limb", "肢別"], ["select", "4択"], ["past", "過去問"], ["more", "ほか"]];
     const show = g === "more" ? [...units(s, "mock"), ...units(s, "new")] : us, ids = g === "limb" ? limbs(s) : show.flatMap(uq), p = prog(ids), nw = ids.filter(i => !G.q[i]).length, ng = ids.filter(i => G.q[i] && !G.q[i][4]).length, du = ids.filter(i => G.q[i] && G.q[i][1] <= day()).length;
@@ -209,11 +195,6 @@ Object.assign(V, {
     const b = G.own.find(b => b.id === view.i), o = view.o || { s: b?.s || OTHER, n: b?.n || "", t: b ? b.qs.map(ownText).join("\n\n") : "" };
     return top_(b ? "問題帖を編集" : "問題帖を作る", b ? "ownBack" : "qhome") + msgBox() + `<div class="group pad"><div class="fld"><label for="on">名前</label><input type="text" id="on" maxlength="40" value="${esc(o.n)}" placeholder="例: 宅建、FP、社内研修"></div><div class="fld"><label for="os">分野</label><p class="sub">勉強時間と苦手分析は、この分野に入ります。</p><select id="os">${FIELDS.map(s => `<option ${o.s === s ? "selected" : ""}>${s}</option>`).join("")}</select></div><div class="fld"><label for="ot">問題と答え</label><p class="sub">「問」「答」「解説」で始めます。解説は無くても構いません。答えを○か×にすると、○×問題になります。</p><textarea id="ot" style="min-height:300px" placeholder="問 建ぺい率とは何か。&#10;答 敷地面積に対する建築面積の割合。&#10;解説 建築基準法第53条。&#10;&#10;問 容積率は、延べ面積の敷地面積に対する割合である。&#10;答 ○">${esc(o.t)}</textarea></div></div><button class="btn main" style="margin-top:20px" data-a="ownSave">保存する</button>${b ? `<button class="btn red" data-a="ownDel">この問題帖を消す</button>` : ""}`;
   },
-  wsub() {
-    const s = view.s, qs = WORK.q.filter(q => q.s === s), ids = qs.map(q => q.id), p = prog(ids), k = f => ids.filter(f).length, us = [...new Set(qs.map(q => q.u))], fresh = qs.filter(q => q.add >= day(-14) && q.add > WORK.q.reduce((a, b) => a < b.add ? a : b.add, "9")).map(q => q.id);
-    return top_(s, "qhome") + `<p class="sub" style="margin:-10px 4px 16px">解いた ${p.d} / ${p.all}問${p.n ? `・正解率 ${pct(p.ok, p.n)}%` : ""}</p><div class="group">${fresh.length ? li("この2週間で増えた問題", "", fresh.length + "問", 'data-a="wgo" data-k="fresh"') : ""}${li("新しい問題を解く", "", k(i => !G.q[i]) + "問", 'data-a="wgo" data-k="new"', !k(i => !G.q[i]))}${li("復習する", "", k(i => G.q[i] && G.q[i][1] <= day()) + "問", 'data-a="wgo" data-k="due"', !k(i => G.q[i] && G.q[i][1] <= day()))}${li("まちがえた問題だけ", "", k(i => G.q[i] && !G.q[i][4]) + "問", 'data-a="wgo" data-k="ng"', !k(i => G.q[i] && !G.q[i][4]))}</div>
-      <h2>単元から選ぶ</h2><div class="group">${us.map(u => { const x = prog(qs.filter(q => q.u === u).map(q => q.id)); return `<button class="li" data-a="wgo" data-k="unit" data-u="${esc(u)}"><span class="t">${esc(u)}<span class="sub">${x.d} / ${x.all}問</span></span>${GO}</button>`; }).join("")}</div>`;
-  },
   qz() {
     const id = R.ids[R.i], q = item(id), d = R.done, u = BYID[base(id).split("-")[0]], c = v => !d ? "" : right(q, v) && v !== "-" ? "ok" : String(v) === String(R.pick) ? "ng" : "dim", ic = v => !d ? "" : right(q, v) ? `<span class="ic">${CHECK}</span><span class="sr">正解</span>` : String(v) === String(R.pick) ? `<span class="ic">${CROSS}</span><span class="sr">あなたの答え</span>` : "";
     const b = (v, t, x = "") => `<button class="ch ${c(v)}" ${x} data-a="pickA" data-v="${v}" ${d ? "disabled" : ""}>${t}${ic(v)}</button>`, n = q.o?.length || q.no || 4;
@@ -230,13 +211,6 @@ Object.assign(V, {
     const id = R.ids[R.i], c = card_(id), u = BYID[id.split("-")[0]];
     return xh("", '<span class="gap"></span>') + `<h1 class="sr" tabindex="-1">${R.i + 1}枚目</h1><div class="qx"><p class="cnt">${R.i + 1} / ${R.ids.length}　${esc(u ? uName(u) : c.u)}</p><div class="${c.w.length > 24 ? "word long" : "word mid"}" style="text-align:left">${esc(c.w)}</div></div>` +
       (R.saw ? `<section class="exp" style="margin-top:0"><div class="rich">${c.b}</div>${newLaw(c)}${c.law_ ? "" : lawChips(id, c)}${c.w_ ? `<p class="sub" style="margin-top:14px">${c.chk ? '<span class="pill w">要確認</span> ' : ""}出典 ${esc(c.src.replace("ナレッジ/", ""))}</p>` : ""}</section><div class="stick"><div class="row"><button class="btn" data-a="knowC" data-v="0">まだ</button><button class="btn main" data-a="knowC" data-v="1">覚えた</button></div></div>` : `<div class="stick" style="margin-top:auto"><p class="sub" style="text-align:center;margin-bottom:12px">思い出してから、めくってください</p><button class="btn main" data-a="see">めくる</button></div>`);
-  },
-  qres() {
-    if (R.ex) return exRes(); const n = R.res.length, ok = R.res.filter(r => r.ok).length, ng = n - ok, lc = R.v === "lc";
-    return `<header class="nav"><button class="gb" data-a="quit" aria-label="閉じる">${CLOSE}</button></header><h1 class="sr" tabindex="-1">結果 ${n}問中${ok}問</h1><div class="ring" aria-hidden="true">${I(`<circle cx="60" cy="60" r="50"/><circle class="v" pathLength="1" data-g="ring2" data-from="0" style="--v:${ok / n}" cx="60" cy="60" r="50"/>`, 120)}<div><b>${ok}</b><span class="sub">${n}${lc ? "枚" : "問"}中</span></div></div>
-      <p class="lead">${ng ? "まちがえた分は、今日の復習にも出ます。" : "全部できました。"}</p>
-      <div>${ng ? `<button class="btn main" data-a="again">${ng}${lc ? "枚" : "問"}をもう一度</button>` : ""}<button class="btn ${ng ? "plain" : "main"}" data-a="quit">終わる</button></div>
-      <h2>今回の${lc ? "用語" : "問題"}</h2><div class="group">${R.res.map(r => { const q = lc ? card_(r.id) : item(r.id); return `<button class="li" data-a="${lc ? "" : "review"}" data-i="${r.id}" ${lc ? "disabled style=opacity:1" : ""}><span class="t"><span class="sub">${[esc(lc ? "" : (q.t || q.u || "")), r.un ? "自信がなかった（明日もう一度）" : ""].filter(Boolean).join("・")}</span>${esc((lc ? q.w : strip(q.lb ? q.q.split("</b></p>").pop() : q.q)).slice(0, 60))}</span><span class="mk ${r.ok ? "" : "n"}">${r.ok ? CHECK : CROSS}</span><span class="sr">${r.ok ? "正解" : "まちがい"}</span></button>`; }).join("")}</div>`;
   },
   ex: () => R.ps ? exPause() : exAsk(),
   rec() {
@@ -293,14 +267,6 @@ Object.assign(V, {
     const k = (view.k || "").trim(), hit = view.hit || [];
     return top_("問題を探す", "qhome") + msgBox() + `<label for="sk" class="sr">探す言葉</label><input type="text" id="sk" value="${esc(view.k || "")}" placeholder="例: 避難階段、つなぎ融資" enterkeyhint="search"><button class="btn main" style="margin:12px 0 20px" data-a="find">探す</button>${k ? `<p class="sub" style="margin:0 4px 10px">${hit.length >= 100 ? "最初の100件" : hit.length + "件"}</p>${hit.length ? `<div class="group">${hit.map(h => `<button class="li" data-a="hit" data-i="${h.id}"><span class="t"><span class="sub">${esc(h.s)}</span>${esc(h.t)}</span>${GO}</button>`).join("")}</div>` : ""}` : ""}`;
   },
-  home() {
-    const due = decks().reduce((n, d) => n + pick(d, "due").length, 0) + dueC().length, dk = d => { const c = counts(d); return `<button class="li" data-a="deck" data-id="${esc(d.id)}"><span class="t"><b>${esc(d.name)}</b><span class="sub">${d.note ? esc(d.note) + "・" : ""}覚えた ${c[4]} / ${d.words.length}</span>${bar(c, d.words.length || 1, d.id)}</span>${GO}</button>`; };
-    const cs = [...SUBJ, "共通"].map(s => { const u = units(s, "lec"), n = u.reduce((a, x) => a + x.n, 0), k = Object.entries(G.c).filter(([i, r]) => r[0] >= 3 && BYID[i.split("-")[0]]?.s === s).length; return n ? `<button class="li" data-a="csub" data-s="${s}"><span class="t"><b>${s === "共通" ? "新しい傾向の対策" : s}</b><span class="sub">覚えた ${k} / ${n}</span>${thin(pct(k, n))}</span>${GO}</button>` : ""; }).join("");
-    return top_("単語帖", "") + msgBox() + `<button class="btn main" data-a="dueC" ${due ? "" : "disabled"}>${due ? `今日の復習 ${due}語` : "今日の復習はありません"}</button>
-      <h2>一級建築士の用語と要点</h2><div class="group">${cs}${li("<b>条文</b>", "建築基準法・施行令・建築士法の全条", "", 'data-a="csub" data-s="条文"')}</div>
-      <h2>会社の仕事の用語</h2><div class="group">${WORKS.map(s => { const ids = WORK.c.filter(c => c.s === s).map(c => c.id), k = progC(ids); return `<button class="li" data-a="csub" data-s="${s}"><span class="t"><b>${s}</b><span class="sub">覚えた ${k} / ${ids.length}</span>${thin(pct(k, ids.length))}</span>${GO}</button>`; }).join("")}</div>
-      <h2>英語</h2><div class="group">${BUILTIN.map(dk).join("")}</div><h2>自分の単語帖</h2><div class="group">${S.decks.map(dk).join("")}<button class="li act" data-a="newDeck"><span class="t">単語帖を作る</span></button></div>`;
-  },
   csub() {
     const s = view.s, gs = cgroups(s); if (!gs) return top_(s, "home") + `<p class="msg">読み込んでいます。</p>`; const all = gs.flatMap(g => g.ids), nw = all.filter(i => !G.c[i]).length, wk = all.filter(i => G.c[i]?.[0] <= 2).length;
     return top_(s === "共通" ? "新しい傾向の対策" : s, "home") + msgBox() + `<div class="group">${li("新しい用語を覚える", "", nw + "枚", 'data-a="cgo" data-k="new"', !nw)}${li("まだの用語だけ", "", wk + "枚", 'data-a="cgo" data-k="weak"', !wk)}</div>${s === "条文" ? `<p class="note">e-Gov法令検索の条文です。条の番号と見出しを見て、中身を思い出す使い方をします。</p>` : ""}
@@ -324,14 +290,15 @@ const HUE = {
   "計画": ["#0a84ff", "#0067d1", '<path d="M4 20V9l8-5 8 5v11zM9.5 20v-6h5v6"/>'], "環境・設備": ["#00b3a4", "#007a70", '<path d="M12 3.5c3.5 4 5.5 6.7 5.5 9.5a5.5 5.5 0 0 1-11 0c0-2.8 2-5.5 5.5-9.500z"/>'],
   "法規": ["#7a5cff", "#5b3fd6", '<path d="M12 4v16M7.5 20h9M5 7h14M5 7l-2.5 6h5zM19 7l-2.5 6h5z"/>'], "構造": ["#ff3b6b", "#cc1f4d", '<path d="M4 20V5h16v15M4 11h16M4 11l8-6 8 6"/>'], "施工": ["#ff9500", "#a85400", '<path d="M4 17.500h16M6 17.500V14a6 6 0 0 1 12 0v3.500M10 8.500V13M14 8.500V13"/>'],
   "ARRCHのこと": ["#b5835a", "#83593a", '<path d="M4 11 12 4.5 20 11v8.500H4z"/>'], "銀行・お金のこと": ["#30b957", "#1c7a39", '<path d="M7 5l5 7 5-7M12 12v7.500M7.5 12.500h9M7.5 16h9"/>'], "土地のこと": ["#8fb300", "#5a7100", '<path d="M12 20.500c4-4.5 6-7.5 6-10.500a6 6 0 0 0-12 0c0 3 2 6 6 10.500zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>'],
-  "模試・総合": ["#64748b", "#475569", '<path d="M6 3.500h12v17H6zM9 13l2 2 4-5"/>'], "英語・その他": ["#c04ad9", "#9330ab", '<path d="M5 5h14v11h-7l-4 3.500V16H5z"/>'], "条文": ["#7a5cff", "#5b3fd6", '<path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2zM9.5 8.500h5M9.5 12h5"/>'], "共通": ["#64748b", "#475569", '<path d="M12 4v16M4 12h16"/>']
+  "模試・総合": ["#64748b", "#475569", '<path d="M6 3.500h12v17H6zM9 13l2 2 4-5"/>'], "英語・その他": ["#c04ad9", "#9330ab", '<path d="M5 5h14v11h-7l-4 3.500V16H5z"/>'], "条文": ["#7a5cff", "#5b3fd6", '<path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2zM9.5 8.500h5M9.5 12h5"/>'], "建築時事": ["#0ea5e9", "#0b6b99", '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12.500h6"/>'], "建築専門用語": ["#d946a6", "#a3216f", '<path d="M5 4.500h10a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3zM9 9h5M9 12.500h5"/>'], "浜松の住宅会社": ["#e2553d", "#b23a24", '<path d="M3.500 20v-9l5-4 5 4v9M13.500 13l3.500-2.500 3.500 2.500v7M7 20v-4h3v4"/>'],
+  "共通": ["#64748b", "#475569", '<path d="M12 4v16M4 12h16"/>']
 }, ACTS = {
   dueQ: ["#ff9500", '<path d="M19 12a7 7 0 1 1-2.5-5.400M17 3v4h-4"/>'], todayNew: ["#0a84ff", '<path d="M12 5v14M5 12h14"/>'], dueC: ["#30b957", '<path d="M8 7.500h12v12H8zM16 7.500v-3H4v12h4"/>'], wrong: ["#ff3b6b", '<path d="M7 7l10 10M17 7 7 17"/>'], flagged: ["#ff9500", '<path d="M6 20.500V4h11l-2.5 4L17 12H6"/>'],
   fresh: ["#c04ad9", '<path d="M12 3.5l2.3 6.2 6.2 2.3-6.2 2.3L12 20.5l-2.3-6.2L3.5 12l6.2-2.3z"/>'],
   ana: ["#7a5cff", '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'], kako: ["#ff3b6b", '<path d="M4 19.5h16M6 16l4-5 3.500 2.500L19 6M19 10V6h-4"/>'], exResume: ["#0a84ff", '<path d="M8 5.500v13l10-6.500z"/>'], mock: ["#ff9500", '<path d="M4 17l5-6 4 3 7-8M20 11V6h-5"/>']
 };
 const tile = (c, p) => `<span class="tl" style="--tc:${c}" aria-hidden="true">${I(p)}</span>`, paint = (e, h) => { e.classList.add("hu"); e.style.setProperty("--hv", h[0]); e.style.setProperty("--hd", h[1]); };
-const nowS = () => ["qsub", "wsub", "csub"].includes(view.name) ? view.s : ["qunit", "tryAdd"].includes(view.name) ? BYID[view.u]?.s : view.name === "qres" && R?.ex ? R.ex.s : ["qz", "ex", "lc"].includes(view.name) && R?.ids[R.i] ? (R.ids[R.i].startsWith("law:") ? "条文" : R.ids[R.i].startsWith("own") ? "英語・その他" : subjOf(R.ids[R.i])) : "";
+const nowS = () => ["qsub", "book", "csub"].includes(view.name) ? view.s : ["qunit", "tryAdd"].includes(view.name) ? BYID[view.u]?.s : view.name === "qres" && R?.ex ? R.ex.s : ["qz", "ex", "lc", "cq"].includes(view.name) && R?.ids[R.i] ? (R.ids[R.i].startsWith("law:") ? "条文" : R.ids[R.i].startsWith("own") ? "英語・その他" : subjOf(R.ids[R.i])) : "";
 function tint() {
   const app = $("#app"), h = own(HUE, nowS()) ? HUE[nowS()] : null, score = ["ana", "mock", "kako"].includes(view.name);
   app.classList.remove("hu"); app.style.removeProperty("--hv"); app.style.removeProperty("--hd"); if (h) paint(app, h); app.classList.toggle("score", score);
@@ -581,8 +548,7 @@ document.addEventListener("keydown", e => {
   else if (view.name === "lc") { if (!R.saw && (e.key === " " || e.key === "Enter") && e.target.tagName !== "BUTTON") { e.preventDefault(); A.see(); } else if (R.saw && e.key === "ArrowLeft") knowC(false); else if (R.saw && e.key === "ArrowRight") knowC(true); }
 });
 // 画面を離れている間は、問題の時間に入れない
-let today_ = day(); setInterval(() => { if (day() !== today_) { today_ = day(); if (["top", "rec", "home", "qhome"].includes(view.name)) render(); } }, 20000);
-let hidAt = 0; document.addEventListener("visibilitychange", () => { if (document.hidden) { hidAt = Date.now(); if (view.name === "ex" && R && !R.ps) pauseEx("画面を離れたので、時計を止めました。"); } else if (hidAt && R && ["qz", "lc"].includes(view.name)) { R.t += Date.now() - hidAt; hidAt = 0; } });
-view = { name: "top" }; render();
+let today_ = day(); setInterval(() => { if (day() !== today_) { today_ = day(); if (["top", "rec", "book", "qhome", "news"].includes(view.name)) render(); } }, 20000);
+let hidAt = 0; document.addEventListener("visibilitychange", () => { if (document.hidden) { hidAt = Date.now(); if (view.name === "ex" && R && !R.ps) pauseEx("画面を離れたので、時計を止めました。"); } else if (hidAt && R && ["qz", "lc", "cq"].includes(view.name)) { R.t += Date.now() - Math.max(hidAt, R.t); hidAt = 0; } });
 load("lawref").catch(() => {});
 addEventListener("pagehide", () => { if (view.name === "ex" && R && !R.ps) pauseEx("画面を閉じたので、時計を止めました。"); });

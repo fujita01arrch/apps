@@ -35,6 +35,7 @@ const CLOUD = (() => {
     if (/^\/[GS]\/[a-z]+$/i.test(path) && (m === undefined || t === undefined)) return m ?? t;   // 古い版の画面が知らない項目は、消さずに残す
     if (eq(m, b) || eq(m, t)) return t; if (eq(t, b)) return m;
     if (path === "/G/exd") return !m || !t ? m ?? t : m.t0 === t.t0 ? ((m.at || 0) === (t.at || 0) ? (m.el >= t.el ? m : t) : (m.at || 0) > (t.at || 0) ? m : t) : m.t0 > t.t0 ? m : t;   // 途中の過去問は混ぜず、最後に操作した方を1つ選ぶ
+    if (path === "/G/cb/b") return Math.max(m || 0, t || 0);                                  // 連続正解の最高は、大きい方
     if (isO(m) && isO(t)) { const o = {}, B_ = isO(b) ? b : {}; for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) { const v = merge(B_[k], m[k], t[k], path + "/" + k); if (v !== undefined) o[k] = v; } return o; }
     if (m === undefined || t === undefined) return m ?? t;                                     // 片方で消し、片方で変えたら、残す
     if (/^\/G\/log\//.test(path) && Array.isArray(m)) return m.map((n, i) => Math.max(0, n + t[i] - (b?.[i] || 0)));
@@ -46,6 +47,8 @@ const CLOUD = (() => {
   // 古い版の画面が送った記録には、新しい項目（過去問の点数・目標点）が無い。無い項目は「変えていない」とみなす
   function join(b, m, t) {
     const c = x => JSON.parse(JSON.stringify(x)), d = cleanG(null), B_ = c(b), T_ = c(t); if (B_.G) { B_.G.tries ??= []; (B_.G.ex ??= {}).aim ??= d.ex.aim; } if (T_.G) { if (!T_.G.tries) T_.G.exd = B_.G?.exd ?? null; T_.G.tries ??= B_.G?.tries || []; (T_.G.ex ??= {}).aim ??= B_.G?.ex?.aim || d.ex.aim; }
+    // 古い版の画面は、今回足した項目を送ってこない。前にそろえた値で補う（補わないと初期値で上書きされる）
+    if (B_.G && T_.G) { for (const k of ["nb", "nr", "fb", "cb", "last", "tkS"]) { B_.G[k] ??= c(d[k]); T_.G[k] ??= c(B_.G[k]); } for (const k of ["goal", "name", "anext", "cdir"]) { (B_.G.set ??= {})[k] ??= d.set[k]; (T_.G.set ??= {})[k] ??= B_.G.set[k]; } }
     const o = merge(B_, c(m), T_), g = o.G; if (g?.exd && g.tries?.some(x => x.k === g.exd.t0)) g.exd = null;                       // 採点ずみの回は、途中に戻さない
     if (g?.tries) { const seen = new Set(); g.tries = g.tries.filter(x => !x.k || !seen.has(x.k) && seen.add(x.k)); } return o;     // 同じ回を2台で採点したら、1回にする
   }
@@ -79,7 +82,7 @@ const CLOUD = (() => {
     // だれが使えるかは、サーバーの決まり（firestore.rules）が判断する
     try { meta = await B.get("files/meta"); } catch (e) { if (e.code !== "permission-denied") throw e; return say("このアカウントでは使えません。", "別のアカウントでログイン", async () => { await B.logout(); location.reload(); }); } if (!meta?.files?.index) return say("教材がまだ入っていません。PCで作った「教材.json」を選んでください。", "教材を入れる", put);
     base = parse(localStorage.getItem(BASE)) || base;
-    await tag(await url("index")); await tag(await url("work")); await tag("study.js");
+    await tag(await url("index")); await tag(await url("work")); if (meta.files.news) await tag(await url("news")); await tag("study.js"); await tag("plus.js");
     const s0 = save, g0 = saveG; window.save = () => { const r = s0(); later(); return r; }; window.saveG = () => { const r = g0(); later(); return r; };
     const st = V.settings; V.settings = () => st().replace(/(<h2>[^<]*<\/h2>)?(?=<div class="group">)/, `<h2>この端末とほかの端末</h2><div class="group"><button class="li" data-a="syncNow"><span class="t">記録を同期する<span class="sub" id="sync">${state}</span></span></button><button class="li" data-a="kyozai"><span class="t">教材を入れかえる<span class="sub">PCで作った「教材.json」を選びます</span></span></button><button class="li" data-a="logout"><span class="t">ログアウトする<span class="sub">この端末から教材と記録を消します</span></span></button></div>$&`);
     A.syncNow = sync; A.kyozai = () => put().catch(e => say("入れられませんでした。（" + (e.code || e.message) + "）", "もどる", () => location.reload()));

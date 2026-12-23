@@ -1,0 +1,317 @@
+"use strict";
+/* 続けるための仕組み: 教材の棚・おまかせ・すぐ復習・ほめる・連続日数・お休みチケット・ニュース・ブックマーク。
+   study.js の部品（V・A・G・R・open_ など）の上に足す */
+const NEWS = window.NEWS || { items: [], updated: "" };
+const BOOKS = [
+  { id: "exam", n: "一級建築士試験", s: "計画", tag: "資格", d: "問題・要点・過去問" }, { id: "arrch", n: "ARRCH", s: "ARRCHのこと", tag: "会社", d: "商品・仕様・進め方" },
+  { id: "jiji", n: "建築時事", s: "建築時事", tag: "時事", d: "法改正・賞・業界の動き" }, { id: "yogo", n: "建築専門用語", s: "建築専門用語", tag: "用語", d: "現場・図面・構造・設備" },
+  { id: "kaisha", n: "浜松の住宅会社", s: "浜松の住宅会社", tag: "競合", d: "会社ごとの特徴と比べ方" }, { id: "bank", n: "お金・銀行", s: "銀行・お金のこと", tag: "会社", d: "ローン・税・補助金" },
+  { id: "land", n: "土地", s: "土地のこと", tag: "会社", d: "規制・農地・手続き" }, { id: "eng", n: "英語・自分の単語帖", s: "英語・その他", tag: "語学", d: "単語の4択とカード" }
+].filter(b => b.id === "exam" || b.id === "eng" || WORK.q.some(x => x.s === b.s) || WORK.c.some(x => x.s === b.s));   // 中身がまだ無い教材は出さない
+const bookOf = s => BOOKS.find(b => b.s === s) || (SUBJ.includes(s) || s === "条文" || s === "共通" || s === "模試・総合" ? BOOKS[0] : BOOKS.at(-1)), bookBy = i => BOOKS.find(b => b.id === i) || BOOKS[0];
+Object.assign(DEPTH, { news: 0, book: 1, marks: 1, own: 1, ownEdit: 2, qsub: 2, csub: 2, deck: 2, list: 3, edit: 3, qunit: 3, tryAdd: 4 });
+const MARK = I('<path d="M7 4h10v16l-5-4-5 4z"/>'), STAR = I('<path d="M12 4l2.500 5.200 5.700.800-4.100 4 1 5.700L12 17l-5.100 2.700 1-5.700-4.100-4 5.700-.800z"/>');
+const nm = () => { const n = (G.set.name || WORK.me || "").trim(); return n ? n + "、" : ""; };
+const nToday = () => dayTotal(day()).n, any = l => l[Math.floor(Math.random() * l.length)];
+const nf = n => n.toLocaleString("ja-JP");
+
+/* ===== おうちの絵（自作）。表情で気持ちを伝える ===== */
+function chara(m = "smile", size = 84) {
+  const eye = { smile: '<circle cx="38" cy="58" r="3.600" fill="#3a2a20" stroke="none"/><circle cx="62" cy="58" r="3.600" fill="#3a2a20" stroke="none"/>', joy: '<path d="M33 60q5-7 10 0M57 60q5-7 10 0" stroke="#3a2a20" stroke-width="3.200"/>', cool: '<path d="M30 53h17v6a7 7 0 0 1-14 0zM53 53h17l-3 6a7 7 0 0 1-14 0z" fill="#2b2b33" stroke="none"/><path d="M46 55h8" stroke="#2b2b33" stroke-width="3"/>', sad: '<circle cx="38" cy="60" r="3.600" fill="#3a2a20" stroke="none"/><circle cx="62" cy="60" r="3.600" fill="#3a2a20" stroke="none"/><path d="M32 53l8-3M68 53l-8-3" stroke="#3a2a20" stroke-width="2.600"/>', sleep: '<path d="M33 58q5 5 10 0M57 58q5 5 10 0" stroke="#3a2a20" stroke-width="3"/>' };
+  const mouth = { joy: '<path d="M42 68q8 11 16 0z" fill="#c4452f" stroke="none"/>', cool: '<path d="M43 71q8 6 15-1" stroke="#3a2a20" stroke-width="3"/>', sad: '<path d="M45 73q5-4 10 0" stroke="#3a2a20" stroke-width="3"/>' }, e = m === "fight" ? "smile" : m;
+  const ex = m === "fight" ? '<path d="M24 45h52" stroke="#fff" stroke-width="8" stroke-linecap="butt"/><circle cx="50" cy="45" r="4" fill="#e0342b" stroke="none"/><path d="M76 43l10-5M76 47l10 4" stroke="#fff" stroke-width="4"/>' : m === "sleep" ? '<text x="78" y="26" font-size="17" font-weight="700" fill="#7a86a8" stroke="none">z</text>' : m === "joy" ? '<path d="M16 60 6 50M84 60l10-10" stroke="#f08a2c" stroke-width="6"/>' : "";
+  return `<svg class="chara c-${m}" style="width:${size}px;height:${size}px" viewBox="0 0 100 100" aria-hidden="true"><path d="M68 20h10v18H68z" fill="#b5532a" stroke="none"/><path d="M22 42h56v40a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8z" fill="#fff3df" stroke="none"/><path d="M50 10 90 44a4 4 0 0 1-3 7H13a4 4 0 0 1-3-7z" fill="#f08a2c" stroke="none"/><circle cx="30" cy="67" r="4.500" fill="#ffb8a0" stroke="none"/><circle cx="70" cy="67" r="4.500" fill="#ffb8a0" stroke="none"/>${eye[e]}${mouth[e] || '<path d="M43 69q7 6 14 0" stroke="#3a2a20" stroke-width="3"/>'}${ex}</svg>`;
+}
+const say_ = (m, t, sub = "") => `<div class="sayb">${chara(m)}<p><b>${t}</b>${sub ? `<span class="sub">${sub}</span>` : ""}</p></div>`;
+
+/* ===== 連続日数とお休みチケット。日ごとの記録から毎回計算する（2台で使っても食い違わない） =====
+   7日続くたびに1枚（2枚まで）。休んだ日は自動で1枚使い、連続日数を守る */
+function chain() {
+  const ds = [...new Set([...Object.keys(G.log), ...Object.keys(S.log)])].filter(studied).sort(), t = day(), o = { run: 0, best: 0, tk: 0, used: {}, got: "" }; if (!ds.length) return o;
+  for (const d = new Date(ds[0] + "T00:00"); ; d.setDate(d.getDate() + 1)) {
+    const k = dOf(d); if (k > t) break;
+    if (studied(k)) { o.run++; o.best = Math.max(o.best, o.run); if (o.run % 7 === 0 && o.tk < 2) { o.tk++; o.got = k; } }
+    else if (k < t) { if (o.run && o.tk) { o.tk--; o.used[k] = 1; } else o.run = 0; }
+  }
+  return o;
+}
+streakG = () => chain().run;
+const week7 = c => `<div class="wk7">${Array.from({ length: 7 }, (_, i) => { const d = day(i - 6), on = studied(d), u = c.used[d]; return `<span class="${on ? "on" : u ? "tk" : i === 6 ? "now" : ""}"><i>${on ? CHECK : u ? "休" : ""}</i>${"日月火水木金土"[new Date(d + "T00:00").getDay()]}<span class="sr">${on ? "勉強した" : u ? "お休みチケットを使った" : i === 6 ? "今日はまだ" : "休み"}</span></span>`; }).join("")}</div>`;
+
+/* ===== 覚え具合 ===== */
+const stq = r => r ? stage({ lv: r[0] }) : 0, stores = { q: () => G.q, cq: () => G.c, lc: () => G.c };
+const idsOf = (b, m, u) => b === "exam" ? (m === "q" ? SUBJ.flatMap(s => [...units(s, "smart"), ...units(s, "select")].flatMap(uq)) : SUBJ.flatMap(s => units(s, "lec").flatMap(uq))) : (m === "q" ? WORK.q : WORK.c).filter(x => x.s === bookBy(b).s && (!u || x.u === u)).map(x => x.id);
+const tally = (ids, st) => { const c = [0, 0, 0, 0, 0]; ids.forEach(i => c[stq(st[i])]++); return c; };
+const good = c => c[3] + c[4];                                     // ほぼ覚えた＋覚えた
+// おまかせ: 忘れるころの問題 → 新しい問題 → 苦手な順、で組む（AIではなく決まりで選ぶ）
+function omakase(ids, st, n) {
+  const t = day(), due = ids.filter(i => st[i] && st[i][1] <= t).sort((a, b) => st[a][1] === st[b][1] ? st[a][0] - st[b][0] : st[a][1] < st[b][1] ? -1 : 1), nw = ids.filter(i => !st[i]), rest = ids.filter(i => st[i] && st[i][1] > t).sort((a, b) => st[a][0] - st[b][0]);
+  const a = due.slice(0, nw.length ? Math.ceil(n * .6) : n); return shuffle([...a, ...nw, ...due.slice(a.length), ...rest].slice(0, n));
+}
+function choose(p, seen = new Set()) {
+  let ids = idsOf(p.b, p.m, p.u); const st = stores[p.m]();
+  if (p.b === "exam" && p.m === "q" && p.f === "all") { const by = SUBJ.map(s => shuffle(idsOf("exam", "q").filter(i => subjOf(i) === s && !st[i] && !seen.has(i))).slice(0, 10)); const due = ids.filter(i => st[i] && !seen.has(i)), mix = []; for (let i = 0; i < 10; i++) by.forEach(l => l[i] && mix.push(l[i])); return omakase([...due, ...mix], st, G.set.size); }
+  if (p.m === "cq") ids = ids.filter(canCq);
+  ids = ids.filter(i => !seen.has(i)); if (p.f === "bm") ids = ids.filter(i => G.fl[i]); else if (p.f !== "all") ids = ids.filter(i => stq(st[i]) === +p.f);
+  return p.f === "all" ? omakase(ids, st, G.set.size) : sizeUp(ids);
+}
+async function startBook(p, seen) {
+  if (p.b === "exam" && p.m === "cq") { try { await Promise.all(SUBJ.map(s => load("c_" + CODE[s]))); } catch (e) { return go("book", { b: "exam", m: "cq", msg: "要点を読み込めませんでした。" }); } }
+  const ids = choose(p, seen); if (!ids.length) return go("book", { ...p, s: field(p.b), u: null, msg: "この条件で出せる問題はありません。" });
+  G.last = ["book", p.b, p.m, p.u || "", p.f].join("|"); saveG();
+  open_(ids, { back: { name: "book", b: p.b, m: p.m, f: p.f, s: field(p.b) }, v: { q: "qz", cq: "cq", lc: "lc" }[p.m], bk: p, seen: seen || new Set(), scope: p.b === "exam" ? null : idsOf(p.b, p.m, p.u), name: p.u || bookBy(p.b).n });
+}
+const field = b => b === "exam" || b === "eng" ? "" : bookBy(b).s;
+
+/* ===== 1回分の流れ: 解く → まちがえた分をすぐ復習（全部できるまで）→ 結果 ===== */
+let CATCH = null, LASTACT = null;
+const open0 = open_; open_ = function (ids, o) {
+  if (CATCH) { CATCH.ids = ids; return; } if (!ids.length) return;
+  const st = o.v === "lc" || o.v === "cq" ? G.c : G.q, scope = o.scope || ids;
+  o = { ...o, st: o.v || "qz", scope, snap: tally(scope, st), n0: nToday(), acc: 0, re: LASTACT, seen: o.seen || new Set(LASTACT?.seen || []) }; ids.forEach(i => o.seen.add(i)); return open0(ids, o);
+};
+const again_ = k => { const f = A[k]; A[k] = b => { const me = CATCH ? null : { k, d: { ...b?.dataset }, v: { ...view }, seen: b?.seen }; if (me && k === "go") { G.last = ["go", view.s, view.g || "smart", me.d.k].join("|"); saveG(); } LASTACT = me; try { return f(b); } finally { LASTACT = null; } }; };
+["go", "todayNew", "ownGo", "cgo", "dueQ", "dueC"].forEach(again_);
+// 同じ選び方で、まだ出していない次の分
+function nextIds(o) {
+  if (o.bk) return choose(o.bk, o.seen); if (!o.re || (o.re.k === "dueC" && !dueC().length) || (o.re.k === "todayNew" && quota() <= newToday())) return [];
+  const v = view; CATCH = { ids: [] }; try { view = { ...o.re.v }; A[o.re.k]({ dataset: o.re.d }); return CATCH.ids.filter(i => !o.seen.has(i)); } catch (e) { return []; } finally { view = v; CATCH = null; }
+}
+const logT0 = logT; logT = (d, s, k, sec, n = 0, ok = 0) => (R ? R.rv : run?.rv) ? logT0(d, s, k, sec, 0, 0) : logT0(d, s, k, sec, n, ok);
+const lap = () => { if (!R.rv) R.acc = (R.acc || 0) + (R.sec ?? spent(R.t, 180)); };
+next_ = function () {
+  stop(); if (R.look) return unlook(); if (R.v2 !== R.i + "/" + (R.rv || 0)) { R.v2 = R.i + "/" + (R.rv || 0); lap(); } R.sec = undefined;
+  if (++R.i < R.ids.length) return ask_(view.name);
+  if (!R.rv) { R.first = R.res; R.ids0 = R.ids; } R.bad = R.res.filter(r => !r.ok).map(r => r.id);
+  if (R.bad.length) { view = { name: "rvw" }; render("same"); } else done_();
+};
+function done_() { const c = chain(); if (c.got === day() && G.tkS !== day()) { G.tkS = day(); saveG(); view = { name: "ticket", c }; return render("same"); } toRes(); }
+function toRes() { if (run && !R) { run.res = run.first || run.res; view = { name: "result" }; } else { R.res = R.first || R.res; R.ids = R.ids0 || R.ids; view = { name: "qres" }; } FX = 1; render("same"); }
+let FX = 0;
+// 英語・自分の単語帖も同じ流れ
+const begin0 = begin; begin = function (items, src) { R = null; const d = src.id ? deckOf(src.id) : null; begin0(items, src); Object.assign(run, { acc: 0, n0: nToday(), snap: d ? null : null, d }); if (d) run.snap = snapW ?? counts(d); snapW = null; if (src.id) { G.last = ["deck", src.id, src.kind, src.type].join("|"); saveG(); } };
+let snapW = null;
+next = function () {
+  stop(); if (++run.i < run.items.length) return ask(); if (!run.rv) run.first = run.res; run.bad = run.res.filter(r => !r.ok).map(({ d, w }) => ({ d, w }));
+  if (run.bad.length) { view = { name: "rvw" }; render("same"); } else done_();
+};
+A.next = () => next();
+const grade1 = grade; grade = function (d, w, ok, quick) { if (run && !run.rv) run.acc = (run.acc || 0) + spent(run.q?.t || Date.now(), 60); const ms = Date.now() - (run?.q?.t || Date.now()); grade1(d, w, ok, quick); if (run?.rv && S.log[day()] > 1) { S.log[day()]--; save(); } if (view.name === "quiz") cheer(ok, ms < 1600 ? 2 : ms < 3200 ? 1 : 0); };
+
+/* ほめ言葉と連続正解 */
+function cheer(ok, sp) {
+  const c = G.cb; c.n = ok ? c.n + 1 : 0; c.b = Math.max(c.b, c.n); saveG(); if (!ok) return;
+  document.querySelectorAll(".cheer").forEach(e => e.remove()); const e = document.createElement("div"); e.className = "cheer ch_" + sp; e.setAttribute("aria-hidden", "true");
+  e.innerHTML = `<b>${["Good", "Great", "Excellent"][sp]}</b>${c.n > 1 ? `<span>${c.n} COMBO</span>` : ""}`; document.body.append(e); setTimeout(() => e.remove(), 1200);
+}
+const pick0 = pickA; pickA = function (v) { const was = R.done; pick0(v); if (!was && R.done) { const q = item(R.ids[R.i]), base_ = 4 + (strip(q.q + (q.o || []).join("")).length) / 11; cheer(R.ok, R.sec < base_ * .55 ? 2 : R.sec < base_ ? 1 : 0); } };
+
+/* ===== 用語の4択 ===== */
+const body = c => c.t_ ??= strip(c.b).replace(/\s+/g, " ").trim().replace(/^(.{20,}?)【正しい記述】.*$/, "$1");
+const ODD = /おける[のはをがに、]|[^ぁ-ん]をする(こと|た|と)|をを|[、にの]を|[をが]の[一-龠]/, SENT = /[。？?]|(こと|する|した|ない|とき|である|場合|か)$/;   // 元の教材で語が抜けた文と、文の形の見出しは4択に使わない
+const DULL = /ポイント|について|まとめ|^[（(]?\d|この単元|正しい記述|その他|概要/;
+const canCq = id => { const c = card_(id); return !!c && (c.w_ || (!DULL.test(c.w) && c.w.length <= 40 && !SENT.test(c.w) && body(c).length >= 20 && !ODD.test(body(c)) && shown(c).replace(/[◯\s、。・（）()]/g, "").length >= 15)); };
+function opts_(id) {
+  if (R.oid === id) return R.opts; const c = card_(id), u = unitKey(id), all = (c.w_ ? WORK.c.filter(x => x.s === c.s).map(x => x.id) : (window.EX["c_" + CODE[subjOf(id)]] || []).map(x => x.id)).filter(i => i !== id && canCq(i));
+  const same = all.filter(i => unitKey(i) === u), other = all.filter(i => unitKey(i) !== u), pool = c.w_ ? [...shuffle(same), ...shuffle(other)] : [...shuffle(other), ...shuffle(same)], out = [id];
+  const tail = w => w.split(" › ").pop(), hitW = (a, b) => { a = tail(a); b = tail(b); return a.includes(b) || b.includes(a); };
+  for (const i of pool) { if (out.length === 4) break; const x = card_(i); if (!out.some(o => hitW(card_(o).w, x.w) || shown(card_(o)) === shown(x))) out.push(i); }
+  R.oid = id; R.dir = G.set.cdir; return R.opts = shuffle(out);
+}
+// カードの問いかけ。「この単元のポイント」のような見出しは、何の単元かを添えて聞く
+const askC = (c, id) => { const u = BYID[id.split("-")[0]]; return c.law_ ? "この条文には、何が書いてありますか。" : !c.w_ && DULL.test(c.w) ? `「${esc(u ? u.u : c.u)}」について、次の内容を思い出してください。` : "次の用語の意味を、思い出してください。"; };
+const cut_ = (t, n) => t.length > n ? t.slice(0, n) + "…" : t;
+// 答えの手がかりになるので、用語と3文字以上重なる言葉は伏せる
+const mask = c => c.m_ ??= (() => {
+  const w = c.w.split(" › ").pop().replace(/[（(].*$/, "").trim(); const b = body(c).replace(/^よみ\s*[：:][^。]*。\s*/, ""); let t = w.length > 1 ? b.split(w).join("◯◯") : b;   // 読みがなは答えが分かるので、選択肢には出さない
+  for (let n = Math.min(14, c.w.length); n > 2; n--) for (let i = 0; i + n <= c.w.length; i++) { const p = c.w.slice(i, i + n); if (/[一-龠ァ-ヶA-Za-z0-9]/.test(p) && !/[◯›\s]/.test(p) && t.includes(p)) t = t.split(p).join("◯◯"); }
+  return t.replace(/(◯◯[のやと・]?)+(?=◯◯)/g, "");
+})();
+const shown = c => cut_(mask(c), 84);
+function gradeC(id, ok, quick, sec) { const r = G.c[id], t = day(), lv = !ok ? 1 : !r ? (quick ? 3 : 2) : r[1] <= t ? (quick ? Math.min(6, r[0] + 1) : Math.max(2, r[0])) : Math.max(2, r[0]); if (!(r && ok && r[1] > t && r[0] >= lv)) G.c[id] = [lv, day(DAYS[lv])]; addUnit(id, sec); logT(t, subjOf(id), "単語・用語", sec, 1, ok ? 1 : 0); saveG(); }
+A.cqA = b => { if (R.done || !settled_()) return; const id = R.ids[R.i], v = +b.dataset.v, ok = R.opts[v] === id; R.done = true; R.pick = v; R.ok = ok; R.sec = spent(R.t, 180); gradeC(id, ok, R.sec < 9, R.sec); R.res.push({ id, ok }); cheer(ok, R.sec < 4 ? 2 : R.sec < 9 ? 1 : 0); render(); $("#live").textContent = ok ? "正解" : "正解は " + card_(id).w; $('[data-a="nextQ"]')?.focus({ preventScroll: true }); if (ok && G.set.anext) later(() => next_(), 1300); };
+
+Object.assign(V, {
+  cq() {
+    const id = R.ids[R.i], c = card_(id), o = opts_(id), d = R.done, m = R.dir === "m", u = BYID[id.split("-")[0]];
+    const row = (i, j) => { const x = card_(i), k = !d ? "" : i === id ? "ok" : j === R.pick ? "ng" : "dim"; return `<button class="ch ${k}" data-a="cqA" data-v="${j}" ${d ? "disabled" : ""}><span class="no">${j + 1}</span><span class="tx">${esc(m ? x.w.split(" › ").pop() : shown(x))}</span>${k === "ok" ? `<span class="ic">${CHECK}</span><span class="sr">正解</span>` : k === "ng" ? `<span class="ic">${CROSS}</span><span class="sr">あなたの答え</span>` : ""}</button>`; };
+    return xh("", mkBtn(id)) + `<h1 class="sr" tabindex="-1">${R.i + 1}問目</h1><div class="qx"><p class="cnt">${R.i + 1} / ${R.ids.length}　${esc(u ? uName(u) : c.s + "・" + c.u)}</p>${m ? `<p class="ask_">この説明に当てはまる用語は、どれですか。</p><div class="rich" style="margin-top:8px">${esc(cut_(mask(c), 240))}</div>` : `<p class="ask_">${c.w_ ? "次の用語の意味は、どれですか。" : "次の項目の説明は、どれですか。"}</p><div class="word mid" style="text-align:left">${esc(c.w)}</div>`}</div><div class="chs">${o.map(row).join("")}</div>` +
+      (d ? `<section class="exp"><h3><span class="mk ${R.ok ? "" : "n"}">${R.ok ? CHECK : CROSS}</span>${esc(c.w)}</h3><div class="rich">${c.b}</div>${newLaw(c)}${lawChips(id, c)}${c.w_ ? srcOf(c) : ""}</section><div class="stick"><button class="btn main" data-a="nextQ">次へ</button></div>` : `<p style="text-align:center;margin-top:14px"><button class="btn plain" data-a="cqA" data-v="-1">わからない</button></p>`);
+  },
+  // 結果の前にはさむ、まちがえた分の復習
+  rvw() {
+    const w = !R, n = w ? run.bad.length : R.bad.length, rd = (w ? run.rv : R.rv) || 0, lc = w || R.st !== "qz";
+    const it = w ? run.bad.map(x => [x.w.w, x.w.m]) : R.bad.map(i => { if (lc) { const c = card_(i); return [c.w.split(" › ").pop(), body(c)]; } const q = item(i); return [strip(q.lb ? q.q.split("</b></p>").pop() : q.q), q.k === "tx" ? strip(q.a) : q.k === "ox" ? "答え " + ansT(q) : `答え ${q.o?.length && !q.a2 ? strip(q.o[q.a - 1]) : ansT(q)}`]; });
+    return `<header class="nav"><button class="gb" data-a="quit2" aria-label="やめる">${CLOSE}</button></header><h1 class="sr" tabindex="-1">復習</h1>${say_(rd ? "fight" : "smile", rd ? `あと${n}つ。覚えきるまで、もう少しです` : `もう一度やって、${n}つを覚えます`, "まちがえた直後にもう一度やると、残りやすくなります。")}
+      <div class="rvc ${lc ? "" : "one"}">${it.map(([a, b]) => `<div><b>${esc(cut_(a, lc ? 40 : 90))}</b><span>${esc(cut_(b, lc ? 60 : 80))}</span></div>`).join("")}</div>
+      <div class="stick"><button class="btn main glow" data-a="rvGo">復習を始める</button><button class="btn plain" data-a="rvSkip">結果画面へ</button></div>`;
+  },
+  ticket() { const c = view.c; return `<div class="tkp"><h1 tabindex="-1">${c.run}日続きました</h1>${chara("joy", 132)}<div class="tkc"><span class="sub">お休みチケット</span><b>1枚</b></div><p>${esc(nm())}おめでとうございます。勉強を休んだ日に自動で1枚使い、連続日数を守ります。</p><p class="sub">持っている枚数 ${c.tk}枚（2枚まで。7日続くごとに1枚）</p><button class="btn main" data-a="tkOk">受け取る</button></div>`; },
+  result() {
+    const o = run, d = o.d; return resPage({ n: o.res.length, list: o.res.map(r => ({ k: "w", id: `w:${r.d.id}/${r.w.id}`, t: r.w.w, sub: r.w.m, ok: r.ok, d: r.d, w: r.w })), acc: o.acc, name: d?.name || "復習", c: d ? counts(d) : null, snap: d ? o.snap : null, unit: "語", more: nextItems().length ? Math.min(nextItems().length, S.set.size) : 0, moreA: "more", exit: "exit", again: "retry" });
+  },
+  qres() {
+    if (R.ex) return exRes(); const lc = R.st !== "qz", st = lc ? G.c : G.q; R.nx ??= nextIds(R);
+    return resPage({ n: R.res.length, list: R.res.map(r => { const q = lc ? card_(r.id) : item(r.id); return { k: lc ? "c" : "q", id: r.id, t: lc ? q.w : cut_(strip(q.lb ? q.q.split("</b></p>").pop() : q.q), 60), sub: lc ? cut_(body(q), 46) : [q.t || q.u || "", r.un ? "自信がなかった（明日もう一度）" : ""].filter(Boolean).join("・"), ok: r.ok }; }), acc: R.acc, name: R.scope.length <= R.ids.length ? `今回の${R.ids.length}${lc ? "枚" : "問"}` : R.name || (R.back?.s && (R.back.name === "qsub" || R.back.name === "csub") ? R.back.s : "今回の問題"), c: tally(R.scope, st), snap: R.snap, unit: lc ? "枚" : "問", more: R.nx.length, moreA: "moreQ", exit: "quit", again: "again" });
+  }
+});
+const LINES = { a: ["完ぺきです", "お見事です", "文句なしの出来です", "すばらしい集中力です"], b: ["いい調子です", "着実に進んでいます", "力がついてきました"], c: ["ここからが伸びどころです", "向き合えたことが前進です", "復習までやりきりました"] };
+function resPage(o) {
+  const ok = o.list.filter(x => x.ok).length, ng = o.n - ok, r = o.n ? ok / o.n : 0, t = r === 1 ? "a" : r >= .6 ? "b" : "c", tot = nToday(), goal = G.set.goal, was = (R || run).n0 ?? tot, left = Math.max(0, goal - tot), all = o.c?.reduce((a, b) => a + b, 0) || 0, line = (R || run).line ??= any(LINES[t]);
+  const row = x => `<div class="li rl"><button class="t" data-a="peek" data-k="${x.k}" data-i="${esc(x.id)}"><b>${esc(x.t)}</b>${x.sub ? `<span class="sub">${esc(x.sub)}</span>` : ""}</button>${x.k === "w" && x.d.lang && canSpeak ? `<button class="gi" data-a="sayW" data-i="${esc(x.id)}" aria-label="音声">${SOUND}</button>` : ""}${stBtn(x.k, x.id)}${mkBtn(x.k === "q" ? base(x.id) : x.id, 1)}</div>`;
+  const part = (h, l) => l.length ? `<h2>${h}<span class="sub">　${l.length}${o.unit}</span></h2><div class="group">${l.map(row).join("")}</div>` : "";
+  return `<header class="nav"><button class="gb" data-a="${o.exit}" aria-label="閉じる">${CLOSE}</button></header><div class="resh">${chara({ a: "cool", b: "joy", c: "fight" }[t], 104)}<h1 tabindex="-1">${esc(nm())}${line}</h1></div>
+    <section class="group pad res3"><div><b><span data-cnt="${ok}">${ok}</span><small> / ${o.n}</small></b><span class="sub">わかった数</span></div><div><b>${mmss(o.acc || 0)}</b><span class="sub">解答時間</span></div><div><b><span data-cnt="${tot}" data-from="${was}">${tot}</span></b><span class="sub">今日の累計</span></div></section>
+    <section class="group pad"><p class="gl">${left ? `<span>今日の目標まで、あと<b>${left}</b>問</span>` : `<b>今日の目標を達成しました</b>`}<span class="sub">${tot} / ${goal}問</span></p><span class="fat"><i data-g="goal" data-from="${Math.min(100, was / goal * 100)}" style="--v:${Math.min(100, tot / goal * 100)}"></i></span></section>
+    ${o.c && all ? `<section class="group pad"><p class="gl"><b>${esc(o.name)}</b><span class="sub"><span data-cnt="${pct(good(o.c), all)}" data-from="${pct(good(o.snap || o.c), all)}">${pct(good(o.c), all)}</span>%</span></p><span class="fat gr"><i data-g="bk" data-from="${o.snap ? good(o.snap) / all * 100 : 0}" style="--v:${good(o.c) / all * 100}"></i></span><div class="st5">${[4, 3, 2, 1].map(i => { const df = o.snap ? o.c[i] - o.snap[i] : 0; return `<span><i class="s${i}"></i>${STAGES[i]}<b>${o.c[i]}</b>${df ? `<em class="${(i > 2) === (df > 0) ? "up" : "dn"}">${df > 0 ? "+" : ""}${df}</em>` : ""}</span>`; }).join("")}</div></section>` : ""}
+    <div class="rbtn">${o.more ? `<button class="btn main glow" data-a="${o.moreA}">次の${o.more}${o.unit}へ進む</button>` : ""}${ng ? `<button class="btn blue" data-a="${o.again}">まちがえた${ng}${o.unit}を復習</button>` : ""}<button class="btn ${o.more ? "plain" : "main"}" data-a="${o.exit}">終わる</button></div>
+    ${part("わからなかった", o.list.filter(x => !x.ok))}${ng ? `<button class="btn" style="margin-top:12px" data-a="mkAll">${ng}${o.unit}をブックマークに入れる</button>` : ""}${part("わかった", o.list.filter(x => x.ok))}<p class="note">右の札を押すと、覚え具合を「苦手」と「覚えた」で切り替えられます。</p>`;
+}
+
+/* 覚え具合の札・ブックマーク・下のお知らせ */
+const recOf = (k, id) => { if (k === "q") return G.q[id]?.[0]; if (k === "c") return G.c[id]?.[0]; const [d, w] = id.slice(2).split(/\/(.*)/s); return S.prog[d]?.[w]?.lv; };
+const stBtn = (k, id) => { const s = stage(recOf(k, id) && { lv: recOf(k, id) }); return `<button class="stb s_${s}" data-a="stT" data-k="${k}" data-i="${esc(id)}" aria-label="覚え具合 ${STAGES[s]}。押すと切り替え">${STAGES[s]}</button>`; };
+A.stT = b => { const { k, i } = b.dataset, up = recOf(k, i) <= 4, lv = up ? 5 : 1, due = day(DAYS[lv]); if (k === "q") { if (!G.q[i]) return; G.q[i][0] = lv; G.q[i][1] = due; } else if (k === "c") G.c[i] = [lv, due]; else { const [d, w] = i.slice(2).split(/\/(.*)/s); (S.prog[d] ??= {})[w] = { lv, due }; save(); } saveG(); render(); toast(up ? "「覚えた」にしました" : "「苦手」にしました。今日の復習に出ます"); };
+const mkBtn = (id, sm) => `<button class="${sm ? "gi" : "gb"} mkb" data-a="mk" data-i="${esc(id)}" aria-pressed="${!!G.fl[base(id)]}" aria-label="ブックマーク">${MARK}</button>`;
+const setMk = (id, on) => { if (on) G.fl[id] = 1; else delete G.fl[id]; saveG(); document.querySelectorAll(`[data-a=mk][data-i="${CSS.escape(id)}"]`).forEach(x => x.setAttribute("aria-pressed", on)); };
+A.mk = b => { const id = b.dataset.i.startsWith("w:") ? b.dataset.i : base(b.dataset.i), on = !G.fl[id]; setMk(id, on); toast(on ? "ブックマークに入れました" : "ブックマークから外しました", () => setMk(id, !on)); };
+A.flag = () => { const id = base(R.ids[R.i]), on = !G.fl[id]; keepMemo(); setMk(id, on); render(); toast(on ? "ブックマークに入れました" : "ブックマークから外しました", () => { setMk(id, !on); render(); }); };
+A.mkAll = () => { const l = (R ? R.res.filter(r => !r.ok).map(r => base(r.id)) : run.res.filter(r => !r.ok).map(r => `w:${r.d.id}/${r.w.id}`)).filter(i => !G.fl[i]); l.forEach(i => G.fl[i] = 1); saveG(); render(); toast(l.length ? `${l.length}件をブックマークに入れました` : "すべて入っています", l.length ? () => { l.forEach(i => delete G.fl[i]); saveG(); render(); } : null); };
+let toT = 0; const tst = document.createElement("div"); tst.id = "toast"; tst.setAttribute("role", "status"); tst.hidden = true; document.body.append(tst);
+function toast(t, undo) { clearTimeout(toT); tst.innerHTML = `<span>${esc(t)}</span>${undo ? "<button>取り消す</button>" : ""}`; ($("#sheet").open ? $("#sheet") : document.body).append(tst); tst.hidden = false; if (undo) tst.querySelector("button").onclick = () => { undo(); tst.hidden = true; }; toT = setTimeout(() => tst.hidden = true, 4000); }
+const srcOf = q => `<p class="sub" style="margin-top:14px">${q.chk ? '<span class="pill w">要確認</span> 時期や窓口で変わる内容です。使う前に確かめてください。<br>' : ""}出典 ${/^https?:\/\//.test(q.src) ? `<a href="${esc(q.src)}" target="_blank" rel="noopener">${esc(q.by || new URL(q.src).hostname)}</a>` : esc(q.src.replace("ナレッジ/", ""))}</p>`;
+function sheet(t, h) { const g = $("#sheet"); g.querySelector("b").textContent = t; g.querySelector(".in2").innerHTML = h; if (!g.open) g.showModal(); g.querySelector(".in2").scrollTop = 0; }
+$("#sheet").addEventListener("click", e => { const b = e.target.closest(".in2 [data-a]"); if (b) A[b.dataset.a](b); });
+
+Object.assign(A, {
+  rvGo: () => { if (R) { Object.assign(R, { ids: shuffle(R.bad), i: 0, res: [], rv: (R.rv || 0) + 1, oid: null, v2: "" }); ask_(R.st); } else { Object.assign(run, { items: shuffle(run.bad), i: 0, res: [], rv: (run.rv || 0) + 1 }); ask(); } },
+  rvSkip: () => done_(), tkOk: () => toRes(), quit2: () => R ? quit() : A.exit(),
+  moreQ: () => { const o = R; if (o.bk) return startBook(o.bk, o.seen); const ids = o.nx; if (ids?.length) { LASTACT = { ...o.re, seen: o.seen }; try { open_(ids, { back: o.back, v: o.st, name: o.name }); } finally { LASTACT = null; } } },
+  again: () => { const o = R; open_(shuffle(o.res.filter(r => !r.ok).map(r => r.id)), { back: o.back, v: o.ex ? "qz" : o.st, name: o.name, scope: o.ex ? null : o.scope }); },
+  peek: b => { const { k, i } = b.dataset; if (k === "q") return A.review(b); if (k === "w") { const [d, w] = i.slice(2).split(/\/(.*)/s), x = deckOf(d)?.words.find(y => y.id === w); return x && sheet(x.w, `<p class="mean_">${esc(x.m)}</p>${ex(x)}`); } const c = card_(i); sheet(c.w, `<div class="rich">${c.b}</div>${newLaw(c)}${c.w_ ? srcOf(c) : ""}`); },
+  sayW: b => { const [d, w] = b.dataset.i.slice(2).split(/\/(.*)/s), x = deckOf(d); speak(x.words.find(y => y.id === w).w, x.lang); },
+  exit: () => { const s = run.src; s.back ? go(s.back) : s.id ? go("deck", { id: s.id, type: s.type }) : go("top"); },
+  // 教材
+  book: b => go("book", { b: b.dataset.i, s: field(b.dataset.i) }), bm_: b => { view.m = b.dataset.v; view.f = "all"; view.msg = ""; render(); }, bf: b => { view.f = b.dataset.v; view.msg = ""; render(); },
+  bGo: b => startBook({ b: view.b, m: view.m || "q", u: b.dataset.u || "", f: view.f || "all" }), cdir: b => { G.set.cdir = b.dataset.v; saveG(); render(); },
+  fav: () => { const i = view.b, on = !G.fb[i]; if (on) G.fb[i] = 1; else delete G.fb[i]; saveG(); render(); toast(on ? "お気に入りに入れました" : "お気に入りから外しました"); },
+  wsub: b => { const k = bookOf(b.dataset.s).id; go("book", { b: k, s: field(k) }); }, home: () => go("home"),
+  qhome: async () => { if (!await leaveOwn()) return; if (view.name === "qsub") go("book", { b: "exam", s: "" }); else go("qhome"); }, omaS: () => { const s = view.s, ids = [...units(s, "smart"), ...units(s, "select")].flatMap(uq); G.last = ["omaS", s].join("|"); saveG(); open_(omakase(ids, G.q, G.set.size), { back: { ...view, msg: "" }, name: s, scope: ids }); },
+  marks: () => go("marks"), mkGo: b => { const m = marks(), k = b.dataset.k, back = { name: "marks" }; if (k === "w") { const it = m.w.map(i => { const [d, w] = i.slice(2).split(/\/(.*)/s); return { d: deckOf(d), w: deckOf(d)?.words.find(x => x.id === w) }; }).filter(x => x.w); begin(shuffle(it).slice(0, S.set.size), { id: null, kind: "all", type: "quiz", seen: new Set(), back }); } else open_(sizeUp(m[k]), { back, v: k === "q" ? "qz" : "lc" }); }, flagged: () => go("marks"),
+  resume: () => resumeLast(), goal: b => { G.set.goal = +b.dataset.v; saveG(); render(); }, anext: () => { G.set.anext = !G.set.anext; saveG(); render(); }
+});
+again_("omaS");
+document.addEventListener("change", e => { if (e.target.id === "nm_") { G.set.name = e.target.value.trim().slice(0, 12); saveG(); toast("呼び名を保存しました"); } if (e.target.id === "nco") { view.co = e.target.value; render(); } });
+// 単語帖のトップは、教材のページにまとめた
+const goA = go; go = function (n, o = {}) { if (typeof n === "object") return goA(n.name, n); if (n === "home") { const c = view.name === "csub", b = c ? bookOf(view.s).id : "eng"; return goA("book", { b, s: field(b), m: c ? "lc" : undefined, ...o }); } return goA(n, o); };
+function lastOf() {
+  const [t, a, b, c, d] = G.last.split("|"); if (t === "book" && BOOKS.some(x => x.id === a) && stores[b]) return { t: (c || bookBy(a).n), sub: `${bookBy(a).n}・${{ q: "問題", cq: "用語の4択", lc: "用語のカード" }[b]}`, f: () => startBook({ b: a, m: b, u: c, f: d === "bm" ? "bm" : "all" }) };
+  if (t === "go" && SUBJ.includes(a)) return { t: a, sub: "一級建築士・" + ({ smart: "○×", limb: "肢別", select: "4択", past: "過去問", more: "ほか" }[b] || ""), f: async () => { if (b === "limb") try { await load("q_" + CODE[a]); } catch (e) {} view = { name: "qsub", s: a, g: b }; CATCH = { ids: [] }; let n = 0; try { A.go({ dataset: { k: c } }); n = CATCH.ids.length; } finally { CATCH = null; } if (n) A.go({ dataset: { k: c } }); else go("qsub", { s: a, g: b, msg: "この条件の問題は終わりました。" }); } };
+  if (t === "omaS" && SUBJ.includes(a)) return { t: a, sub: "一級建築士・おまかせ", f: () => { view = { name: "qsub", s: a, g: "smart" }; A.omaS(); } };
+  if (t === "deck" && deckOf(a)) return { t: deckOf(a).name, sub: c === "card" ? "カードめくり" : "4択テスト", f: () => { const s = { id: a, kind: pick(deckOf(a), b).length ? b : "all", type: c === "card" ? "card" : "quiz" }; start(s); } };
+  return null;
+}
+function resumeLast() { if (G.exd) return A.exResume(); lastOf()?.f(); }
+// 復習中の色と札、数字の動き、紙吹雪、ニュースの数
+const renderA = render; render = function (dir) {
+  renderA(dir); if (!SES.includes(view.name) || ["result", "qres", "rvw", "ticket"].includes(view.name)) document.querySelectorAll(".cheer").forEach(e => e.remove()); const rv = view.name === "rvw" || !!(SES.includes(view.name) && !["result", "qres", "ticket", "ex"].includes(view.name) && (R ? R.rv && !R.look : run?.rv)); document.documentElement.classList.toggle("rv", rv); if (dir && ["rvw", "qres", "ticket"].includes(view.name)) $("#app h1")?.focus({ preventScroll: true });
+  if (rv && view.name !== "rvw") $("#app .cnt")?.insertAdjacentHTML("beforebegin", `<span class="pill rvp">さっきまちがえた${R && R.st === "qz" ? "問題" : "言葉"}</span>`);
+  const n = NEWS.items.filter(x => !G.nr[x.id]).length, t = tabs.querySelector("[data-t=news]"); let bd = t.querySelector(".bdg"); if (n) { if (!bd) t.append(bd = Object.assign(document.createElement("span"), { className: "bdg" })); bd.textContent = n > 99 ? "99+" : n; bd.setAttribute("aria-label", `未読${n}件`); } else bd?.remove();
+  if (dir && !still.matches) document.querySelectorAll("#app [data-cnt]").forEach(e => { const b = +e.dataset.cnt, a = +(e.dataset.from ?? 0), t0 = performance.now(); if (a === b) return; const f = t => { const p = Math.min(1, (t - t0) / 800); e.textContent = Math.round(a + (b - a) * (1 - (1 - p) ** 3)); if (p < 1 && e.isConnected) requestAnimationFrame(f); else e.textContent = b; }; e.textContent = a; requestAnimationFrame(f); setTimeout(() => e.textContent = b, 1000); });
+  if (FX && ["result", "qres"].includes(view.name)) { FX = 0; const l = (R || run).res, r = l.filter(x => x.ok).length / l.length; if ((r >= .6 || (R || run).rv) && !still.matches) confetti(); }
+};
+function confetti() { const b = document.createElement("div"); b.className = "conf"; b.setAttribute("aria-hidden", "true"); const c = ["#ff9500", "#34c759", "#0a84ff", "#ff5f8f", "#ffd60a", "#7a5cff"]; b.innerHTML = Array.from({ length: 54 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${c[i % 6]};--x:${Math.random() * 120 - 60}px;--r:${Math.random() * 900 - 450}deg;animation-delay:${Math.random() * .5}s;animation-duration:${1.6 + Math.random() * 1.4}s"></i>`).join(""); document.body.append(b); setTimeout(() => b.remove(), 3800); }
+document.addEventListener("keydown", e => { if (view.name !== "cq" || $("#dlg").open || $("#sheet").open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (!R.done && /^[1-4]$/.test(e.key) && R.opts[e.key - 1]) A.cqA({ dataset: { v: e.key - 1 } }); else if (R.done && e.key === "Enter" && e.target.tagName !== "BUTTON") A.nextQ(); });
+
+/* ===== 教材の棚・教材のページ・ブックマーク ===== */
+const cover = b => { const h = HUE[b.s], ids = b.id === "eng" ? null : [...idsOf(b.id, "q"), ...(b.id === "exam" ? [] : idsOf(b.id, "lc"))], p = ids ? pct(ids.filter(i => stq(G.q[i] || G.c[i]) > 2).length, ids.length) : pct(decks().reduce((n, d) => n + good(counts(d)), 0), decks().reduce((n, d) => n + d.words.length, 0)); return `<button class="cov" style="--tc:${h[0]};--td:${h[1]}" data-a="book" data-i="${b.id}"><span class="cv"><span class="tg">${b.tag}</span>${G.fb[b.id] ? `<span class="fv">${STAR}</span>` : ""}${I(h[2])}<b>${b.n}</b></span><span class="sub">${b.d}</span><span class="cp"><span class="thin" style="display:block;--acc:${h[0]}"><i style="--v:${p}"></i></span><span class="sub">${p}%</span></span></button>`; };
+const ring = (p, t, hv) => `<span class="rg" style="${hv ? `--acc:${hv};` : ""}--v:${p}" aria-hidden="true"><b>${t}</b></span>`;
+const marks = () => { const o = { q: [], c: [], w: [], n: Object.values(G.nb).sort((a, b) => a.p < b.p ? 1 : -1) }; for (const i of Object.keys(G.fl)) if (i.startsWith("w:")) { const [d, w] = i.slice(2).split(/\/(.*)/s); if (deckOf(d)?.words.some(x => x.id === w)) o.w.push(i); } else if (i.startsWith("law:") || BYID[i.split("-")[0]]?.g === "lec" || POOL[i]?.w) o.c.push(i); else if (exists(i)) o.q.push(i); return o; };
+const lis = (t, sub, v, a, dis) => `<button class="li" ${a} ${dis ? "disabled" : ""}><span class="t">${t}${sub ? `<span class="sub">${sub}</span>` : ""}</span>${v}</button>`;
+Object.assign(V, {
+  qhome() {
+    const fb = BOOKS.filter(b => G.fb[b.id]), m = marks(), n = m.q.length + m.c.length + m.w.length + m.n.length, ng = Object.keys(G.q).filter(k => !G.q[k][4] && exists(k)).length;
+    return top_("教材", "", `<button class="gb" data-a="search" aria-label="探す">${I('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/>')}</button>`) + msgBox() + (fb.length ? `<h2 style="margin-top:0">お気に入り</h2><div class="shf">${fb.map(cover).join("")}</div>` : "") +
+      `<h2 ${fb.length ? "" : 'style="margin-top:0"'}>すべての教材</h2><div class="cvs">${BOOKS.map(cover).join("")}</div>
+      <div class="group" style="margin-top:20px">${li("<b>過去問を時間を計って解く</b>", "点数の推移と、合格ライン・目標までの差", G.tries.length + "回", 'data-a="kako"')}${li("ブックマーク", "問題・用語・単語・ニュース", n + "件", 'data-a="flagged"')}${li("最後にまちがえた問題", "", ng + "問", 'data-a="wrong"', !ng)}</div>
+      <h2>自分で作った問題帖</h2><div class="group">${G.own.map(b => { const p = prog(b.qs.map(q => q.id)); return `<button class="li" data-a="own" data-i="${b.id}"><span class="t"><b>${esc(b.n)}</b><span class="sub">解いた ${p.d} / ${p.all}問</span>${thin(pct(p.d, p.all))}</span>${GO}</button>`; }).join("")}<button class="li act" data-a="ownEdit"><span class="t">問題帖を作る</span></button></div>
+      <h2>出し方</h2><div class="group"><div class="li col">1回に出す数${segs("qsz", [[5, "5"], [10, "10"], [20, "20"], [50, "50"]], G.set.size, 'data-a="qsize"')}</div><div class="li"><span class="t" id="mx">順番をまぜる</span><button class="sw" role="switch" aria-checked="${G.set.mix}" aria-labelledby="mx" data-a="qmix" data-g="mix" style="--v:${+G.set.mix}"><i></i></button></div></div><p class="note">会社の仕事の教材は社内のナレッジから、時事・用語・住宅会社は公開ページからAIが作りました。最終更新 ${esc(WORK.updated)}</p>`;
+  },
+  book() {
+    const b = bookBy(view.b), m = view.m || "q", f = view.f || "all", h = HUE[b.s], st = stores[m](), fav = `<button class="gb mkb" data-a="fav" aria-pressed="${!!G.fb[b.id]}" aria-label="お気に入り">${STAR}</button>`, head_ = top_(b.n, "qhome", fav) + msgBox();
+    if (b.id === "eng") { const dk = d => { const c = counts(d), p = pct(good(c), d.words.length); return `<button class="li" data-a="deck" data-id="${esc(d.id)}">${ring(p, p + "%", h[0])}<span class="t"><b>${esc(d.name)}</b><span class="sub">${d.note ? esc(d.note) + "・" : ""}覚えた ${c[4]} / ${d.words.length}</span></span>${GO}</button>`; }, due = decks().reduce((n, d) => n + pick(d, "due").length, 0); return head_ + `<button class="btn main ${due ? "glow" : ""}" data-a="reviewAll" ${due ? "" : "disabled"}>${due ? `今日の復習 ${due}語` : "今日の復習はありません"}</button><h2>英語</h2><div class="group">${BUILTIN.map(dk).join("")}</div><h2>自分の単語帖</h2><div class="group">${S.decks.map(dk).join("")}<button class="li act" data-a="newDeck"><span class="t">単語帖を作る</span></button></div>`; }
+    const lack = m === "cq" && b.id === "exam" && SUBJ.some(s => !window.EX["c_" + CODE[s]]); if (lack && !view.ld) { const v = view; v.ld = 1; Promise.all(SUBJ.map(s => load("c_" + CODE[s]))).then(() => { if (view === v) render(); }).catch(() => {}); }
+    const ids = m === "cq" && !lack ? idsOf(b.id, m).filter(canCq) : idsOf(b.id, m), c = tally(ids, st), bmN = ids.filter(i => G.fl[i]).length, n = f === "all" ? ids.length : f === "bm" ? bmN : c[f], us = b.id === "exam" ? [] : [...new Set((m === "q" ? WORK.q : WORK.c).filter(x => x.s === b.s).map(x => x.u))], p = pct(good(c), ids.length);
+    const chips = [["all", "おまかせ", ids.length], ["bm", "保存済み", bmN], ...[0, 1, 2, 3, 4].map(i => [String(i), STAGES[i], c[i]])];
+    const ch = b.id === "exam" ? SUBJ.map((s, i) => { const x = m === "q" ? [...units(s, "smart"), ...units(s, "select")].flatMap(uq) : units(s, "lec").flatMap(uq).filter(i => m !== "cq" || lack || canCq(i)), k = pct(good(tally(x, st)), x.length); return `<button class="li" data-a="${m === "q" ? "qsub" : "csub"}" data-s="${s}">${ring(k, i + 1, HUE[s][0])}<span class="t"><b>${s}</b><span class="sub">覚えた ${k}%・全${nf(x.length)}${m === "q" ? "問" : "枚"}</span></span>${GO}</button>`; }).join("") : us.map((u, i) => { const x = idsOf(b.id, m, u), t = tally(x, st), k = pct(good(t), x.length); return `<button class="li" data-a="bGo" data-u="${esc(u)}">${ring(k, i + 1)}<span class="t"><b>${esc(u)}</b><span class="sub">覚えた ${good(t)} / ${x.length}${t[1] ? `・苦手 ${t[1]}` : ""}</span></span>${GO}</button>`; }).join("");
+    const fresh = b.id === "exam" ? 0 : (m === "q" ? WORK.q : WORK.c).filter(x => x.s === b.s && x.add >= day(-14)).length;
+    return head_ + segs("bm", [["q", "問題"], ["cq", "用語の4択"], ["lc", "用語のカード"]], m, 'data-a="bm_"') +
+      `<section class="group pad mst"><span class="rg big" style="--v:${p}" aria-hidden="true"><b>${p}<small>%</small></b></span><div class="st5 v">${[4, 3, 2, 1, 0].map(i => `<span><i class="s${i}"></i>${STAGES[i]}<b>${nf(c[i])}</b></span>`).join("")}</div></section>
+      <p class="sub lbl">出す範囲</p><div class="chips sc_">${chips.map(([k, t, x]) => `<button class="chip ${f === k ? "on" : ""}" data-a="bf" data-v="${k}" aria-pressed="${f === k}" ${x ? "" : "disabled"}>${t}<small>${nf(x)}</small></button>`).join("")}</div>
+      ${m === "cq" ? `<div style="margin-top:12px">${segs("cdir", [["w", "用語から意味"], ["m", "意味から用語"]], G.set.cdir, 'data-a="cdir"')}</div>` : ""}
+      <button class="btn main glow" style="margin-top:16px" data-a="bGo" data-u="" ${n ? "" : "disabled"}>${f === "all" ? "おまかせで" : ""}${Math.min(G.set.size, n)}${m === "q" ? "問" : "枚"}を始める</button><p class="note" style="text-align:center">${f === "all" ? "忘れるころの分と新しい分を、ちょうどよく混ぜて出します。" : `「${chips.find(x => x[0] === f)[1]}」だけから出します。`}</p>
+      ${b.id === "exam" ? `<div class="group">${li("<b>過去問を時間を計って解く</b>", "15年分・5科目", G.tries.length + "回", 'data-a="kako"')}</div>` : ""}<h2>${b.id === "exam" ? "科目" : "章"}</h2><div class="group">${ch}${b.id === "exam" && m !== "q" ? li("<b>条文</b>", "建築基準法・施行令・建築士法の全条（カード）", "", 'data-a="csub" data-s="条文"') + li("<b>新しい傾向の対策</b>", "カード", "", 'data-a="csub" data-s="共通"') : ""}</div>${fresh && fresh < ids.length ? `<p class="note">この2週間で${fresh}件増えました。</p>` : ""}`;
+  },
+  marks() {
+    const m = marks(), n = m.q.length + m.c.length + m.w.length + m.n.length, g = (t, k, u) => m[k].length ? `<h2>${t}<span class="sub">　${m[k].length}${u}</span></h2><div class="group">${li(`<b>${t}を復習する</b>`, "", "", `data-a="mkGo" data-k="${k}"`)}${m[k].slice(0, 200).map(i => { const w = k === "w" ? deckOf(i.slice(2).split("/")[0]).words.find(x => x.id === i.slice(2).split(/\/(.*)/s)[1]) : null, q = w ? null : POOL[i], u_ = BYID[i.split("-")[0]]; return `<div class="li rl"><button class="t" data-a="mkSee" data-k="${k}" data-i="${esc(i)}"><b>${esc(w ? w.w : q ? cut_(strip(q.w || q.q), 60) : u_ ? `${uName(u_)}　${i.split("-")[1]}` : i.startsWith("law:") ? !LAWS().length ? "条文" : lawName([+i.split(":")[1], i.split(":")[2], 0, 0]) : "")}</b><span class="sub">${esc(w ? w.m : q ? (q.w_ ? q.s + "・" + q.u : u_ ? uName(u_) : "") : "")}</span></button>${mkBtn(i, 1)}</div>`; }).join("")}</div>` : "";
+    return top_("ブックマーク", "qhome") + msgBox() + (n ? g("問題", "q", "問") + g("用語", "c", "枚") + g("単語", "w", "語") + (m.n.length ? `<h2>ニュース<span class="sub">　${m.n.length}件</span></h2><div class="nws">${m.n.map(nCard).join("")}</div>` : "") : `<div class="emp">${chara("smile", 120)}<p><b>まだありません</b></p><p class="sub">問題や用語、ニュースの ${MARK} を押すと、ここに集まります。</p></div>`);
+  }
+});
+A.mkSee = async b => { const { k, i } = b.dataset; if (k === "q") return open_([i], { back: { name: "marks" } }); if (k === "c") { try { await ready([i]); } catch (e) { return; } } A.peek(b); };
+const qsub0 = V.qsub; V.qsub = () => qsub0().replace("</p>", `</p><button class="btn main glow" style="margin-top:14px" data-a="omaS">おまかせで${G.set.size}問を始める</button><p class="note" style="text-align:center">○×と4択から、復習と新しい問題を混ぜて出します。</p>`);
+const qz0 = V.qz; V.qz = () => { const id = base(R.ids[R.i]), q = POOL[id]; let h = qz0().replace(/<button class="gb" data-a="flag"[\s\S]*?<\/button>/, `<button class="gb mkb" data-a="flag" aria-pressed="${!!G.fl[id]}" aria-label="ブックマーク">${MARK}</button>`); if (q?.w_) h = h.replace(/<p class="sub" style="margin-top:14px">(?:<span class="pill w">要確認<\/span>[^<]*<br>)?出典 [^<]*<\/p>/, () => srcOf(q)); return h; };
+const lc0 = V.lc; V.lc = () => { const id = R.ids[R.i], c = card_(id); let h = lc0().replace('<span class="gap"></span></header>', mkBtn(id) + "</header>").replace(/<div class="word (long|mid)"/, `<p class="ask_">${askC(c, id)}</p>$&`); if (c.w_) h = h.replace(/<p class="sub" style="margin-top:14px">(?:<span class="pill w">要確認<\/span> )?出典 [^<]*<\/p>/, () => srcOf(c)); return h; };
+for (const k of ["quiz", "card"]) { const f = V[k]; V[k] = () => { const { d, w } = cur(); const m = run.q.mode, t = k === "card" ? (run.q.flip ? "" : "この言葉の意味を、思い出してください。") : m === "ja" ? "この意味に合う言葉は、どれですか。" : m === "ear" ? "聞こえた言葉の意味は、どれですか。" : "次の言葉の意味は、どれですか。"; return f().replace('<span class="gap"></span>', mkBtn(`w:${d.id}/${w.id}`)).replace(/(<p class="cnt"[^>]*>[^<]*<\/p>)/, `$1<p class="ask_ c">${t}</p>`); }; }
+const deck0 = V.deck; V.deck = () => deck0().replace('class="btn main"', 'class="btn main glow"');
+const st0 = V.settings; V.settings = () => st0().replace("<h2>記録の控え</h2>", `<h2>続ける</h2><div class="group"><div class="li col"><label for="nm_" style="font-size:17px;font-weight:400">呼び名</label><input type="text" id="nm_" maxlength="12" value="${esc(G.set.name || WORK.me || "")}" placeholder="例: ○○さん"></div><div class="li col">1日の目標（問題と用語の数）${segs("goal", [[10, "10"], [20, "20"], [30, "30"], [50, "50"], [100, "100"]], G.set.goal, 'data-a="goal"')}</div><div class="li"><span class="t" id="ax">用語と単語は自動で次へ</span><button class="sw" role="switch" aria-checked="${G.set.anext}" aria-labelledby="ax" data-a="anext" data-g="anext" style="--v:${+G.set.anext}"><i></i></button></div></div><h2>記録の控え</h2>`);
+
+/* ===== ホーム ===== */
+function hello(c) {
+  const h = new Date().getHours(), n = nToday(), ds = [...new Set([...Object.keys(G.log), ...Object.keys(S.log)])].filter(d => d < day() && studied(d)).sort().at(-1), gap = ds ? -daysTo(ds) : 0;
+  if (n >= G.set.goal) return ["cool", `${nm()}今日の目標を達成しました`, "ここから先は、明日の自分への貯金です。"]; if (n) return ["joy", `${nm()}いい調子です`, `今日の目標まで、あと${G.set.goal - n}問です。`];
+  if (gap >= 3) return ["joy", `${nm()}お久しぶりです。会えてうれしいです`, "今日は5問だけでも大丈夫です。"]; return [h < 5 || h >= 22 ? "sleep" : "smile", nm() + (h < 5 ? "遅くまでお疲れさまです" : h < 11 ? "おはようございます" : h < 18 ? "こんにちは" : "お疲れさまです"), c.run ? `${c.run}日続いています。今日も1問から始めましょう。` : "1問から始めましょう。"];
+}
+// 試験日から逆算: 45日前までに問題をひと通り終える前提で、1日の数と時間を出す
+function plan() { const n = daysTo(G.ex.date), q = quota(), t = total((a, b) => SUBJ.includes(a) && b === "問題"), s = t.n >= 20 ? t.s / t.n : 60; return n < 0 ? "" : q ? `合格までの逆算: 新しい問題 1日${q}問（約${secs(q * s)}）${G.ex.goal && total(isExamField).s < G.ex.goal * 3600 && n ? `・勉強 1日${secs((G.ex.goal * 3600 - total(isExamField).s) / n)}` : ""}` : "問題はひと通り終わりました。過去問と復習で仕上げます。"; }
+V.top = () => {
+  const e = G.ex, n = daysTo(e.date), t = total(isExamField), today = dayTotal(day()), c = chain(), d1 = dueQ().length, d2 = dueW(), q = Math.max(0, quota() - newToday()), L = lastOf(), [m, a, b] = hello(c), goal = G.set.goal, nw = NEWS.items.filter(x => !G.nr[x.id]).length, go_ = (on, x) => `<span class="st_ ${on ? "" : "off"}">${on ? x || "開始" : "完了"}</span>`;
+  return top_("ホーム", "", `<button class="gb" data-a="settings" aria-label="設定">${TUNE}</button>`) + msgBox() + (needBk() ? `<button class="msg" data-a="settings" style="display:block;width:100%;text-align:left">記録の控えをしばらく書き出していません。ここから設定を開き、「控えを書き出す」を押してください。</button>` : "") + say_(m, esc(a), b) +
+    `<section class="group pad stk"><div class="stt"><span class="fire"><b data-cnt="${c.run}">${c.run}</b><small>日連続</small></span><span class="sub">自己ベスト ${c.best}日<br>お休みチケット ${c.tk}枚</span></div>${week7(c)}<p class="gl" style="margin-top:16px"><b>今日 ${today.n}問</b><span class="sub">目標 ${goal}問</span></p><span class="fat"><i data-g="goal" style="--v:${Math.min(100, today.n / goal * 100)}"></i></span></section>
+    ${L || G.exd ? `<button class="btn main big2 glow" data-a="resume"><span><small>前回の続き</small>${esc(G.exd ? "過去問 " + uName(BYID[G.exd.u]) : L.t)}</span><small>${esc(G.exd ? "途中から再開" : L.sub)}</small></button>` : ""}
+    <h2>今日やるもの</h2><div class="group tdy">${lis("問題の復習", "忘れるころに、もう一度出します", (d1 ? `<span class="v">${d1}問</span>` : "") + go_(d1), 'data-a="dueQ"', !d1)}${lis("新しい問題（一級建築士）", quota() ? `1日${quota()}問で、試験${n > 45 ? "45日前" : "日"}までにひと通り終わります` : "ひと通り終わりました", (q ? `<span class="v">${q}問</span>` : "") + go_(q), 'data-a="todayNew"', !q)}${lis("用語・単語の復習", "", (d2 ? `<span class="v">${d2}語</span>` : "") + go_(d2), 'data-a="dueC"', !d2)}${NEWS.items.length ? lis("ニュースを読む", "", (nw ? `<span class="v">${nw}件</span>` : "") + go_(nw, "読む"), 'data-a="news"') : ""}</div>
+    ${NEWS.items.length ? `<h2>新しいニュース</h2><div class="nws">${[...NEWS.items].sort(byP).filter(x => x.c === "local").slice(0, 2).concat([...NEWS.items].sort(byP).filter(x => x.c === "arch").slice(0, 2)).map(nCard).join("")}</div><button class="btn" style="margin-top:12px" data-a="news">ニュースをすべて見る</button>` : ""}
+    <h2>試験まで</h2><button class="group pad" data-a="exam" id="count"><span class="sub">${esc(e.name)}まで</span>${n >= 0 ? `<span class="hero"><span>あと</span><b>${n}</b><span>日</span></span>` : `<span class="hero"><b style="font-size:28px;line-height:36px">試験日を過ぎました</b></span>`}<span class="sub">${e.date.slice(0, 4)}年${jd(e.date)} ${e.tent ? '<span class="pill w">予想日・公式発表前</span>' : ""}</span><span class="two"><span><b>${secs(t.s)}</b><span class="sub">試験勉強の累計${e.goal ? `（目標 ${e.goal}時間）` : ""}</span></span><span><b>${secs(today.s)}</b><span class="sub">今日の勉強</span></span></span>${e.goal ? thin(Math.min(100, t.s / 36 / e.goal)) : ""}<span class="sub" style="display:block;margin-top:10px">${plan()}</span></button>
+    ${G.exd ? exdBox() : ""}${goalBox()}
+    <h2>時間をはかる</h2><div class="group pad">${G.tm ? `<p class="sub" style="text-align:center">${esc(G.tm.s)}・${esc(G.tm.k)}</p><p class="run" id="clk">0:00:00</p><div class="row"><button class="btn" data-a="tmDrop">取り消す</button><button class="btn main" data-a="tmStop">終えて記録する</button></div>` : `<div class="row"><select id="ts" aria-label="分野">${FIELDS.map(s => `<option>${s}</option>`).join("")}</select><select id="tk" aria-label="勉強の種類">${KINDS.map((s, i) => `<option ${i === 2 ? "selected" : ""}>${s}</option>`).join("")}</select></div><button class="btn" style="margin-top:12px" data-a="tmStart">はかり始める</button>`}</div><p class="note">問題と用語を解いた時間は自動で入ります。テキストや動画の時間をはかるときに使ってください。</p>`;
+};
+/* 記録: 覚えた数・累計・7日間のグラフ */
+const rec0 = V.rec; V.rec = () => {
+  const c = chain(), al = total(), kd = k => total((a, b) => b === k).n, w = decks().reduce((n, d) => n + counts(d)[4], 0) + Object.values(G.c).filter(r => stq(r) === 4).length, q = Object.values(G.q).filter(r => stq(r) === 4).length, g = G.set.goal, ds = Array.from({ length: 7 }, (_, i) => day(i - 6)), ns = ds.map(d => dayTotal(d).n), mx = Math.max(g * 1.25, ...ns);
+  return rec0().replace("<h2>カレンダー</h2>", `<h2>続けた日数</h2><section class="group pad stk"><div class="stt"><span class="fire"><b>${c.run}</b><small>日連続</small></span><span class="sub">自己ベスト ${c.best}日<br>お休みチケット ${c.tk}枚<br>連続正解の最高 ${G.cb.b}回</span></div>${week7(c)}</section>
+    <h2>この7日間の問題数</h2><div class="group pad"><div class="g7" role="img" aria-label="${ds.map((d, i) => jd(d) + " " + ns[i] + "問").join("、")}。目標は${g}問">${ds.map((d, i) => `<span class="${ns[i] >= g ? "hit" : ""}"><em>${ns[i] || ""}</em><i style="height:${ns[i] / mx * 120}px"></i>${i === 6 ? "今日" : +d.slice(5, 7) + "/" + +d.slice(8)}</span>`).join("")}<u style="bottom:${g / mx * 120 + 20}px"><b>目標 ${g}</b></u></div></div>
+    <h2>覚えた数</h2><section class="group pad"><div class="two quad" style="margin:0"><span><b>${nf(w)}</b><span class="sub">覚えた用語と単語</span></span><span><b>${nf(q)}</b><span class="sub">得意になった問題</span></span><span><b>${nf(al.n)}</b><span class="sub">これまでの回答（合計）</span></span><span><b>${nf(kd("単語・用語"))}</b><span class="sub">うち用語と単語</span></span></div></section><h2>カレンダー</h2>`);
+};
+
+/* ===== ニュース ===== */
+const NC = { local: "浜松の住宅会社", arch: "建築業界" }, byP = (a, b) => a.p === b.p ? (a.add < b.add ? 1 : -1) : a.p < b.p ? 1 : -1, md = d => d ? `${+d.slice(5, 7)}/${+d.slice(8)}` : "", evEnd = x => x.ev?.e || x.ev?.s || "";
+const evT = x => !x.ev || !evEnd(x) ? "" : x.k === "プロポーザル・コンペ" ? `締切 ${md(evEnd(x))}` : x.ev.s && x.ev.e && x.ev.s !== x.ev.e ? `${md(x.ev.s)}〜${md(x.ev.e)}` : md(x.ev.s || x.ev.e);
+const nBtn = (id, sm) => `<button class="${sm ? "gi" : "gb"} mkb" data-a="nmk" data-i="${esc(id)}" aria-pressed="${!!G.nb[id]}" aria-label="ニュースを保存">${MARK}</button>`;
+const nCard = x => `<article class="nw_ ${G.nr[x.id] ? "" : "new"}"><button data-a="nOpen" data-i="${esc(x.id)}"><span class="nh"><span class="pill k_${x.c}">${esc(x.k)}</span>${x.co ? `<span class="sub">${esc(x.co)}</span>` : ""}</span><b>${esc(x.t)}</b><span class="nb_">${esc(x.b)}</span><span class="sub">${x.p.replaceAll("-", "/")}・${esc(x.by)}${evT(x) ? `・<strong>${evT(x)}</strong>` : ""}</span></button>${nBtn(x.id, 1)}</article>`;
+const nBy = id => NEWS.items.find(x => x.id === id) || G.nb[id];
+V.news = () => {
+  const c = view.c || "local", all = c === "bm" ? Object.values(G.nb).sort(byP) : NEWS.items.filter(x => x.c === c).sort(byP), ks = [...new Set(all.map(x => x.k))], cos = c === "local" ? [...new Set(all.map(x => x.co).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja")) : [], list = all.filter(x => (!view.k || x.k === view.k) && (!view.co || x.co === view.co)), up = c === "arch" && !view.k ? all.filter(x => evEnd(x) >= day()).sort((a, b) => evEnd(a) < evEnd(b) ? -1 : 1).slice(0, 8) : [], un = list.filter(x => !G.nr[x.id]).length, show = list.slice(0, view.n || 30);
+  return top_("ニュース", "") + msgBox() + segs("nc", [...Object.entries(NC), ["bm", "保存"]], c, 'data-a="nc"') + `<div class="chips sc_">${[["", "すべて", all.length], ...ks.map(k => [k, k, all.filter(x => x.k === k).length])].map(([k, t, n]) => `<button class="chip ${(view.k || "") === k ? "on" : ""}" data-a="nk" data-v="${esc(k)}" aria-pressed="${(view.k || "") === k}">${esc(t)}<small>${n}</small></button>`).join("")}</div>${cos.length > 1 ? `<label for="nco" class="sr">会社で絞る</label><select id="nco" style="margin-top:12px"><option value="">すべての会社</option>${cos.map(x => `<option ${view.co === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>` : ""}` +
+    (up.length ? `<h2>これからの予定と締切</h2><div class="group">${up.map(x => `<button class="li" data-a="nOpen" data-i="${esc(x.id)}"><span class="dt_"><b>${md(evEnd(x))}</b><small>${x.k === "プロポーザル・コンペ" ? "締切" : x.ev.s && (!x.ev.e || x.ev.s === x.ev.e) ? "開催" : "まで"}</small></span><span class="t">${esc(x.t)}<span class="sub">${esc([x.ev.at, evT(x)].filter(Boolean).join("・"))}</span></span>${GO}</button>`).join("")}</div>` : "") +
+    `<p class="nst sub"><span>${c === "bm" ? "保存した記事" : `最終更新 ${esc(NEWS.updated || "－")}`}・未読 ${un}件</span>${un ? '<button data-a="nAll">すべて読んだことにする</button>' : ""}</p>` + (show.length ? `<div class="nws">${show.map(nCard).join("")}</div>${list.length > show.length ? `<button class="btn" style="margin-top:14px" data-a="nMore">もっと見る（残り${list.length - show.length}件）</button>` : ""}` : `<div class="emp">${chara("smile", 110)}<p class="sub">${c === "bm" ? `気になる記事の ${MARK} を押すと、ここに残ります。元の一覧から消えても読めます。` : NEWS.items.length ? "該当するニュースはありません。" : "ニュースはまだ入っていません。次の更新で届きます。"}</p></div>`) + `<p class="note">公開ページをAIが読んで短くまとめたものです。大事な判断の前に、元の記事を確かめてください。</p>`;
+};
+Object.assign(A, {
+  news: () => go("news"), nc: b => { Object.assign(view, { c: b.dataset.v, k: "", co: "", n: 30 }); render(); }, nk: b => { view.k = b.dataset.v; view.n = 30; render(); }, nMore: () => { view.n = (view.n || 30) + 30; render(); },
+  nAll: () => { const c = view.c || "local"; (c === "bm" ? Object.values(G.nb) : NEWS.items.filter(x => x.c === c && (!view.k || x.k === view.k) && (!view.co || x.co === view.co))).forEach(x => G.nr[x.id] = 1); saveG(); render(); },
+  nmk: b => { const id = b.dataset.i, set = on => { if (on) { const x = keep_ || nBy(id); G.nb[id] = JSON.parse(JSON.stringify(x)); } else delete G.nb[id]; saveG(); if (view.name === "marks" || view.c === "bm") render(); document.querySelectorAll(`[data-a=nmk][data-i="${CSS.escape(id)}"]`).forEach(e => e.setAttribute("aria-pressed", on)); }, keep_ = nBy(id), on = !G.nb[id]; set(on); toast(on ? "ニュースを保存しました" : "保存を外しました", () => set(!on)); },
+  nOpen: b => { const x = nBy(b.dataset.i); if (!x) return; if (!G.nr[x.id]) { G.nr[x.id] = 1; saveG(); render(); } const ev = x.ev && evEnd(x) ? `<p class="evb"><b>${x.k === "プロポーザル・コンペ" ? "締切" : "日程"}</b>${[x.ev.s, x.ev.e].filter((d, i, l) => d && l.indexOf(d) === i).map(jd).join("〜")}${x.ev.at ? `<br><b>場所</b>${esc(x.ev.at)}` : ""}</p>` : "";
+    sheet(x.t, `<p class="sub" style="margin:0 0 12px"><span class="pill k_${x.c}">${esc(x.k)}</span>　${esc([x.co, x.p.replaceAll("-", "/") + " 公表"].filter(Boolean).join("・"))}</p><div class="rich"><p>${esc(x.b).replace(/\n/g, "<br>")}</p></div>${ev}${x.w ? `<div class="nw see"><p><b>見どころ（AIの見立て）</b></p><p>${esc(x.w)}</p></div>` : ""}<div class="row" style="margin-top:16px;align-items:center"><a class="btn blue" style="text-decoration:none" href="${esc(x.url)}" target="_blank" rel="noopener">元の記事を開く（${esc(x.by)}）</a>${nBtn(x.id)}</div>`); }
+});
+Object.assign(ACTS, { news: ["#e2553d", '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7.5 9h6M7.5 12.500h6"/>'], mkGo: ["#ff9500", '<path d="M8 5.500v13l10-6.500z"/>'] });
+// 今ある記事だけ、読んだ印を持つ
+{ const has = new Set(NEWS.items.map(x => x.id)); if (has.size) for (const k of Object.keys(G.nr)) if (!has.has(k) && !G.nb[k]) delete G.nr[k]; }
+view = { name: "top" }; render();

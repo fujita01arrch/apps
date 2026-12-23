@@ -98,8 +98,6 @@ button.li:active:not(:disabled){background:var(--fill);transition-duration:0s}
 .msg{background:color-mix(in srgb,var(--blue) 12%,var(--card));border-radius:var(--r-m);padding:14px 16px;font-size:15px;line-height:20px;margin-bottom:16px;overflow-wrap:anywhere}
 /* 出題 */
 .pg{flex:1;height:8px;border-radius:4px;background:var(--fill);overflow:hidden}.pg i{display:block;height:100%;border-radius:4px;background:var(--blue);width:calc(var(--v)*1%);transition:width .65s var(--snappy)}
-.tm svg{width:26px;height:26px;transform:rotate(-90deg);stroke-width:3}.tm circle:first-child{stroke:var(--fill)}
-.tm .run{stroke:var(--blue);stroke-dasharray:1;animation:tm linear forwards}@keyframes tm{75%{stroke:var(--blue)}to{stroke-dashoffset:1;stroke:var(--orange)}}
 .q{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:190px;padding:12px 4px}
 .cnt{font-size:13px;line-height:18px;color:var(--sub);font-weight:600;font-variant-numeric:tabular-nums;margin-bottom:10px}
 .word{font-size:48px;line-height:56px;font-weight:700;letter-spacing:.35px;overflow-wrap:anywhere;max-width:100%}
@@ -159,6 +157,7 @@ dialog .btn{min-height:48px;padding:12px 8px;color:var(--ink)}dialog .btn.go{bac
 @media (prefers-reduced-transparency:reduce){.gb{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 <link rel="stylesheet" href="study.css">
+<link rel="stylesheet" href="plus.css">
 </head>
 <body><div id="gate"><div><h1>単語帖と問題帖</h1><p>読み込んでいます。</p><button class="btn main" hidden></button></div></div><style>#gate{position:fixed;inset:0;z-index:50;background:var(--bg,#f2f2f7);display:grid;place-items:center;padding:24px;text-align:center}#gate[hidden],#gate [hidden]{display:none}#gate>div{width:min(360px,100%)}#gate p{margin:12px 0 24px;line-height:1.7}</style>
 <main id="app" class="page"></main>
@@ -401,7 +400,7 @@ const V = {
   }
 };
 const ex = w => w.ex ? `<p class="ex">${esc(w.ex)}<span>${esc(w.exj)}</span></p>` : "";
-const head = timed => `<header class="nav"><button class="gb" data-a="exit" aria-label="やめる">${CLOSE}</button><div class="pg" role="progressbar" aria-label="進み具合" aria-valuemin="0" aria-valuemax="${run.items.length}" aria-valuenow="${run.i}"><i data-g="pg" style="--v:${(run.i + (run.q?.done ? 1 : 0)) / run.items.length * 100}"></i></div>${timed ? `<span class="gap tm" style="display:grid;place-items:center" aria-hidden="true">${I(`<circle cx="12" cy="12" r="10"/><circle class="run" pathLength="1" style="animation-duration:${S.set.limit}s" cx="12" cy="12" r="10"/>`)}</span>` : '<span class="gap"></span>'}</header>`;
+const head = timed => `<header class="nav"><button class="gb" data-a="exit" aria-label="やめる">${CLOSE}</button><div class="pg" role="progressbar" aria-label="進み具合" aria-valuemin="0" aria-valuemax="${run.items.length}" aria-valuenow="${run.i}"><i data-g="pg" style="--v:${(run.i + (run.q?.done ? 1 : 0)) / run.items.length * 100}"></i></div><span class="gap"></span>${timed ? `<span class="tl_" aria-hidden="true"><i style="animation-duration:${S.set.limit}s"></i></span>` : ""}</header>`;
 
 /* ===== 出題 ===== */
 const cur = () => run.items[run.i];
@@ -442,7 +441,8 @@ function answer(i) {
   run.res.push({ d, w, ok }); render();
   $("#live").textContent = ok ? "正解" : `正解は ${q.mode === "ja" ? w.w : w.m}`;
   if (S.set.auto && q.mode === "ja") speak(w.w, d.lang);
-  if (ok) later(next, 1100); else $('[data-a="next"]').focus({ preventScroll: true });
+  if (!ok) $('[data-a="next"]').focus({ preventScroll: true });
+  if (typeof G === "undefined" || G.set.anext) later(() => next(), ok ? 1100 : 2600);
 }
 // めくったカードを飛ばす。次のカードはすぐ操作できる
 function fling(ok) {
@@ -554,7 +554,7 @@ const A = {
   set: b => { const k = b.dataset.k, v = b.dataset.v; S.set[k] = k === "auto" ? v === "true" : +v; save(); render(); },
   export: () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: KEY, at: day(), data: S, study: typeof G === "undefined" ? null : G })], { type: "application/json" })); a.download = `単語帖の控え_${day()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   import: () => openFile(".json", importBackup),
-  reset: async () => { if (!await confirm_("すべての学習の記録を消しますか。\n覚え具合・学習時間・過去問の点数と途中の回・模試・印・メモが消え、元に戻せません。自分で作った単語帖と問題帖は残ります。")) return; S.prog = {}; S.log = {}; save(); if (typeof G !== "undefined") { const e = G.ex, st = G.set; const ow = G.own, df = G.df; G = cleanG(null); G.ex = e; G.set = st; G.own = ow; G.df = df; saveG(); } go("settings", { msg: "学習の記録を消しました。" }); }
+  reset: async () => { if (!await confirm_("すべての学習の記録を消しますか。\n覚え具合・学習時間・過去問の点数と途中の回・模試・問題と単語のブックマーク・メモが消え、元に戻せません。自分で作った単語帖と問題帖、保存したニュースは残ります。")) return; S.prog = {}; S.log = {}; save(); if (typeof G !== "undefined") { const e = G.ex, st = G.set; const { own: ow, df, nb, fb } = G; G = cleanG(null); Object.assign(G, { ex: e, set: st, own: ow, df, nb, fb }); saveG(); } go("settings", { msg: "学習の記録を消しました。" }); }
 };
 let swiped = false;
 $("#app").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (swiped) { swiped = false; return; } A[b.dataset.a](b); });

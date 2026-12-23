@@ -48,10 +48,10 @@ input[type=date],input[type=number]{width:100%;border:0;border-radius:var(--r-s)
 .tl{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;background:linear-gradient(color-mix(in srgb,var(--tc) 84%,#fff),var(--tc))}.tl svg{width:21px;height:21px;stroke-width:2}
 .li:has(>.tl)::before{left:62px}
 #count{display:block;width:100%;text-align:left;color:#fff;background:linear-gradient(135deg,#0a6be0,#5a43e0 60%,#8a35d0)}#count .sub{color:rgba(255,255,255,.92)}#count .pill{background:#fff;color:#4a2fc0}#count .thin{background:rgba(255,255,255,.3)}#count .thin i{background:#fff}
-#tabs button[data-t=qhome][aria-current]{color:#5b3fd6}#tabs button[data-t=home][aria-current]{color:#1c7a39}#tabs button[data-t=rec][aria-current]{color:#a85400}
+#tabs button[data-t=qhome][aria-current]{color:#5b3fd6}#tabs button[data-t=rec][aria-current]{color:#a85400}
 .tri div:nth-child(1) b,.quad>span:nth-child(3) b{color:#a85400}.tri div:nth-child(2) b,.quad>span:nth-child(1) b{color:var(--blue-t)}.tri div:nth-child(3) b,.quad>span:nth-child(4) b{color:#1c7a39}.quad>span:nth-child(2) b{color:#5b3fd6}
 .ox .o{color:var(--blue-t)}.ox .x{color:var(--red-t)}
-@media (prefers-color-scheme:dark){#tabs button[data-t=qhome][aria-current],.quad>span:nth-child(2) b{color:#b3a3ff}#tabs button[data-t=home][aria-current],.tri div:nth-child(3) b,.quad>span:nth-child(4) b{color:#5fdc82}#tabs button[data-t=rec][aria-current],.tri div:nth-child(1) b,.quad>span:nth-child(3) b{color:#ffb14d}}
+@media (prefers-color-scheme:dark){#tabs button[data-t=qhome][aria-current],.quad>span:nth-child(2) b{color:#b3a3ff}.tri div:nth-child(3) b,.quad>span:nth-child(4) b{color:#5fdc82}#tabs button[data-t=rec][aria-current],.tri div:nth-child(1) b,.quad>span:nth-child(3) b{color:#ffb14d}}
 .page.hu h1:not(.sr){color:var(--act)}
 @media (prefers-color-scheme:dark){.cal .l2{background:color-mix(in srgb,var(--green) 48%,var(--card))}.cal .l3{background:#6ee892;color:#062b10}}
 .nw{margin-top:16px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--orange) 16%,var(--card));font-size:15px;line-height:22px}.nw p+p{margin-top:4px}.nw a{color:var(--blue-t);text-decoration:underline}
