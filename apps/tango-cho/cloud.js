@@ -42,7 +42,8 @@ const CLOUD = (() => {
     return m;
   }
   const BASE = "tango-cho-base"; let base = { v: 0, d: null }, timer = null, busy = false, live = false, state = "", dirty = false;
-  const mine = () => ({ S, G: { ...G, tm: null } }), blank = () => ({ S: clean(null), G: cleanG(null) });
+  const mine = () => JSON.parse(JSON.stringify({ S, G: { ...G, tm: null } })),   // 必ず写しを渡す（同じ実体だと、前回との差が分からず記録が消える）
+     blank = () => ({ S: clean(null), G: cleanG(null) });
   const setBase = (v, d) => { base = { v, d }; try { localStorage.setItem(BASE, JSON.stringify(base)); } catch (e) {} };
   const mark = t => { state = t; const e = document.getElementById("sync"); if (e) e.textContent = t; };
   function take(d) { const tm = G.tm; S = clean(d.S); G = cleanG(d.G); G.tm = tm; regOwn(); live = false; save(); saveG(); live = true; if (!LIVE.includes(view.name)) render(); }
