@@ -32,7 +32,9 @@ const CLOUD = (() => {
   // 前にそろえた時点（base）と比べ、両方の端末の変化を足し合わせる
   const isO = x => x && typeof x === "object" && !Array.isArray(x), eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), ids = a => Array.isArray(a) && a.every(x => isO(x) && typeof x.id === "string");
   function merge(b, m, t, path = "") {
+    if (/^\/[GS]\/[a-z]+$/i.test(path) && (m === undefined || t === undefined)) return m ?? t;   // 古い版の画面が知らない項目は、消さずに残す
     if (eq(m, b) || eq(m, t)) return t; if (eq(t, b)) return m;
+    if (path === "/G/exd") return !m || !t ? m ?? t : m.t0 === t.t0 ? ((m.at || 0) === (t.at || 0) ? (m.el >= t.el ? m : t) : (m.at || 0) > (t.at || 0) ? m : t) : m.t0 > t.t0 ? m : t;   // 途中の過去問は混ぜず、最後に操作した方を1つ選ぶ
     if (isO(m) && isO(t)) { const o = {}, B_ = isO(b) ? b : {}; for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) { const v = merge(B_[k], m[k], t[k], path + "/" + k); if (v !== undefined) o[k] = v; } return o; }
     if (m === undefined || t === undefined) return m ?? t;                                     // 片方で消し、片方で変えたら、残す
     if (/^\/G\/log\//.test(path) && Array.isArray(m)) return m.map((n, i) => Math.max(0, n + t[i] - (b?.[i] || 0)));
@@ -41,6 +43,12 @@ const CLOUD = (() => {
     if (ids(m) && ids(t)) { const f = l => Object.fromEntries((ids(l) ? l : []).map(x => [x.id, x])), o = merge(f(b), f(m), f(t), path); return Object.values(o); }
     return m;
   }
+  // 古い版の画面が送った記録には、新しい項目（過去問の点数・目標点）が無い。無い項目は「変えていない」とみなす
+  function join(b, m, t) {
+    const c = x => JSON.parse(JSON.stringify(x)), d = cleanG(null), B_ = c(b), T_ = c(t); if (B_.G) { B_.G.tries ??= []; (B_.G.ex ??= {}).aim ??= d.ex.aim; } if (T_.G) { if (!T_.G.tries) T_.G.exd = B_.G?.exd ?? null; T_.G.tries ??= B_.G?.tries || []; (T_.G.ex ??= {}).aim ??= B_.G?.ex?.aim || d.ex.aim; }
+    const o = merge(B_, c(m), T_), g = o.G; if (g?.exd && g.tries?.some(x => x.k === g.exd.t0)) g.exd = null;                       // 採点ずみの回は、途中に戻さない
+    if (g?.tries) { const seen = new Set(); g.tries = g.tries.filter(x => !x.k || !seen.has(x.k) && seen.add(x.k)); } return o;     // 同じ回を2台で採点したら、1回にする
+  }
   const BASE = "tango-cho-base"; let base = { v: 0, d: null }, timer = null, busy = false, live = false, state = "", dirty = false;
   const mine = () => JSON.parse(JSON.stringify({ S, G: { ...G, tm: null } })),   // 必ず写しを渡す（同じ実体だと、前回との差が分からず記録が消える）
      blank = () => ({ S: clean(null), G: cleanG(null) });
@@ -48,18 +56,19 @@ const CLOUD = (() => {
   const mark = t => { state = t; const e = document.getElementById("sync"); if (e) e.textContent = t; };
   function take(d) { const tm = G.tm; S = clean(d.S); G = cleanG(d.G); G.tm = tm; regOwn(); live = false; save(); saveG(); live = true; if (!LIVE.includes(view.name)) render(); }
   async function sync() {
-    if (busy) { dirty = true; return; } busy = true; dirty = false; clearTimeout(timer); mark("同期しています");
+    if (busy) { dirty = true; return; } busy = true; dirty = false; clearTimeout(timer); timer = null; mark("同期しています");
     try {
       const me = mine(), gzd = {}; let got = null, put_ = null;
-      const cur = await B.get("rec/main"), their = cur ? parse(await un(cur.gz)) : null, joined = their ? merge(base.d || blank(), me, their) : me;
+      const cur = await B.get("rec/main"), their = cur ? parse(await un(cur.gz)) : null, joined = their ? join(base.d || blank(), me, their) : me;
       if (cur && eq(joined, their)) { if (!eq(me, their)) got = joined; setBase(cur.v, their); }
       else { const z = await gz(JSON.stringify(joined)), v = (cur?.v || 0) + 1; const r = await B.update("rec/main", x => (x?.v || 0) === (cur?.v || 0) ? { v, gz: z, at: new Date().toISOString() } : null); if (!r) { dirty = true; } else { setBase(v, joined); if (!eq(joined, me)) got = joined; } }
-      if (got) { const now = mine(); take(eq(now, me) ? got : merge(me, now, got)); if (!eq(now, me)) dirty = true; }
+      if (got) { const now = mine(); take(eq(now, me) ? got : join(me, now, got)); if (!eq(now, me)) dirty = true; }
       const t = new Date(); mark(`同期ずみ（${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}）`);
     } catch (e) { mark("まだ同期できていません。つながったときに送ります。"); timer = setTimeout(sync, 60000); }
     busy = false; if (dirty) timer = setTimeout(sync, 1500);
   }
-  const later = () => { if (!live) return; clearTimeout(timer); timer = setTimeout(sync, 4000); };
+  const later = () => { if (!live) return; if (view.name === "ex" && !document.hidden && typeof R !== "undefined" && R && !R.ps && !R.done) { timer ??= setTimeout(sync, 60000); return; }   // 計っている間は1分に1回
+    clearTimeout(timer); timer = setTimeout(sync, 4000); };
 
   /* ----- 始まり ----- */
   async function boot() {
@@ -80,5 +89,5 @@ const CLOUD = (() => {
     addEventListener("online", sync); document.addEventListener("visibilitychange", () => { if (document.hidden && timer) sync(); });
   }
   boot().catch(e => say("読み込めませんでした。通信を確かめてください。（" + (e.code || e.message) + "）", "もう一度", () => location.reload()));
-  return { url, merge };
+  return { url, merge, join };
 })();

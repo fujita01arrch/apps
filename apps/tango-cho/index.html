@@ -287,7 +287,7 @@ function render(dir) {
     }
   } else {
     const a = document.activeElement;                 // 描き直しても、キーボードの位置を保つ
-    if (a && app.contains(a) && a.dataset.a) sel = ["a", "k", "id"].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join("") + (a.closest(".seg") ? `[data-v="${CSS.escape(a.dataset.v)}"]` : "");
+    if (a && app.contains(a) && a.dataset.a) sel = a.dataset.f ? `[data-f="${a.dataset.f}"]:not(:disabled), [data-f]:not(:disabled)` : ["a", "k", "id"].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join("") + ["v", "i"].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join("");
   }
   app.className = "page" + (SES.includes(view.name) ? " ses" : "");
   app.innerHTML = V[view.name]();
@@ -515,12 +515,14 @@ function confirm_(text, label = "消す", red = true, no = "キャンセル") {
 }
 function openFile(accept, f) { const i = document.createElement("input"); i.type = "file"; i.accept = accept; i.onchange = () => i.files[0] && f(i.files[0]); i.click(); }
 async function readText(file) { const b = await file.arrayBuffer(); try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch (e) { return new TextDecoder("shift_jis").decode(b); } }
-const sumB = (t, s, g) => `${t}: 学習した日 ${new Set([...Object.keys(s.log), ...Object.keys(g?.log || {})]).size}日、自分の単語帖 ${s.decks.length}冊${g ? `、自分の問題帖 ${g.own.length}冊（${g.own.reduce((n, b) => n + b.qs.length, 0)}問）、解いた問題 ${Object.keys(g.q).length}問、模試 ${g.mock.length}回` : ""}`;
+const sumB = (t, s, g) => `${t}: 学習した日 ${new Set([...Object.keys(s.log), ...Object.keys(g?.log || {})]).size}日、自分の単語帖 ${s.decks.length}冊${g ? `、自分の問題帖 ${g.own.length}冊（${g.own.reduce((n, b) => n + b.qs.length, 0)}問）、解いた問題 ${Object.keys(g.q).length}問、過去問の点数 ${g.tries.length}回、模試 ${g.mock.length}回${g.exd ? "、途中の過去問 1回" : ""}` : ""}`;
 async function importBackup(file) {
   let x; try { x = JSON.parse(await readText(file)); } catch (e) {}
   if (!x || x.app !== KEY || !x.data) return go("settings", { msg: "このファイルは、単語帖の控えではありません。" });
   const n = clean(x.data);
-  if (!await confirm_(`今の記録と自分の単語帖を、控えの内容に置きかえますか。\n${sumB("控え" + (/^\d{4}-\d\d-\d\d$/.test(x.at) ? `（${x.at}に書き出し）` : ""), n, x.study ? cleanG(x.study) : null)}\n${sumB("今", S, G)}\n${x.study && typeof cleanG === "function" ? "問題帖・学習時間・模試の記録も置きかえます。\n" : "この控えには、問題帖・学習時間・模試の記録は入っていません（今のまま残します）。\n"}今の記録は元に戻せません。`, "置きかえる")) return;
+  const og0 = typeof G === "undefined" ? null : G, noT = x.study && og0 && !Array.isArray(x.study.tries) && og0.tries.length;
+  if (!await confirm_(`今の記録と自分の単語帖を、控えの内容に置きかえますか。\n${sumB("控え" + (/^\d{4}-\d\d-\d\d$/.test(x.at) ? `（${x.at}に書き出し）` : ""), n, x.study ? cleanG(x.study) : null)}\n${sumB("今", S, G)}\n${x.study && typeof cleanG === "function" ? (noT ? "問題帖・学習時間・模試の記録も置きかえます。古い控えなので、過去問の点数は今のものを残します。途中の過去問は消えます。\n" : "問題帖・学習時間・過去問の点数・模試の記録も置きかえます。途中の過去問は消えます。\n") : "この控えには、問題帖・学習時間・模試の記録は入っていません（今のまま残します）。\n"}今の記録は元に戻せません。`, "置きかえる")) return;
+  if (x.study && og0 && !Array.isArray(x.study.tries)) x.study.tries = og0.tries;
   const old = S, og = typeof G === "undefined" ? null : G; S = n; if (x.study && og) { G = cleanG(x.study); G.tm = null; G.exd = null; regOwn(); if (!saveG()) { G = og; S = old; regOwn(); return render(); } }
   if (save()) go("settings", { msg: "控えを読み込みました。" }); else { S = old; if (og) { G = og; regOwn(); saveG(); } render(); }
 }
@@ -552,7 +554,7 @@ const A = {
   set: b => { const k = b.dataset.k, v = b.dataset.v; S.set[k] = k === "auto" ? v === "true" : +v; save(); render(); },
   export: () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: KEY, at: day(), data: S, study: typeof G === "undefined" ? null : G })], { type: "application/json" })); a.download = `単語帖の控え_${day()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   import: () => openFile(".json", importBackup),
-  reset: async () => { if (!await confirm_("すべての学習の記録を消しますか。\n覚え具合・学習時間・模試・印・メモが消え、元に戻せません。自分で作った単語帖と問題帖は残ります。")) return; S.prog = {}; S.log = {}; save(); if (typeof G !== "undefined") { const e = G.ex, st = G.set; const ow = G.own, df = G.df; G = cleanG(null); G.ex = e; G.set = st; G.own = ow; G.df = df; saveG(); } go("settings", { msg: "学習の記録を消しました。" }); }
+  reset: async () => { if (!await confirm_("すべての学習の記録を消しますか。\n覚え具合・学習時間・過去問の点数と途中の回・模試・印・メモが消え、元に戻せません。自分で作った単語帖と問題帖は残ります。")) return; S.prog = {}; S.log = {}; save(); if (typeof G !== "undefined") { const e = G.ex, st = G.set; const ow = G.own, df = G.df; G = cleanG(null); G.ex = e; G.set = st; G.own = ow; G.df = df; saveG(); } go("settings", { msg: "学習の記録を消しました。" }); }
 };
 let swiped = false;
 $("#app").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (swiped) { swiped = false; return; } A[b.dataset.a](b); });
