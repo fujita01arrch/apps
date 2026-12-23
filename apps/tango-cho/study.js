@@ -131,7 +131,7 @@ async function showLaw(r) {
   if (r[3]) { const k = String(r[3]).split("_").map(n => kan(+n)).join("の"), all = [...g.querySelectorAll(".rich > p")]; for (let i = hit ? all.indexOf(hit) + 1 : 0; i < all.length && !(hit && all[i].dataset.n); i++) if (all[i].classList.contains("i1") && all[i].querySelector("b")?.textContent.trim() === k) { all[i].classList.add("hit"); hit = all[i]; break; } }
   hit?.scrollIntoView({ block: "center" });
 }
-const newLaw = q => q.nw ? `<div class="nw"><p><b>${q.nw[0] === "ウ" ? "法改正の補足" : "法改正に合わせて直しました"}</b></p><p>${esc(q.nw[1])}</p><p class="sub">${esc(q.nw[2])}　<a href="${esc(q.nw[3])}" target="_blank" rel="noopener">公式の資料を開く</a></p></div>` : "";
+const newLaw = q => q.nw ? `<div class="nw"><p><b>${{ "ウ": "法改正の補足", "エ": "条文の番号や引用を直しました" }[q.nw[0]] || "法改正に合わせて直しました"}</b></p><p>${esc(q.nw[1])}</p><p class="sub">${esc(q.nw[2])}　<a href="${esc(q.nw[3])}" target="_blank" rel="noopener">公式の資料を開く</a></p></div>` : "";
 const lawChips = (id, q) => { const x = window.EX.lawref?.ref[base(id)] || []; const t = q.law || []; return x.length || t.length ? `<p class="sub" style="margin-top:16px">関連する条文</p><div class="chips" style="margin-top:6px">${x.map(r => `<button class="chip" data-a="law" data-r="${r.join(",")}">${esc(lawName(r))}</button>`).join("")}${t.map(s => `<span class="chip" style="color:var(--ink)">${esc(s)}</span>`).join("")}</div>` : ""; };
 
 /* ===== 画面の部品 ===== */
