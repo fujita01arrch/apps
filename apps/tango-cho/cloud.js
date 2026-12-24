@@ -85,7 +85,8 @@ const CLOUD = (() => {
     // だれが使えるかは、サーバーの決まり（firestore.rules）が判断する
     try { meta = await B.get("files/meta"); } catch (e) { if (e.code !== "permission-denied") throw e; return say("このアカウントでは使えません。", "別のアカウントでログイン", async () => { await B.logout(); location.reload(); }); } if (!meta?.files?.index) return say("教材がまだ入っていません。PCで作った「教材.json」を選んでください。", "教材を入れる", put);
     base = parse(localStorage.getItem(BASE)) || base;
-    await tag(await url("index")); await tag(await url("work")); if (meta.files.news) await tag(await url("news")); await tag("study.js"); await tag("plus.js");
+    await tag(await url("index")); await tag(await url("work")); if (meta.files.news) await tag(await url("news")); if (!IE.HOUSE) await tag("ie-site.js");   // ブラウザに残った古いページから開いても、家の絵を読む
+    await tag("study.js"); await tag("plus.js");
     const s0 = save, g0 = saveG; window.save = () => { const r = s0(); later(); return r; }; window.saveG = () => { const r = g0(); later(); return r; };
     const st = V.settings; V.settings = () => st().replace(/(<h2>[^<]*<\/h2>)?(?=<div class="group">)/, `<h2>この端末とほかの端末</h2><div class="group"><button class="li" data-a="syncNow"><span class="t">記録を同期する<span class="sub" id="sync">${state}</span></span></button><button class="li" data-a="kyozai"><span class="t">教材を入れかえる<span class="sub">PCで作った「教材.json」を選びます</span></span></button><button class="li" data-a="logout"><span class="t">ログアウトする<span class="sub">この端末から教材と記録を消します</span></span></button></div>$&`);
     A.syncNow = sync; A.kyozai = () => put().catch(e => say("入れられませんでした。（" + (e.code || e.message) + "）", "もどる", () => location.reload()));
