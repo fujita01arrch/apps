@@ -18,7 +18,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const jd = s => { const d = new Date(s + "T00:00"); return `${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）`; };
 
 function cleanG(x) {
-  const o = { v: 1, q: {}, c: {}, pk: {}, log: {}, fl: {}, memo: {}, mock: [], own: [], tries: [], df: {}, ut: {}, bk: "", exd: null, ex: { name: "一級建築士 学科試験", date: "2027-07-25", tent: true, goal: 0, pass: [11, 11, 16, 16, 13, 94], aim: [15, 15, 25, 25, 20] }, set: { size: 10, mix: true, goal: 30, name: "", anext: true, cdir: "w" }, tm: null, nb: {}, nr: {}, fb: {}, ie: {}, ieR: 0, lf: ["", 0], cb: { n: 0, b: 0 }, last: "", tkS: "" };
+  const o = { v: 1, q: {}, c: {}, pk: {}, rp: [], log: {}, fl: {}, memo: {}, mock: [], own: [], tries: [], df: {}, ut: {}, bk: "", exd: null, ex: { name: "一級建築士 学科試験", date: "2027-07-25", tent: true, goal: 0, pass: [11, 11, 16, 16, 13, 94], aim: [15, 15, 25, 25, 20] }, set: { size: 10, mix: true, goal: 30, name: "", anext: true, cdir: "w" }, tm: null, nb: {}, nr: {}, fb: {}, ie: {}, ieR: 0, lf: ["", 0], cb: { n: 0, b: 0 }, last: "", tkS: "" };
   if (!x || typeof x !== "object") return o;
   const id = k => k.length < 80 && !["__proto__", "constructor", "prototype"].includes(k);
   for (const [k, r] of Object.entries(x.q || {})) if (id(k) && Array.isArray(r) && int(r[0], 1, 6) && isD(r[1]) && int(r[2], 1, 1e6) && int(r[3], 0, r[2])) o.q[k] = [r[0], r[1], r[2], r[3], r[4] ? 1 : 0, isD(r[5]) ? r[5] : r[1], isD(r[6]) ? r[6] : ""];
@@ -46,6 +46,8 @@ function cleanG(x) {
   for (const k of Object.keys(x.nr || {})) if (/^n-[\w-]{3,76}$/.test(k)) o.nr[k] = 1;
   for (const k of Object.keys(x.fb || {})) if (/^[a-z]{2,10}$/.test(k)) o.fb[k] = 1;
   for (const [k, n] of Object.entries(x.ie || {})) if (/^[a-z]{2,6}$/.test(k) && int(n, 1, k.startsWith("site") ? 200 : 30)) o.ie[k] = n;   // いえまると仲間の、育った段階
+  // 報告した問題。q=問題の番号、k=どこが、n=ひとこと、x=問題文の頭、st 0=まだ 1=直した 2=直さなかった、m=結果、sn=結果を見た
+  const rs = new Set(); for (const r of Array.isArray(x.rp) ? x.rp.slice(-500) : []) if (r && /^r[a-z0-9]{3,40}$/.test(r.id) && !rs.has(r.id) && typeof r.q === "string" && isD(r.d)) { rs.add(r.id); const t = (v, n) => String(v ?? "").slice(0, n); o.rp.push({ id: r.id, q: t(r.q, 80), v: t(r.v, 4), k: t(r.k, 60), n: t(r.n, 300), x: t(r.x, 160), d: r.d, st: int(r.st, 0, 2) ? r.st : 0, m: t(r.m, 300), sn: r.sn ? 1 : 0 }); }
   for (const [k, n] of Object.entries(x.pk || {})) if ((o.q[k] || o.c[k]) && int(n, 1, 6)) o.pk[k] = n;
   if (Array.isArray(x.lf) && FIELDS.includes(x.lf[0]) && int(x.lf[1], 0, 1e14)) o.lf = [x.lf[0], x.lf[1]];   // 最後に解いた分野
   if (int(x.ieR, 0, 1e14)) o.ieR = x.ieR;   // 最後に記録を消した時刻
