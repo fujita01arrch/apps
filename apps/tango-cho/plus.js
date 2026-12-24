@@ -19,9 +19,11 @@ const nf = n => n.toLocaleString("ja-JP");
    いえまる=一級建築士の全体、科目の仲間=その科目、あーちまるとペット=会社の仕事の教材、家=会社の仕事の教材の全体。
    育つのは「進捗率」。1問ごとに、解いただけで少し、日を分けて覚えるほど大きく進む。1度育った姿は戻らない（G.ie に段階を残す。家は番号の付け方を変えたので site という名前で残す）。
    進捗率は、忘れるころ（次に復習する日）を過ぎた問題から目減りし、復習すると戻る。家と仲間の姿は、目減りする前の「覚えた量」で決めて戻さず、庭が荒れて知らせる */
-const PT = [0, .15, .4, .6, .8, 1, 1], IW = IE.WHO, CO_ = Object.keys(IW).filter(k => k !== "main"), IKEYS = ["main", "home", ...CO_], BK = Object.fromEntries(CO_.filter(k => IW[k].b).map(k => [k, BOOKS.find(b => b.id === IW[k].b)?.s])), ieN = k => k === "home" ? IE.HOUSE.length : IW[k].st.length, ieL = (k, n) => k === "home" ? IE.HOUSE[n - 1] : IW[k].st[n - 1][0], ieNm = k => k === "home" ? "住む家" : IW[k].n, ieOf = k => k === "main" ? "一級建築士のすべて" : k === "home" ? "会社の仕事の教材すべて" : IW[k].s || BOOKS.find(b => b.id === IW[k].b)?.n || "";
+const PT = [0, .05, .12, .25, .55, 1, 1], IW = IE.WHO, CO_ = Object.keys(IW).filter(k => k !== "main"), IKEYS = ["main", "home", ...CO_], BK = Object.fromEntries(CO_.filter(k => IW[k].b).map(k => [k, BOOKS.find(b => b.id === IW[k].b)?.s])), ieN = k => k === "home" ? IE.HOUSE.length : IW[k].st.length, ieL = (k, n) => k === "home" ? IE.HOUSE[n - 1] : IW[k].st[n - 1][0], ieNm = k => k === "home" ? "住む家" : IW[k].n, ieOf = k => k === "main" ? "一級建築士のすべて" : k === "home" ? "会社の仕事の教材すべて" : IW[k].s || BOOKS.find(b => b.id === IW[k].b)?.n || "";
 const ieT = (() => { const o = {}; for (const u of Object.values(BYID)) if (SUBJ.includes(u.s) && u.g !== "lec") o[u.s] = (o[u.s] || 0) + u.n; for (const k in SQ) { const s = subjOf(k); o[s] = (o[s] || 0) + SQ[k]; } for (const x of [...WORK.q, ...WORK.c]) o[x.s] = (o[x.s] || 0) + 1; return o; })();
-const gk = k => k === "home" ? "site" : k;
+// 速さを見直したとき（12/24）に保存の名前を変えた。前の速さで上がりすぎた段階は引きつがない（refit）
+const gk = k => k === "home" ? "sitex" : k + "x";
+const refit = () => { if (G.ie.mainx || !Object.keys(G.ie).length) return; const s = ieS(); for (const k of IKEYS) { const o = G.ie[k === "home" ? "site" : k]; if (o) G.ie[gk(k)] = Math.max(1, Math.min(o, s[k].n)); } G.ie.mainx ??= 1; saveG(); };
 // 忘れた分の目減り。復習する日を過ぎた日数で減り、よく覚えた問題ほどゆっくり。半分より下には減らない。お休みチケットを使った日は数えない
 const fadeOf = () => { const t = Date.parse(day()), us = Object.keys(chain().used), M = {}; return r => { const d = M[r[1]] ??= Math.max(0, Math.round((t - Date.parse(r[1])) / 864e5) - us.filter(u => u >= r[1]).length); return d ? .5 + .5 * 2 ** (-d / Math.max(2, DAYS[r[0]])) : 1; }; };
 const WS = Object.fromEntries([...WORK.q, ...WORK.c].map(x => [x.id, x.s]));
@@ -34,8 +36,8 @@ function ieP() {
   for (const i in G.c) if (WS[i]) add(WS[i], G.c[i]); else if (isS(i) && exists(i)) add(subjOf(i), G.c[i]);
   const o = {}, sum = l => [l.reduce((a, s) => a + (pt[s] || 0), 0), l.reduce((a, s) => a + (ieT[s] || 0), 0), l.reduce((a, s) => a + (p0[s] || 0), 0)]; o.main = sum(SUBJ); o.home = sum(Object.values(BK)); for (const k of CO_) o[k] = sum([IW[k].s || BK[k]]); return o;
 }
-// 段階の境目。始めは細かく、後ろほどゆっくり。全部を覚えると、全員が最後の姿になる
-const iePow = k => k === "main" || IW[k]?.s ? 4 : 2, ieAt = (k, n) => ((n - 1) / (ieN(k) - 1)) ** iePow(k) - 1e-9;
+// 段階の境目。始めは細かく、後ろほどゆっくり（家はほぼ均等。毎日続けたときの速さは 02_work/いえまる/速さの試算.js）。全部を覚えると、全員が最後の姿になる
+const iePow = k => k === "main" ? 3.5 : k === "home" ? 1.3 : IW[k]?.s ? 4 : 2, ieAt = (k, n) => ((n - 1) / (ieN(k) - 1)) ** iePow(k) - 1e-9;
 function ieS() {
   const pr = ieP(), o = {}; for (const k of IKEYS) { const [a, t, a0] = pr[k], p = t ? Math.min(1, a / t) : 0, q = t ? Math.min(1, a0 / t) : 0, lost = t ? Math.max(0, (a0 - a) / t) : 0, fd = a0 ? 1 - a / a0 : 0; let n = a ? 1 : 0; while (n && n < ieN(k) && q >= ieAt(k, n + 1)) n++; const was = Math.min(ieN(k), G.ie[gk(k)] || 0), now = Math.max(n, was, k === "main" || k === "home" ? 1 : 0), lo = ieAt(k, now), hi = now < ieN(k) ? ieAt(k, now + 1) : 0; o[k] = { p, lost, fd, w: fd >= .25 ? 3 : fd >= .12 ? 2 : fd >= .04 ? 1 : 0, n: now, was: Math.max(was, k === "main" || k === "home" ? 1 : 0), to: now >= ieN(k) ? 100 : Math.max(0, Math.min(99, Math.round((q - lo) / (hi - lo) * 100))) }; } return o;
 }
@@ -322,6 +324,7 @@ const buddy = s => { const l = [G.lf?.[0]]; for (const d of Object.keys(G.log).s
 const logT1 = logT; logT = (d, s, k, sec, n = 0, ok = 0) => { if (n && kidOf(s)) G.lf = [s, Date.now()]; return logT1(d, s, k, sec, n, ok); };
 const stageP = (m, s = ieS()) => { const b = buddy(s); if (s.main.w > 1 && !["joy", "cool"].includes(m)) m = "sad"; return IE.scene(seeN("home"), Object.fromEntries(CO_.filter(k => IW[k].pet).map(k => [k, seeN(k)])), MOOD[m] || m, seeN("main"), b && [b, Math.max(1, seeN(b))], Math.max(s.home.w, s.main.w)); };
 function scene(m, a, b) {
+  refit();
   const s = ieS(), g = grown(s), low = SUBJ.map(kidOf).sort((x, y) => s[x].p - s[y].p), a_ = low[0], z = low.at(-1), hint = s[z].p > 0 && s[a_].p < s[z].p * .6; const wl = [s.main.w > 1 && "一級建築士", s.home.w > 1 && "会社の仕事"].filter(Boolean); if (wl.length && m !== "cool") b = `${wl.join("と")}の復習が遅れて、庭の草が伸びています。`;
   return `<section class="iec"><p class="iesay"><b>${a}</b><span class="sub">${b}</span></p><button class="ieo" data-a="pals" aria-label="なかまを見る。いえまる 段階${seeN("main")}、住む家 段階${seeN("home")}">${stageP(m, s)}</button><button class="iep" data-a="pals">${bar_("main", s)}${bar_("home", s)}</button>${g.length ? `<button class="btn main glow" data-a="growGo">${g.length > 1 ? `${g.length}つの変化があります` : `${ieNm(g[0].k)}に変化があります`}</button>` : ""}</section>${hint && !g.length ? `<button class="ieh_" data-a="ieGo" data-s="${IW[a_].s}">${seeN(a_) ? chara("smile", 46, a_) : IE.fig(a_, 1, "smile", 54)}<span class="t"><b>${IW[a_].s}が少なめです</b><span class="sub">解くと${IW[a_].n}が${seeN(a_) ? "育ちます" : "やってきます"}</span></span><span class="st_">開始</span></button>` : ""}`;
 }
@@ -333,7 +336,7 @@ V.grow = () => {
   return `<div class="grw"><p class="cnt">${v.g.length > 1 ? `${(v.i || 0) + 1} / ${v.g.length}` : ""}</p><h1 tabindex="-1">${a ? `${ieNm(k)}が${h ? "変わりました" : "育ちました"}` : `${ieNm(k)}がやってきました`}</h1><div class="gwp ${h ? "h" : ""}">${a && !h ? pic(a, "od1") : ""}${pic(c, "nw1")}</div><p class="gwn">${esc(ieL(k, c))}</p>${h ? `<p class="sub">${IE.HSAY[c - 1]}</p>` : ""}<p class="sub">段階${b} / ${ieN(k)}　${ieOf(k)}の勉強で育ちます</p><div class="stick"><button class="btn main" data-a="growNx">${(v.i || 0) + 1 < v.g.length ? "次を見る" : "つづける"}</button>${v.g.length - (v.i || 0) > 2 ? `<button class="btn" data-a="growAll">まとめて受け取る</button>` : ""}</div></div>`;
 };
 const palRow = (k, s) => { const n = seeN(k); return `<button class="pal" data-a="palSee" data-i="${k}">${n ? (k === "home" ? IE.home(n, 104) : chara("smile", 84, k)) : `<span class="sil">${IE.fig(k, 1, "smile", 98)}</span>`}<b>${n ? ieNm(k) : "？"}</b><span class="sub">${ieOf(k)}</span>${n ? `<span class="fat"><i style="--v:${s[k].to}"></i></span><small>段階${n} / ${ieN(k)}</small>` : "<small>1問解くと出会えます</small>"}</button>`; };
-V.pals = () => { const s = ieS(), G_ = (t, l) => `<h2>${t}</h2><div class="pls">${l.map(k => palRow(k, s)).join("")}</div>`; return top_("なかま", "top") + `<div class="iec">${stageP("joy", s)}</div>${G_("いえまると家", ["main", "home"])}${G_("一級建築士の仲間", CO_.filter(k => IW[k].s))}${G_("会社の仕事の仲間", CO_.filter(k => IW[k].b && ieT[BK[k]]))}<p class="note">勉強の進捗率で育ちます。解いただけでも少し進み、日を分けて正解するほど大きく進みます。全部の問題を「覚えた」にすると100%になり、全員が最後の姿になります。復習する日を過ぎると進捗率が少しずつ下がり、庭に草が伸びます。復習すると元に戻ります。育った姿と建てた家は、なくなりません。</p>`; };
+V.pals = () => { const s = ieS(), G_ = (t, l) => `<h2>${t}</h2><div class="pls">${l.map(k => palRow(k, s)).join("")}</div>`; return top_("なかま", "top") + `<div class="iec">${stageP("joy", s)}</div>${G_("いえまると家", ["main", "home"])}${G_("一級建築士の仲間", CO_.filter(k => IW[k].s))}${G_("会社の仕事の仲間", CO_.filter(k => IW[k].b && ieT[BK[k]]))}<p class="note">勉強の進捗率で育ちます。1回の正解では少しだけ進み、日を分けて3回正解すると満点になります。全部の問題を「覚えた」にすると100%になり、全員が最後の姿になります。復習する日を過ぎると進捗率が少しずつ下がり、庭に草が伸びます。復習すると元に戻ります。育った姿と建てた家は、なくなりません。</p>`; };
 Object.assign(A, {
   pals: () => go("pals"), growGo: () => { const g = grown(); if (!g.length) return go("top"); view = { name: "grow", g, to: "top" }; render("same"); },
   growNx: () => { const v = view; for (const x of v.g.slice(0, (v.i || 0) + 1)) G.ie[gk(x.k)] = Math.max(G.ie[gk(x.k)] || 0, x.b); saveG(); if ((v.i || 0) + 1 < v.g.length) { view = { ...v, i: (v.i || 0) + 1 }; return render("same"); } v.to === "res" ? toRes() : go("top"); },

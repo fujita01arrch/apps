@@ -45,7 +45,7 @@ function cleanG(x) {
   for (const [k, n] of Object.entries(x.nb || {})) if (/^n-[\w-]{3,76}$/.test(k) && n && typeof n.t === "string" && typeof n.url === "string" && /^https?:\/\//.test(n.url)) o.nb[k] = { id: k, ...Object.fromEntries(["c", "k", "t", "b", "w", "co", "p", "url", "by", "add"].map(i => [i, String(n[i] ?? "").slice(0, 1200)])), c: n.c === "arch" ? "arch" : "local", p: isD(n.p) ? n.p : day(), ...(n.ev && typeof n.ev === "object" ? { ev: { s: isD(n.ev.s) ? n.ev.s : "", e: isD(n.ev.e) ? n.ev.e : "", at: String(n.ev.at || "").slice(0, 80) } } : {}) };
   for (const k of Object.keys(x.nr || {})) if (/^n-[\w-]{3,76}$/.test(k)) o.nr[k] = 1;
   for (const k of Object.keys(x.fb || {})) if (/^[a-z]{2,10}$/.test(k)) o.fb[k] = 1;
-  for (const [k, n] of Object.entries(x.ie || {})) if (/^[a-z]{2,6}$/.test(k) && int(n, 1, k === "site" ? 200 : 30)) o.ie[k] = n;   // いえまると仲間の、育った段階
+  for (const [k, n] of Object.entries(x.ie || {})) if (/^[a-z]{2,6}$/.test(k) && int(n, 1, k.startsWith("site") ? 200 : 30)) o.ie[k] = n;   // いえまると仲間の、育った段階
   if (Array.isArray(x.lf) && FIELDS.includes(x.lf[0]) && int(x.lf[1], 0, 1e14)) o.lf = [x.lf[0], x.lf[1]];   // 最後に解いた分野
   if (int(x.ieR, 0, 1e14)) o.ieR = x.ieR;   // 最後に記録を消した時刻
   if (int(x.cb?.n, 0, 1e6) && int(x.cb?.b, 0, 1e6)) o.cb = { n: x.cb.n, b: Math.max(x.cb.n, x.cb.b) }; if (typeof x.last === "string") o.last = x.last.slice(0, 200); if (isD(x.tkS)) o.tkS = x.tkS;
