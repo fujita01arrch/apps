@@ -280,6 +280,7 @@ const renderA = render; render = function (dir) {
   if (dir && !still.matches) document.querySelectorAll("#app [data-cnt]").forEach(e => { const b = +e.dataset.cnt, a = +(e.dataset.from ?? 0), t0 = performance.now(); if (a === b) return; const f = t => { const p = Math.max(0, Math.min(1, (t - t0) / 800)); e.textContent = Math.round(a + (b - a) * (1 - (1 - p) ** 3)); if (p < 1 && e.isConnected) requestAnimationFrame(f); else e.textContent = b; }; e.textContent = a; requestAnimationFrame(f); setTimeout(() => e.textContent = b, 1000); });
   // 答えたあとに、いえまるか分野の仲間が、よろこぶ・考える
   if (R && ["sb", "qz", "cq", "lc"].includes(view.name)) { const m = $("#app .nav .mkb"); if (m && !$("#app .rpb")) m.insertAdjacentHTML("beforebegin", `<button class="gb rpb" data-a="rep" aria-pressed="${G.rp.some(r => r.q === R.ids[R.i] && !r.st)}" aria-label="おかしい所を報告する">${FLAG}</button>`); }
+  jrShow();
   if (R?.done && ["sb", "qz", "cq"].includes(view.name) && !R.look) { const h = $("#app .exp h3"); if (h && !h.querySelector(".chara")) h.insertAdjacentHTML("beforeend", `<span class="rk">${chara(R.ok ? "joy" : "think", 62, who_())}</span>`); const e = h?.parentNode, id = R.ids[R.i], g = (view.name === "qz" ? G.q : G.c)[id], n = g && daysTo(g[1]); if (e && g && !e.querySelector(".nxr")) h.insertAdjacentHTML("afterend", `<p class="nxr">${n > 0 ? `次の復習は${n === 1 ? "明日" : n + "日後"}` : "今日、もう一度復習します"}</p>`); }
   if (view.name === "grow" && !still.matches && dir) confetti();
   if (FX && ["result", "qres"].includes(view.name)) { FX = 0; const l = (R || run).res, r = l.filter(x => x.ok).length / l.length; if ((r >= .6 || (R || run).rv) && !still.matches) confetti(); }
@@ -338,6 +339,24 @@ function hello(c) {
 }
 // 試験日から逆算: 45日前までに問題をひと通り終える前提で、1日の数と時間を出す
 function plan() { const n = daysTo(G.ex.date), q = quota(), s = 120; return n < 0 ? "" : q ? `合格までの逆算: 新しい問題 1日${q}問（1問2分で約${secs(q * s)}）${G.ex.goal && total(isExamField).s < G.ex.goal * 3600 && n ? `・勉強 1日${secs((G.ex.goal * 3600 - total(isExamField).s) / n)}` : ""}` : "問題はひと通り終わりました。過去問と復習で仕上げます。"; }
+/* ===== 建築事例の写真・検索 =====
+   計画の問題で、答えが出たあとに、文に出てくる建物の名前ごとのボタンを出す。名前の一覧は data/exam/jirei.js */
+const jrC = new Map(), jrM = x => jrC.get(x) || (jrC.set(x, x.slice(2)), jrC.get(x));
+const jrFind = t => { const o = []; for (const [n, q, m, a] of (window.EX.jirei || []).flatMap(x => jrM(x).map(k => [x[0], x[1], k, jrM(x)])).sort((a, b) => b[2].length - a[2].length)) { const i = t.indexOf(m); if (i < 0) continue; t = t.replaceAll(m, "□".repeat(m.length)); if (!o.some(x => x[0] === n)) o.push([n, q, i, a]); } return o.sort((a, b) => a[2] - b[2]).slice(0, 6); };
+const jrUrl = (q, im) => "https://www.google.com/search?" + (im ? "udm=2&" : "") + "q=" + encodeURIComponent(q);
+async function jrShow() {
+  const id = R?.ids?.[R.i], e = $("#app .exp"); if (!id || !e || !["sb", "qz", "cq", "lc"].includes(view.name) || subjOf(id) !== "計画" || e.querySelector(".jr")) return;
+  if (!window.EX.jirei) try { await load("jirei"); } catch (x) { return; }
+  if (!e.isConnected || e.querySelector(".jr")) return;
+  const q = view.name === "sb" ? sv(id) : view.name === "qz" ? POOL[base(id)] : card_(id), t = strip(view.name === "sb" ? (e.querySelector(".st2")?.innerHTML || q.t) : view.name === "qz" ? [q.q, ...(q.o || []), q.e || ""].join("。") : q.w + "。" + q.b), l = jrFind(t); if (!l.length) return;
+  e.insertAdjacentHTML("beforeend", `<div class="jr"><p class="sub">事例を見る</p>${l.map(([n, k]) => `<div class="jr1"><b>${esc(n)}</b><button class="chip" data-a="jrPage" data-v="${esc(n)}" aria-label="${esc(n)}の要点を読む">要点</button><a class="chip" target="_blank" rel="noopener noreferrer" href="${esc(jrUrl(k, 1))}" aria-label="${esc(n)}の写真を見る">写真</a><a class="chip" target="_blank" rel="noopener noreferrer" href="${esc(jrUrl(k))}" aria-label="${esc(n)}を検索する">検索</a></div>`).join("")}</div>`);
+}
+
+// 建物ごとのまとめ。計画の一問一答の正しい文と、過去問の「最も不適当なもの」で答えではない選択肢（＝正しい文）から、その建物の文を集める（事例の単元を先に）
+const jrFacts = m => { const o = [], key = t => t.replace(/[（(][^）)]*[）)]|[\s、。・「」]/g, ""); const S = [...(window.EX.s_pl || [])].sort((a, b) => /^(f10d77|226705)/.test(b.id) - /^(f10d77|226705)/.test(a.id)).map(x => x.t), Q = (window.EX.q_pl || []).filter(q => q.o?.length === 4 && +q.a >= 1 && /不適当/.test(q.q)).flatMap(q => q.o.filter((_, i) => i !== q.a - 1)); for (const x of [...S, ...Q]) { const t = strip(x).replace(/\s+/g, " ").trim(); if (!m.some(k => t.includes(k)) || !jrFind(t).some(j => j[3] === m)) continue; const k = key(t); if (!o.some(y => y.k.includes(k) || k.includes(y.k))) o.push({ k, t }); } return o.slice(0, 12).map(x => x.t); };
+A.jrPage = async b => { const x = window.EX.jirei.find(x => x[0] === b.dataset.v); if (!x) return; const [n, q] = x, m = jrM(x); try { await Promise.all([load("s_pl"), load("q_pl")]); } catch (e) { return toast("読み込めませんでした。電波を確かめてください"); } const l = jrFacts(m);
+  sheet(n, `<div class="jr2"><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(jrUrl(q, 1))}">写真を見る</a><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(jrUrl(q))}">検索する</a></div>` + (l.length ? `<h3 class="jrh">試験に出た要点</h3><ul class="jrl">${l.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="sub">この事例の要点は、まだありません。</p>`)); };
+
 /* ===== 問題のおかしい所の報告 =====
    解いている画面の旗から送る。G.rp に残り、毎朝の自動更新（9:25ごろ）でClaudeが読み、直して rpDone で結果を返す */
 const RPK = ["問題文", "答え・選択肢", "解説", "情報が古い", "その他"]; let RP = null;

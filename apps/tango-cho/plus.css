@@ -87,3 +87,6 @@ html.rv{--bg:#dff1ff}@media (prefers-color-scheme:dark){html.rv{--bg:#04202f}}
 .gnr .gl .sub{white-space:nowrap}.gnr .gl{gap:8px}
 /* 問題の報告 */
 .nav .rpb svg{opacity:.85}.rpb[aria-pressed=true]{color:#c2410c}.rpq{display:block;font-weight:700;margin:16px 0 8px}.rpc{flex-wrap:wrap}#rpn{width:100%;font:inherit;font-size:16px;border-radius:14px;padding:10px 12px;margin-bottom:6px}.rp_{margin-bottom:12px}.rp_ p+p{margin-top:8px}
+/* 建築事例の写真・検索 */
+.jr{margin-top:18px;padding-top:14px;border-top:1px solid var(--fill)}.jr1{display:flex;align-items:center;gap:8px;margin-top:8px}.jr1 b{flex:1;min-width:0;font-size:15px;line-height:1.4}.jr1 .chip{flex:none;display:flex;align-items:center;text-decoration:none}
+.jr2{display:flex;gap:10px}.jr2 .btn{flex:1;margin:0;display:flex;align-items:center;justify-content:center;text-decoration:none}.jrh{margin:20px 0 8px;font-size:16px}.jrl{margin:0;padding-left:1.2em;line-height:1.75}.jrl li{margin-bottom:8px}
