@@ -77,6 +77,17 @@ const CLOUD = (() => {
   const later = () => { if (!live) return; if (view.name === "ex" && !document.hidden && typeof R !== "undefined" && R && !R.ps && !R.done) { timer ??= setTimeout(sync, 60000); return; }   // 計っている間は1分に1回
     clearTimeout(timer); timer = setTimeout(sync, 4000); };
 
+  /* ----- 新しい版への入れかえ ----- */
+  // 開いたままの画面が古い版で残らないように、画面に戻ったとき・5分ごとに版を確かめる。違えば、ホームにいるときだけ記録を送ってから読み込み直す（問題を解いている間はしない）
+  const newer = (now, kyo, ver, at) => !!(ver && now && ver !== now || at && kyo && at !== kyo), tagOf = (ver, at) => (ver || "") + "|" + (at || "");
+  let nextV = null, lastC = 0;
+  async function check() {
+    if (document.hidden || nextV || Date.now() - lastC < 20000) return; lastC = Date.now();
+    try { const t = await (await fetch("sw.js", { cache: "no-store" })).text(), ver = t.match(/const C = "tango-cho-(\w+)"/)?.[1], m = await B.get("files/meta"); if (newer(window.VER, meta.at, ver, m?.at) && sessionStorage.getItem("tango-up") !== tagOf(ver, m?.at)) nextV = tagOf(ver, m?.at); } catch (e) {}
+    swap();
+  }
+  async function swap() { if (!nextV || document.hidden || view.name !== "top" || document.querySelector("dialog[open]") || busy) return; const v = nextV; await sync(); if (!/^同期ずみ/.test(state) || view.name !== "top") return; sessionStorage.setItem("tango-up", v); sessionStorage.setItem("tango-upd", "1"); location.reload(); }
+
   /* ----- 始まり ----- */
   async function boot() {
     if (/\.(web\.app|github\.io)$/.test(location.hostname)) return location.replace("https://tango-cho-fujita.firebaseapp.com/");   // ログインが動く場所へ
@@ -89,13 +100,15 @@ const CLOUD = (() => {
     await tag(await url("index")); await tag(await url("work")); if (meta.files.news) await tag(await url("news")); if (!IE.HOUSE) await tag("ie-site.js");   // ブラウザに残った古いページから開いても、家の絵を読む
     await tag("study.js"); await tag("plus.js");
     const s0 = save, g0 = saveG; window.save = () => { const r = s0(); later(); return r; }; window.saveG = () => { const r = g0(); later(); return r; };
-    const st = V.settings; V.settings = () => st().replace(/(<h2>[^<]*<\/h2>)?(?=<div class="group">)/, `<h2>この端末とほかの端末</h2><div class="group"><button class="li" data-a="syncNow"><span class="t">記録を同期する<span class="sub" id="sync">${state}</span></span></button><button class="li" data-a="kyozai"><span class="t">教材を入れかえる<span class="sub">PCで作った「教材.json」を選びます</span></span></button><button class="li" data-a="logout"><span class="t">ログアウトする<span class="sub">この端末から教材と記録を消します</span></span></button></div>$&`);
+    const st = V.settings; V.settings = () => st().replace(/(<h2>[^<]*<\/h2>)?(?=<div class="group">)/, `<h2>この端末とほかの端末</h2><div class="group"><button class="li" data-a="syncNow"><span class="t">記録を同期する<span class="sub" id="sync">${state}</span></span></button><button class="li" data-a="kyozai"><span class="t">教材を入れかえる<span class="sub">アプリの版 ${window.VERD || ""}。PCで作った「教材.json」を選びます</span></span></button><button class="li" data-a="logout"><span class="t">ログアウトする<span class="sub">この端末から教材と記録を消します</span></span></button></div>$&`);
     A.syncNow = sync; A.kyozai = () => put().catch(e => say("入れられませんでした。（" + (e.code || e.message) + "）", "もどる", () => location.reload()));
     A.logout = async () => { await sync(); if (!await confirm_(`ログアウトしますか。\nこの端末の教材と記録を消します。${/^同期ずみ/.test(state) ? "記録はサーバーに残ります。" : "まだ送れていない記録は消えます。"}`, "ログアウト")) return; live = false; [KEY, KEY2, BASE].forEach(k => localStorage.removeItem(k)); await B.logout(); location.reload(); };
     gate.hidden = true; live = true; await sync();
     B.watch("rec/main", x => { if (x && x.v > base.v && !busy) sync(); });
+    if (sessionStorage.getItem("tango-upd")) { sessionStorage.removeItem("tango-upd"); toast("アプリを新しくしました"); }
+    document.addEventListener("visibilitychange", check); addEventListener("pageshow", check); setInterval(check, 300000); setInterval(swap, 2000);
     addEventListener("online", sync); document.addEventListener("visibilitychange", () => { if (document.hidden && timer) sync(); });
   }
   boot().catch(e => say("読み込めませんでした。通信を確かめてください。（" + (e.code || e.message) + "）", "もう一度", () => location.reload()));
-  return { url, merge, join };
+  return { url, merge, join, newer };
 })();
