@@ -14,7 +14,8 @@ const int = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
 const strip = h => { const t = document.createElement("template"); t.innerHTML = h; return t.content.textContent; };
 const secs = n => { const m = Math.round(n / 60); return m < 60 ? `${m}分` : `${Math.floor(m / 60)}時間${m % 60 ? m % 60 + "分" : ""}`; };
 const hrs = n => (n / 3600).toFixed(n < 36000 ? 1 : 0);
-const pct = (a, b) => b ? Math.floor(a * 1e4 / b + 1e-6) / 100 : 0, p2 = v => v.toFixed(2);   // 割合は小数第2位まで（切り捨て。全部覚えるまで100にしない）
+// 割合は小数第2位まで。0.1%未満は、少し解いても動くのが見えるように第3位まで（切り捨て。全部覚えるまで100にしない。0より大きければ0にしない）
+const dcm = v => v > 0 && v < .1 ? 3 : 2, pct = (a, b) => { if (!b || !(a > 0)) return 0; const v = a * 100 / b, k = 10 ** dcm(v); return Math.max(1 / k, Math.floor(v * k + 1e-6) / k); }, p2 = v => v.toFixed(dcm(v));
 const jd = s => { const d = new Date(s + "T00:00"); return `${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）`; };
 
 function cleanG(x) {

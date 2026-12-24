@@ -92,3 +92,4 @@ html.rv{--bg:#dff1ff}@media (prefers-color-scheme:dark){html.rv{--bg:#04202f}}
 .jr2{display:flex;gap:10px}.jr2 .btn{flex:1;margin:0;display:flex;align-items:center;justify-content:center;text-decoration:none}.jrh{margin:20px 0 8px;font-size:16px}.jrl{margin:0;padding-left:1.2em;line-height:1.75}.jrl li{margin-bottom:8px}
 .jrw{margin:0;line-height:1.75}.jrw dt{font-size:13px;font-weight:700;color:var(--blue-t);margin-top:12px}.jrw dd{margin:2px 0 0}.jrs{margin-top:10px}.jrs a{color:var(--blue-t);text-decoration:underline}
 .r2{display:grid;justify-items:center;font-size:11px;line-height:11px}.rg .r2 small{font-size:9px;line-height:9px}
+:root{--s4:#248a3d;--s3:#7bd492;--s2:#8fc7f7;--s1:#0a84ff}
