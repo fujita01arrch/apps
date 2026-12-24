@@ -18,7 +18,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const jd = s => { const d = new Date(s + "T00:00"); return `${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）`; };
 
 function cleanG(x) {
-  const o = { v: 1, q: {}, c: {}, log: {}, fl: {}, memo: {}, mock: [], own: [], tries: [], df: {}, ut: {}, bk: "", exd: null, ex: { name: "一級建築士 学科試験", date: "2027-07-25", tent: true, goal: 0, pass: [11, 11, 16, 16, 13, 94], aim: [15, 15, 25, 25, 20] }, set: { size: 10, mix: true, goal: 30, name: "", anext: true, cdir: "w" }, tm: null, nb: {}, nr: {}, fb: {}, ie: {}, ieR: 0, lf: ["", 0], cb: { n: 0, b: 0 }, last: "", tkS: "" };
+  const o = { v: 1, q: {}, c: {}, pk: {}, log: {}, fl: {}, memo: {}, mock: [], own: [], tries: [], df: {}, ut: {}, bk: "", exd: null, ex: { name: "一級建築士 学科試験", date: "2027-07-25", tent: true, goal: 0, pass: [11, 11, 16, 16, 13, 94], aim: [15, 15, 25, 25, 20] }, set: { size: 10, mix: true, goal: 30, name: "", anext: true, cdir: "w" }, tm: null, nb: {}, nr: {}, fb: {}, ie: {}, ieR: 0, lf: ["", 0], cb: { n: 0, b: 0 }, last: "", tkS: "" };
   if (!x || typeof x !== "object") return o;
   const id = k => k.length < 80 && !["__proto__", "constructor", "prototype"].includes(k);
   for (const [k, r] of Object.entries(x.q || {})) if (id(k) && Array.isArray(r) && int(r[0], 1, 6) && isD(r[1]) && int(r[2], 1, 1e6) && int(r[3], 0, r[2])) o.q[k] = [r[0], r[1], r[2], r[3], r[4] ? 1 : 0, isD(r[5]) ? r[5] : r[1], isD(r[6]) ? r[6] : ""];
@@ -46,6 +46,7 @@ function cleanG(x) {
   for (const k of Object.keys(x.nr || {})) if (/^n-[\w-]{3,76}$/.test(k)) o.nr[k] = 1;
   for (const k of Object.keys(x.fb || {})) if (/^[a-z]{2,10}$/.test(k)) o.fb[k] = 1;
   for (const [k, n] of Object.entries(x.ie || {})) if (/^[a-z]{2,6}$/.test(k) && int(n, 1, k.startsWith("site") ? 200 : 30)) o.ie[k] = n;   // いえまると仲間の、育った段階
+  for (const [k, n] of Object.entries(x.pk || {})) if ((o.q[k] || o.c[k]) && int(n, 1, 6)) o.pk[k] = n;
   if (Array.isArray(x.lf) && FIELDS.includes(x.lf[0]) && int(x.lf[1], 0, 1e14)) o.lf = [x.lf[0], x.lf[1]];   // 最後に解いた分野
   if (int(x.ieR, 0, 1e14)) o.ieR = x.ieR;   // 最後に記録を消した時刻
   if (int(x.cb?.n, 0, 1e6) && int(x.cb?.b, 0, 1e6)) o.cb = { n: x.cb.n, b: Math.max(x.cb.n, x.cb.b) }; if (typeof x.last === "string") o.last = x.last.slice(0, 200); if (isD(x.tkS)) o.tkS = x.tkS;
@@ -109,7 +110,7 @@ function addUnit(id, sec) { const k = unitKey(id); if (k && k.length < 80) G.ut[
 function gradeQ(id, ok, sure, sec, kind = "問題") {
   const r = G.q[id], t = day(); let lv = !ok ? 1 : !sure ? 2 : !r ? 3 : r[1] <= t ? Math.min(6, r[0] + 1) : Math.max(2, r[0]);
   const keep = r && ok && sure && r[1] > t && r[0] >= lv;           // 復習日より前の正解では、間隔を延ばさない
-  G.q[id] = [lv, keep ? r[1] : day(ok && !sure ? 1 : DAYS[lv]), (r?.[2] || 0) + 1, (r?.[3] || 0) + (ok ? 1 : 0), ok ? 1 : 0, t, r ? r[6] || "" : t];
+  keepPk(id, r, lv); G.q[id] = [lv, keep ? r[1] : day(ok && !sure ? 1 : DAYS[lv]), (r?.[2] || 0) + 1, (r?.[3] || 0) + (ok ? 1 : 0), ok ? 1 : 0, t, r ? r[6] || "" : t];
   // まちがえた直後の復習は、覚え具合だけ進める（回数・正解率・「最後にまちがえた」は1回目のまま）
   if (r && R?.rv) G.q[id] = [G.q[id][0], G.q[id][1], ...r.slice(2)];
   addUnit(id, sec); logT(t, subjOf(id), kind, sec, 1, ok ? 1 : 0); return saveG();
@@ -138,9 +139,13 @@ function pickA(v) {
 const right = (q, v) => q.a2 ? q.a2.length > 3 || q.a2.includes(+v) : String(v) === String(q.a);
 const ansT = q => q.a2 ? (q.a2.length > 3 ? "なし（全員に得点）" : q.a2.join("か")) : q.k === "ox" ? (q.a === "o" ? "○" : "×") : q.a;
 // 「自信がなかった」: 正解でも翌日にもう一度出す。押したら、次へと同じように次の問題へ進む
-function unsure() { if (!R.done || !R.ok || R.look) return; const id = R.ids[R.i]; G.q[id] = [2, day(1), ...G.q[id].slice(2)]; const x = R.res.at(-1); if (x?.id === id) x.un = 1; saveG(); next_(); }
+// 解答でたどり着いた、いちばん上の段階（G.pk）。いえまると家のレベルはこれで決める。まちがえても、札を手で変えても動かない
+let PK0 = ["", 0];
+function keepPk(id, r, lv) { const h = G.pk[id] || r?.[0] || 0; PK0 = [id, h]; G.pk[id] = !r || lv > r[0] ? Math.max(h, lv) : h; }
+const unPk = id => { if (PK0[0] === id) G.pk[id] = Math.max(PK0[1], 2); };   // 「自信がなかった」なら、いまの1回で上げた分を取り消す
+function unsure() { if (!R.done || !R.ok || R.look) return; const id = R.ids[R.i]; unPk(id); G.q[id] = [2, day(1), ...G.q[id].slice(2)]; const x = R.res.at(-1); if (x?.id === id) x.un = 1; saveG(); next_(); }
 function selfA(ok) { const id = R.ids[R.i]; if (R.done) return; R.done = true; R.ok = ok; gradeQ(id, ok, true, spent(R.t, 300)); R.res.push({ id, ok }); next_(); }
-function knowC(ok) { const id = R.ids[R.i], r = G.c[id], t = day(), lv = !ok ? 1 : !r ? 3 : r[1] <= t ? Math.min(6, r[0] + 1) : Math.max(2, r[0]); if (!(r && ok && r[1] > t && r[0] >= lv)) G.c[id] = [lv, day(DAYS[lv])]; const sp = spent(R.t, 180); addUnit(id, sp); logT(t, subjOf(id), "単語・用語", sp, 1, ok ? 1 : 0); saveG(); R.res.push({ id, ok }); next_(); }
+function knowC(ok) { const id = R.ids[R.i], r = G.c[id], t = day(), lv = !ok ? 1 : !r ? 3 : r[1] <= t ? Math.min(6, r[0] + 1) : Math.max(2, r[0]); keepPk(id, r, lv); if (!(r && ok && r[1] > t && r[0] >= lv)) G.c[id] = [lv, day(DAYS[lv])]; const sp = spent(R.t, 180); addUnit(id, sp); logT(t, subjOf(id), "単語・用語", sp, 1, ok ? 1 : 0); saveG(); R.res.push({ id, ok }); next_(); }
 
 /* 条文 */
 const LAWS = () => window.EX.lawref?.laws || [];
