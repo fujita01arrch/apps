@@ -47,6 +47,7 @@ const IE = (() => {
     belt: () => p("M15 140q84 17 168 0v14q-84 17-168 0z", "#85552f") + rc(88, 142, 22, 20, 3, "#d8b15c", ln(3.6)) + rc(95, 148, 8, 8, 1, "#85552f", ln(2.4)) + `<g transform="translate(20 0)">${p("M14 130v-14a7 7 0 1 1 9 0v14z", "#c2c9d2", ln(3.4))}${p("M28 132v-20l5-5 5 5v20z", "#f2a33a", ln(3.4))}${p("M4 146h40v20a9 9 0 0 1-9 9H13a9 9 0 0 1-9-9z", "#a8703f")}${p("M4 153h40", "none", ln(3))}</g>`,
     vest: () => p("M16 122q10 8 30 2l52 26 52-26q22 5 33-3q3 36-25 58H42q-30-22-26-57z", "#5c5a60") + p("M46 124l52 26 52-26-14-6q-38 16-76 0z", "#fff") + p("M98 150v28", "none", ln(4)) + el(106, 160, 2.6, 2.6, "#e8e2d4", N) + el(106, 171, 2.6, 2.6, "#e8e2d4", N),
     tie: () => p("M91 126h16l-4 11 6 25-10 9-10-9 6-25z", "#cf4a35", ln(3.6)),
+    corb: () => p("M16 120q14 10 34 4l49 46 49-46q20 6 34-4 4 38-25 60H42q-30-22-26-60z", "#33343c") + p("M58 124l41 50 41-50q-41 16-82 0z", "#fff") + p("M50 124l49 50-22 4-34-38zM148 124l-49 50 22 4 34-38z", "#45464f") + p("M128 158h17v-7l-6-5-5 5-6-3z", "#fff", ln(2.8)) + p("M99 132l-19-11v22zM99 132l19-11v22z", "#1d1d22") + rc(94, 126, 10, 12, 3, "#1d1d22", ln(3)),
     pin: () => el(140, 152, 9, 9, "#f7c331", ln(3.4)) + p("M135 152l5-5 5 5v4h-10z", "#fff", ln(1.8)),
     bib: () => p("M30 142q68 15 138 0q4 24-14 36H44q-18-12-14-36z", "#6b5647") + p("M58 150v19h22v-19M118 150v19h22v-19", "#7f6857", ln(3.4)),
     vestS: () => p("M16 120q18 10 36 4l10 54H42q-30-22-26-58zM183 120q-18 10-36 4l-10 54h20q30-22 26-58z", "#f39a2b") + p("M24 150q14 5 32 2M174 150q-14 5-32 2", "none", 'stroke="#fff6cf" stroke-width="7"')
@@ -80,8 +81,8 @@ const IE = (() => {
       s += el(62, 182, 21, 14, main) + el(136, 182, 21, 14, main);
       if (has("chim") && !has("helmet")) s += `<g transform="rotate(9 150 30)">${rc(136, sh ? 2 : 4, 32, 50, 4, "#9b8f88")}${p(`M136 ${sh ? 16 : 18}h32`, "none", ln(4))}</g>`;
       s += p(B, main, N) + p(sh ? "M177 40C192 96 190 160 156 180H118C150 160 174 110 177 40z" : "M175 73C192 110 190 162 156 180H118C150 160 172 120 175 73z", dark, N, 'opacity=".5"') + (has("belly") ? p("M59.800 180A56 42 0 1 1 138.200 180z", belly, N) : "") + p(B, "none") + el(62, 178, 16.500, 11, main, N) + el(136, 178, 16.500, 11, main, N) + p("M83 180h33", "none");
-      for (const k of ["vest", "vestS", "belt", "bib", "tie", "pin"]) if (has(k)) s += WE[k]();
-      s += face(m, { muz: has("muz"), mz: belly, cheek: has("cheek"), eyes: 1, mouth: 1 }); if (has("glass")) s += WE.glass(); if (has("cape")) s += knot;
+      for (const k of ["vest", "vestS", "belt", "bib", "tie", "pin", "corb"]) if (has(k)) s += WE[k]();
+      s += face(m, { muz: has("muz"), mz: belly, cheek: has("cheek"), eyes: 1, mouth: 1 }); if (has("glass")) s += WE.glass(); if (has("corb")) s += [68, 130].map(x => el(x, 88, 19, 19, "#fff", 'stroke="#1d1d22" stroke-width="8"', 'fill-opacity=".18"')).join("") + p("M87 84q12-6 24 0", "none", 'stroke="#1d1d22" stroke-width="7" stroke-linecap="round"'); if (has("cape")) s += knot;
       s += p(R, "none", ln(29)) + p(R, "none", `stroke="${roof}" stroke-width="19.500" stroke-linecap="round" stroke-linejoin="round" fill="none"`) + p(sh ? "M20 61 180 31" : "M20 74 99 22 176 70", "none", `stroke="${rd}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"`);
       if (has("leaf")) s += p("M99 16q-3-10 1-20", "none", ln(11)) + p("M99 16q-3-10 1-20", "none", 'stroke="#6fb24e" stroke-width="4.500" stroke-linecap="round" fill="none"') + leaf(100, -4, 0, .8) + leafR(100, -4, 0, .8);
       for (const k of ["helmet", "crownS", "crown"]) if (has(k)) s += HAT[k](o.hat);
@@ -138,13 +139,15 @@ const IE = (() => {
     mole: { n: "つちまる", b: "land", pet: 1, st: petN(["土の山", "土の中の目", "子もぐら", "大きな手", "おなかの色", "ヘルメット", "スコップ", "土地の名人"]) },
     pig: { n: "ちょきん", b: "bank", pet: 1, st: petN(["ももいろの玉", "目だけの玉", "子ぶた", "しっぽ", "おなかの色", "緑の首輪", "コイン", "お金の名人"]) }
   };
-  function art(w, n, m) {
-    const o = WHO[w]; n = Math.max(1, Math.min(o.st.length, n | 0)); const x = o.st[n - 1]; let s, y0, k; if (o.pet) [s, y0, k] = pet({ cat: "cat", bird: "bird", owl: "owl", mole: "mole", pig: "pig" }[w], n, m); else { [s, y0] = fairy(o.c, x[1].split(" "), m, o.o); k = x[2]; }
+  // 特別な家のときだけの扮装（体ができてから）。corb=ル・コルビュジエ（黒い丸めがね・蝶ネクタイ・黒い上着）
+  const COS = { corb: B0.join(" ") + " corb pencil plan shine" };
+  function art(w, n, m, cos) {
+    const o = WHO[w]; n = Math.max(1, Math.min(o.st.length, n | 0)); const x = cos && n > 12 ? ["", COS[cos], 1] : o.st[n - 1]; let s, y0, k; if (o.pet) [s, y0, k] = pet({ cat: "cat", bird: "bird", owl: "owl", mole: "mole", pig: "pig" }[w], n, m); else { [s, y0] = fairy(o.c, x[1].split(" "), m, o.o); k = x[2]; }
     k = .36 + .64 * k;   // 種のころも見やすい大きさにする
     const e = o.pet ? n > 1 : !x[1].split(" ").includes("raw") || n > 1, h = `<g transform="translate(100 196) scale(${k}) translate(-99 -196)">${s}${e ? extra(m, y0 + 10) : ""}</g>`;
     return [h, el(99, 197, 62 * k, 6, "#7a5a3a", N, 'opacity=".16"')];
   }
-  const fig = (w, n, m = "smile", size = 84) => `<svg class="chara c-${m}" style="width:${size}px;height:${size}px" viewBox="-26 -50 252 252" aria-hidden="true">${art(w, n, m).reverse().join("")}</svg>`;
+  const fig = (w, n, m = "smile", size = 84, cos) => `<svg class="chara c-${m}" style="width:${size}px;height:${size}px" viewBox="-26 -50 252 252" aria-hidden="true">${art(w, n, m, cos).reverse().join("")}</svg>`;
 
   // 住む家と場面は ie-site.js が足す
   return { WHO, fig };

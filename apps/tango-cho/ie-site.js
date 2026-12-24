@@ -33,7 +33,7 @@ function land(bare){let s="";const edge=(f,n)=>{let d="";for(let i=0;i<=n;i++){c
  s+=`<path d="M${P(0,S).join(" ")}${e1}L${P(S,S).join(" ")}Z" fill="#79b84f" stroke="${O}" stroke-width="${W}" stroke-linejoin="round"/><path d="M${P(S,S).join(" ")}${e2}L${P(S,0).join(" ")}Z" fill="#5c9a40" stroke="${O}" stroke-width="${W}" stroke-linejoin="round"/>`;
  s+=ln([P(0.500,S-.5),P(S-.5,S-.5),P(S-.5,.5)],"#d6f0a6",1.500);
  for(let i=0;i<26;i++)s+=tuft(6+rnd()*168,6+rnd()*168);return s}
-const who=(w,n,m,x,y,s,z=0,c="")=>{const p=P(x,y,z);return (z?"":sh(x,y,s*.27,s*.09,.24))+`<svg x="${p[0]-s/2}" y="${p[1]-s*.976}" width="${s}" height="${s}" viewBox="-26 -50 252 252" overflow="visible"><g class="${c}">${IE.fig(w,n,m,9).replace(/^<svg[^>]*>|<\/svg>$/g,"").replace(/<ellipse cx="99" cy="197"[^>]*>/,"")}</g></svg>`};
+const who=(w,n,m,x,y,s,z=0,c="",cos)=>{const p=P(x,y,z);return (z?"":sh(x,y,s*.27,s*.09,.24))+`<svg x="${p[0]-s/2}" y="${p[1]-s*.976}" width="${s}" height="${s}" viewBox="-26 -50 252 252" overflow="visible"><g class="${c}">${IE.fig(w,n,m,9,cos).replace(/^<svg[^>]*>|<\/svg>$/g,"").replace(/<ellipse cx="99" cy="197"[^>]*>/,"")}</g></svg>`};
 // 土の断面から顔を出すもぐら
 function mole(x,n,m="smile"){const p=P(x,S,-34).map(Number),k=`transform="translate(${p[0]} ${p[1]}) skewY(26.6)"`;return `<g ${k}><ellipse cx="0" cy="0" rx="21" ry="16" fill="#6b452b" stroke="${O}" stroke-width="${W}"/><ellipse cx="1.500" cy="1" rx="17.500" ry="13" fill="#3c2719"/></g><svg x="${p[0]-22}" y="${p[1]-26}" width="44" height="38" viewBox="0 0 44 38" overflow="hidden"><svg x="-5" y="-13" width="54" height="54" viewBox="-26 -50 252 252"><g class="ieM">${IE.fig("mole",n,m,9).replace(/^<svg[^>]*>|<\/svg>$/g,"")}</g></svg></svg><path d="M${p[0]-20} ${p[1]+5}q5-5 10 0 5-3 10 2 6-3 10 3 6-1 9 5l-2 6q-18 2-35-10z" fill="#b98354" stroke="${O}" stroke-width="${W}"/>`}
 /* 窓と扉 */
@@ -70,7 +70,7 @@ const sign=(x,y)=>box(x,y,0,2.500,2.500,14,["#d2a46b","#c08f55","#94683a"])+pg(f
 const fence=(y,a,b)=>{let s=ln([P(a,y,5),P(b,y,5)],"#efe5d2",2.200)+ln([P(a,y,10),P(b,y,10)],"#efe5d2",2.200);for(let i=a;i<=b;i+=8)s+=box(i,y,0,3,2,13,["#fffaf0","#f7edd9","#cdbfa6"]);return s};
 const wall=(x,y,d)=>box(x,y,0,6,d,19,["#f3eee6","#e2dacd","#c3b9aa"])+box(x-1,y-1,19,8,d+2,3,["#7b7779","#656163","#4b494a"]);
 const nest=(x,y,z)=>{const[a,b]=P(x,y,z).map(Number);return `<path d="M${a-10} ${b-4}q10 6 20 0l-3 7q-7 3-14 0z" fill="#b98a4e" stroke="${O}" stroke-width=".9"/>`};
-const DEF=()=>`<defs>${ND}<filter id="ig-bl" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="9"/></filter><filter id="ig-b2"><feGaussianBlur stdDeviation="5"/></filter>`+[["gt","#b9df7c","#8fcb5e",0],["gb","#cfd99a","#a9cc77",0],["sl","#cf9a67","#b98050",1],["sr","#a87448","#8f5e39",1],["wl","#fffaf0","#f4e7d1",1],["wr","#dfcfb8","#cdbba2",1],["rf","#f08d5d","#dc6d3f",1],["mr","#8b888a","#6b686a",0],["lit","#ffe9a8","#ffcf73",1],["dl","#77736f","#676361",1],["dr","#55514f","#494644",1],["wt","#a9dcea","#5fa6c4",0],["ww","#ffffff","#f1eee8",1],["wz","#e3dfd8","#d1ccc3",1]].map(([i,a,b,v])=>`<linearGradient id="ig-${i}" x1="0" y1="0" x2="${v?0:1}" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join("")+`<radialGradient id="ig-gw"><stop stop-color="#ffd98a" stop-opacity=".8"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><radialGradient id="ig-sun"><stop stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
+const DEF=()=>`<defs><linearGradient id="sv-l" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#efebe1"/></linearGradient><linearGradient id="sv-r" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e1ded7"/><stop offset="1" stop-color="#c8c4bb"/></linearGradient>${ND}<filter id="ig-bl" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="9"/></filter><filter id="ig-b2"><feGaussianBlur stdDeviation="5"/></filter>`+[["gt","#b9df7c","#8fcb5e",0],["gb","#cfd99a","#a9cc77",0],["sl","#cf9a67","#b98050",1],["sr","#a87448","#8f5e39",1],["wl","#fffaf0","#f4e7d1",1],["wr","#dfcfb8","#cdbba2",1],["rf","#f08d5d","#dc6d3f",1],["mr","#8b888a","#6b686a",0],["lit","#ffe9a8","#ffcf73",1],["dl","#77736f","#676361",1],["dr","#55514f","#494644",1],["wt","#a9dcea","#5fa6c4",0],["ww","#ffffff","#f1eee8",1],["wz","#e3dfd8","#d1ccc3",1]].map(([i,a,b,v])=>`<linearGradient id="ig-${i}" x1="0" y1="0" x2="${v?0:1}" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join("")+`<radialGradient id="ig-gw"><stop stop-color="#ffd98a" stop-opacity=".8"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient><radialGradient id="ig-sun"><stop stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
 const sc=(k,x,y,q)=>{const p=P(x,y);return `<g transform="translate(${p[0]*(1-k)} ${p[1]*(1-k)}) scale(${k})">${q}</g>`};
 /* ---- ARRCHらしい家（グレージュの塗り壁・中庭・奥まった玄関・細い黒の屋根端）と外構 ---- */
 const PL=["#d9cec1","url(#ig-pl)","url(#ig-pr)"],CC=["#cfcfca","#c6c5bf","#9f9e98"],DK=["#5b585a","#4d4a4c","#393739"],WD=["#d59a62","#c08349","#94602f"];
@@ -306,6 +306,66 @@ Object.assign(YARD, {
 });
 const lampp = (x, y) => { const [a, b] = P(x, y).map(Number); return sh(x, y, 5, 2.500) + `<path d="M${a} ${b}v-30" stroke="${O}" stroke-width="3.400"/><path d="M${a} ${b}v-30" stroke="#5b585a" stroke-width="1.700"/><path d="M${a - 4} ${b - 30}h8l1.500-9h-11z" fill="#ffe08a" stroke="${O}" stroke-width=".9"/><path d="M${a - 6.500} ${b - 39}l6.500-4 6.500 4z" fill="#5b585a" stroke="${O}" stroke-width=".9"/>`; };
 
+/* サヴォア邸（2026-12-24） */
+const WH=["#fdfcf8","#f7f4ec","#d9d6cf"];   // 屋上・左の面・右の面
+const mix=(a,b,t)=>"#"+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,"0")).join("");
+// 曲がった壁。pts=上から見た形（手前から見て時計回り）。面の向きで明るさを変える
+function ext(pts,z,h,l="#f7f4ec",r="#cfccc5",top="#fdfcf8",edge=1){const n=pts.length;let q=[];for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=dy/L,ny=-dx/L;const f=nx+ny;if(f<=.01)continue;const t=Math.max(0,Math.min(1,(nx-ny+1)/2)),c=mix(l,r,t);q.push([a[0]+a[1]+b[0]+b[1],`<path d="M${[P(...a,z),P(...b,z),P(...b,z+h),P(...a,z+h)].map(p=>p.join(" ")).join("L")}Z" fill="${c}" stroke="${c}" stroke-width=".7"/>`,a,b])}
+ q.sort((a,b)=>a[0]-b[0]);let s=q.map(x=>x[1]).join("");if(edge){const vis=q.map(x=>[x[2],x[3]]);s+=vis.map(([a,b])=>ln([P(...a,z),P(...b,z)],O,.8)).join("");const fst=vis.flat(),d=p=>p[0]-p[1],L=fst.reduce((m,p)=>d(p)<d(m)?p:m),Rr=fst.reduce((m,p)=>d(p)>d(m)?p:m);s+=ln([P(...L,z),P(...L,z+h)],O,.9)+ln([P(...Rr,z),P(...Rr,z+h)],O,.9)}
+ return s+(top?pg(pts.map(p=>P(...p,z+h)),top,O,.9):"")}
+const arc=(cx,cy,r,a,b,n=14)=>Array.from({length:n+1},(_,i)=>{const t=(a+(b-a)*i/n)*Math.PI/180;return[cx+r*Math.cos(t),cy+r*Math.sin(t)]});
+// 水平連続窓
+function ribbon(f,x,y,z,w,h,n,lit=[]){const q=(a,b,c,d)=>f?fx(x,y-a,z+b,c,d):fy(x+a,y,z+b,c,d);let s=pg(q(-.8,-.8,w+1.6,h+1.6),"#4b4644",O,.6);for(let i=0;i<n;i++){const u=w*i/n+.6,v=w/n-1.2;s+=pg(q(u,.5,v,h-1),lit.includes(i)?"#ffe3a0":f?"#86aec4":"#a9d2e6","none");const g=q(u,.5,v,h-1);s+=`<path d="M${[g[3],[(+g[3][0]+ +g[2][0])/2,(+g[3][1]+ +g[2][1])/2],[(+g[0][0]*.7+ +g[1][0]*.3),(+g[0][1]*.7+ +g[1][1]*.3)],g[0]].map(p=>p.join(" ")).join("L")}Z" fill="#fff" opacity=".28"/>`}return s}
+const col=(x,y,h)=>{const a=P(x,y).map(Number);return `<path d="M${a[0]-1.7} ${a[1]}V${a[1]-h}h3.4V${a[1]}q-1.7 1.3-3.4 0z" fill="#fbf9f3" stroke="${O}" stroke-width=".8"/><path d="M${a[0]+.7} ${a[1]-.2}V${a[1]-h+.6}" stroke="#c9c5bc" stroke-width="1.2"/>`};
+function savoye(){const x=28,y=18,w=108,d=88,x1=x+w,y1=y+d,F=27,H2=28,T=F+H2;let s="";
+ // 地面の影と砂利のポーチ
+ s+=gravel([[x-4,y-2],[x1+6,y-2],[x1+6,y1+6],[x-4,y1+6]],"#ddd8cd")+shp([[x+2,y+4],[x1+3,y+4],[x1+3,y1+3],[x+2,y1+3]],.3);
+ // 奥の柱
+ for(const u of [y+4,y+30])s+=col(x1-34,u,F);
+ // 1階（奥に引っこんだ緑の壁と、曲面のガラス）
+ const gx=x+12,gy=y+8,gd=d-18,G=["#3f7a5c","#2f6349"];
+ s+=ext([[gx,gy],[x1-40,gy],...arc(x1-40,gy+gd/2,gd/2,-90,90,18),[gx,gy+gd]],0,F,G[0],G[1],null);
+ // 曲面ガラスの縦桟
+ for(const [u,v] of arc(x1-40,gy+gd/2,gd/2,-42,62,17))s+=ln([P(u,v,2),P(u,v,F-1)],"#d7e6e2",.7);
+ {const A=arc(x1-40,gy+gd/2,gd/2,-42,62,17);s+=ln(A.map(p=>P(...p,2)),"#d7e6e2",.8)+ln(A.map(p=>P(...p,F-3)),"#d7e6e2",.8)}
+ // 左の面の1階：白い壁と横長の高窓、玄関扉
+ s+=pg(fy(gx,gy+gd,0,34,F),"#efece4")+ribbon(0,gx+4,gy+gd,7,27,9,5,[3]);
+ s+=pg(fy(gx+42,gy+gd,0,9,16),"#26463a",O,.7)+`<circle cx="${P(gx+49,gy+gd,8)[0]}" cy="${P(gx+49,gy+gd,8)[1]}" r=".9" fill="#f1d27a"/>`;
+ // 上の階の影
+ s+=`<g opacity=".3">${pg(fy(gx,gy+gd,F-6,x1-40-gx,6),"#12261d","none")}</g>`;
+ // 手前の柱
+ for(let i=0;i<5;i++)s+=col(x+3+(w-6)*i/4,y1-3,F);for(let i=3;i>=0;i--)s+="";
+ for(let i=0;i<4;i++)s+=col(x1-3,y+3+(d-6)*i/4,F);
+ // 2階の白い箱
+ s+=pg(fy(x,y1,F,w,H2),"url(#sv-l)")+pg(fx(x1,y1,F,d,H2),"url(#sv-r)");
+ s+=ribbon(0,x+5,y1,F+10,w-10,9.5,14,[2,3,7,8,9]);
+ s+=ribbon(1,x1,y1-5,F+10,28,9.5,4,[1])+ribbon(1,x1,y1-68,F+10,14,9.5,2);
+ // テラスの開口（ガラスなし）
+ s+=pg(fx(x1,y1-35,F+10,31,9.5),"#b9b5ac",O,.8)+pg([P(x1,y1-35,F+10),P(x1,y1-66,F+10),P(x1,y1-66,F+13),P(x1,y1-35,F+13)],"#e9e5dc","none")+ln([P(x1,y1-50,F+10),P(x1,y1-50,F+19.5)],"#f7f4ec",2);
+ // 屋上と笠木
+ s+=pg(flat(x,y,w,d,T),WH[0])+pg(flat(x+3,y+3,w-6,d-6,T),"#dcd8cf",O,.6);
+ // 空へ開いたテラス（屋根の穴から見下ろす）
+ const ax=x1-46,bx=x1-6,ay=y+24,by=y+58,op=flat(ax,ay,bx-ax,by-ay,T),zf=F+4;
+ s+=`<clipPath id="sv-c"><path d="M${op.map(p=>p.join(" ")).join("L")}Z"/></clipPath><g clip-path="url(#sv-c)">`+pg(flat(ax,ay,bx-ax,by-ay,zf),"#cfc8bb","none")+lines(t=>[P(ax+(bx-ax)*t,ay,zf),P(ax+(bx-ax)*t,by,zf)],7,"#b0a899")+lines(t=>[P(ax,ay+(by-ay)*t,zf),P(bx,ay+(by-ay)*t,zf)],6,"#b0a899")
+  +pg(fy(ax,ay,zf,bx-ax,T-zf),"#f2efe7")+pg(fx(ax,by,zf,by-ay,T-zf),"#a9cfe0")+lines(t=>[P(ax,by-(by-ay)*t,zf),P(ax,by-(by-ay)*t,T)],5,"#4b4644",.9)
+  +pg([P(ax+4,ay+.1,zf),P(bx,ay+.1,T-5),P(bx,ay+.1,T-1),P(ax+4,ay+.1,zf+4)],"#c9c4ba",O,.6)+bush(ax+30,ay+9,.42,"g").replace(/<ellipse[^>]*>/,"").replace(/<g/,"<g")+`</g>`+pg(op,"none",O,.9);
+ // 屋上のソラリウム（曲面の壁）と煙突
+ s+=shp([[x+14,y+14],[x+14,y+14]],0);
+ s+=ln([P(x+17,y+10,T),P(x+17,y+10,T+15)],O,4.4)+ln([P(x+17,y+10,T),P(x+17,y+10,T+15)],"#faf8f2",2.8);
+ s+=ext([[x+58,y+7],...arc(x+77,y+17,10,-90,90,14),[x+58,y+27]],T,17);
+ s+=ext([[x+30,y+12],[x+60,y+12],[x+60,y+30],...arc(x+40,y+30,14,0,180,20).map(([u,v])=>[u+(u>x+40?0:0),v]),[x+26,y+12]],T,14);
+ s+=ribbon(1,x+60,y+27,T+5,11,6,2);
+ return s}
+// 赤いバラの植えこみ
+const rose = (x, y) => { const [a, b] = P(x, y).map(Number); return bush(x, y, .62, "d") + [[-5, -4], [-1, -7], [3, -3], [6, -5], [0, -2]].map(([u, v]) => `<circle cx="${a + u}" cy="${b + v}" r="1.5" fill="#e4573f"/><circle cx="${a + u - .4}" cy="${b + v - .4}" r=".6" fill="#ffb3a0"/>`).join(""); };
+VS.savoye = [[28, 18, 108, 88, 55]]; SH.savoye = [22, 12, 142, 112, 66];
+YARD.savoye = e => [(e > 1 ? `<g opacity=".5">${[0, 1, 2, 3, 4, 5].map(i => pg([[6 + i * 29, 112], [20 + i * 29, 112], [20 + i * 29, 174], [6 + i * 29, 174]].map(p => P(...p)), "#a6d76c", "none")).join("")}</g>` : "") + (e > 0 ? gravel([[88, 104], [106, 104], [108, 130], [116, 177], [92, 177], [88, 132]], "#ddd8cd") : ""),
+  tree(10, 14, 1.05, "d") + (e > 2 ? tree(48, 6, .95, "g") + tree(92, 4, 1, "d") + tree(132, 6, .9, "g") + tree(9, 60, .95, "g") + pine(168, 16, 1.05) : ""),
+  (e > 1 ? [0, 1, 2, 3, 4].map(i => rose(24 + i * 12, 121)).join("") : "") + (e > 2 ? bush(168, 74, .9, "g") + bush(172, 100, .75, "d") + bush(164, 160, .8, "g") + fl(150, 136, "#fff") + fl(144, 150, "#ffd34d") + fl(30, 160, "#fff") + fl(16, 140, "#ffd34d") + fl(64, 168, "#fff") : "")];
+// 柱と床だけの骨組み（壁で支えない、ドミノ型）
+function domino() { const [x, y, w, d] = VS.savoye[0], c = (a, b, z, h) => { const p = P(a, b, z).map(Number); return `<path d="M${p[0] - 1.8} ${p[1]}v${-h}h3.600v${h}z" fill="#d9d8d3" stroke="${O}" stroke-width=".8"/>`; }, g = (z, h) => [0, 1, 2, 3].map(j => [0, 1, 2, 3, 4].map(i => c(x + 4 + (w - 8) * i / 4, y + 4 + (d - 8) * j / 3, z, h)).join("")).join("");
+  return box(x - 2, y - 2, 0, w + 4, d + 4, 2.500, CN) + g(2.500, 22) + box(x, y, 24.500, w, d, 3, CN) + g(27.500, 24) + box(x, y, 51.500, w, d, 3, CN) + [0, 1, 2, 3, 4, 5].map(i => ln([P(x + 8 + i * 5, y + 40, 54.500 + i), P(x + 8 + i * 5, y + 52, 54.500 + i)], "#8b8a85", 1.200)).join(""); }
+
 /* ---- 段階の並び ---- */
 const A5 = ["ruin", "lot", "base", "frame", "sheet"], H = [0,
   { n: "はじまりの野原", k: "tent", w: [], x: ["なにもない野原", "テントを張った", "たき火ができた", "看板が立った"], b: [44, 56, 0] },
@@ -322,9 +382,10 @@ const A5 = ["ruin", "lot", "base", "frame", "sheet"], H = [0,
   { n: "ARRCHの平屋", k: "hiraya", a: [1, 2, 3, 4], f: hiraya, w: A5, x: ["完成", "白いアプローチ", "塗り壁の門塀", "植栽"], b: [44, 26, 33], c: [104, 64, 3] },
   { n: "ARRCHの半平屋", k: "hanhira", a: [1, 2, 3, 4, 5], f: hanhira, w: A5, x: ["完成", "白いアプローチ", "塗り壁の門塀", "植栽", "テラス"], b: [60, 22, 52], c: [108, 70, 27] },
   { n: "ARRCHの中庭の家", k: "home2", a: [1, 2, 3, 4, 5, 5], nt: 1, f: home2, w: A5, x: ["完成", "白いアプローチ", "塗り壁の門塀", "植栽", "テラス", "夜の灯り"], b: [44, 26, 45], c: [108, 70, 30] },
-  { n: "デザイナーズ邸宅", k: "teitaku", a: [1, 2, 3, 4, 4, 5, 5], wt: 4, nt: 1, f: teitaku, w: A5, x: ["完成", "白いアプローチ", "塗り壁の門塀", "植栽", "水盤", "テラス", "夜の灯り"], b: [54, 20, 62], c: [110, 70, 27] }];
+  { n: "デザイナーズ邸宅", k: "teitaku", a: [1, 2, 3, 4, 4, 5, 5], wt: 4, nt: 1, f: teitaku, w: A5, x: ["完成", "白いアプローチ", "塗り壁の門塀", "植栽", "水盤", "テラス", "夜の灯り"], b: [54, 20, 62], c: [110, 70, 27] },
+  { n: "サヴォア邸", k: "savoye", cos: "corb", f: savoye, fr: domino, w: A5, x: ["完成", "車まわしの道", "芝生と赤いバラ", "木立"], b: [44, 80, 55], c: [152, 122, 0], wn: { frame: ["柱と床", "壁ではなく、柱と床で支える骨組みです。"] } }];
 const WN = { wood: ["材料あつめ", "使えそうな木を集めました。"], ruin: ["解体", "いままでの家に、ありがとう。"], lot0: ["更地", "縄を張って、建てる位置を決めます。"], lot: ["更地と仮囲い", "縄を張って、建てる位置を確かめます。"], base: ["基礎", "家を支える、大事なところです。"], frame: ["建て方", "柱と梁が立ちました。家の形が見えてきます。"], sheet: ["足場とシート", "外側の工事中です。中は、できてからのお楽しみ。"] };
-const ST = []; H.forEach((h, i) => { if (!h) return; h.w.forEach(k => ST.push({ i, k, n: `${h.n}・${WN[k][0]}`, t: WN[k][1] })); h.x.forEach((x, e) => ST.push({ i, e, n: i === 1 ? x : e ? `${h.n}・${x}` : `${h.n}が${x}`, t: i === 1 ? "ここから、家づくりが始まります。" : e ? "外まわりが、すこし素敵になりました。" : "新しい家のできあがりです。" })); });
+const ST = []; H.forEach((h, i) => { if (!h) return; h.w.forEach(k => ST.push({ i, k, n: `${h.n}・${(h.wn?.[k] || WN[k])[0]}`, t: (h.wn?.[k] || WN[k])[1] })); h.x.forEach((x, e) => ST.push({ i, e, n: i === 1 ? x : e ? `${h.n}・${x}` : `${h.n}が${x}`, t: i === 1 ? "ここから、家づくりが始まります。" : e ? "外まわりが、すこし素敵になりました。" : "新しい家のできあがりです。" })); });
 const DONE = H.slice(1).map((h, i) => ST.findLastIndex(s => s.i === i + 1) + 1);
 const at = n => ST[Math.max(1, Math.min(ST.length, n | 0)) - 1];
 
@@ -338,7 +399,7 @@ function plot(n) {
     else if (s.k === "ruin") q = g + (ruin[pv.k] || (() => ""))() + (fence || pv.k === "kigoya" ? kiki(134, 92, 1) : pile(118, 88, 12, [WD], 1)) + pile(34, 132, 18, fence ? BR : [WD], 1.1) + cone(84, 150) + cone(62, 150) + end;
     else if (s.k === "lot" || s.k === "lot0") { const x = Math.min(...v.map(a => a[0])), y = Math.min(...v.map(a => a[1])), X = Math.max(...v.map(a => a[0] + a[2])), Y = Math.max(...v.map(a => a[1] + a[3])); q = g + roped([[x, y], [X, y], [X, Y], [x, Y]]) + bd(66, 24) + cone(26, 122) + cone(134, 122) + lum(16, 142) + end; L.main = [92, 92, 64]; L.bud = [52, 72, 46]; }
     else if (s.k === "base") q = g + kiso2(v, 1) + lum(16, 140) + cone(70, 126) + end;
-    else if (s.k === "frame") q = g + hone2(v, big_) + lum(16, 140) + (big_ ? kiki(146, 72, 2) : "") + cone(70, 126) + end;
+    else if (s.k === "frame") q = g + (h.fr ? h.fr() : hone2(v, big_)) + lum(16, 140) + (big_ ? kiki(146, 72, 2) : "") + cone(70, 126) + end;
     else q = g + h.f(1) + ashiba2(...SH[hk]) + lum(16, 140) + cone(70, 126) + end;
     if (!fence) { const tz = hk === "wara" || hk === "hut" ? 16 : hk === "taile" ? 12 : 14; L.bird = [tz, tz, 56, 40]; L.owl = hk === "wara" ? [152, 24, 40, 36] : [152, 22, 44, 36]; L.pig = [22, 146, 38]; L.cat = [120, 118, 0, 38]; L.main = [96, 146, 62]; L.bud = [62, 138, 44]; }
     if (big_ && s.k !== "ruin") L.cat = [31, 152, 9, 36]; if (s.k !== "ruin" && s.k !== "wood") L.pig = [100, 166, 38];
@@ -347,7 +408,7 @@ function plot(n) {
     if (h.c) L.cat = [...h.c, 38];
     if (hk === "tent") { L.bird = [150, 44, 0, 38]; L.owl = [18, 18, 57, 42]; L.cat = [104, 70, 0, 36]; L.main = [98, 138, 62]; L.bud = [70, 132, 44]; if (s.e > 2) L.pig = [40, 154, 38]; }
     else { L.main = [130, 132, 62]; L.bud = [103, 150, 44]; L.pig = [30, 150, 38]; }
-    const o = { wara: { owl: [16, 16, 57, 42] }, hut: { owl: [16, 16, 57, 42] }, kigoya: { owl: s.e > 1 ? [20, 118, 45, 38] : [14, 14, 57, 42], main: [108, 150, 62], bud: [78, 144, 44], pig: [44, 148, 38] }, trailer: { owl: [14, 14, 57, 42], main: [128, 142, 62], bud: [92, 98, 44], pig: [40, 150, 38] }, akai: s.e > 2 ? { owl: [18, 128, 50, 40] } : {}, renga: { main: [120, 138, 62], bud: [98, 126, 44], pig: [34, 146, 38] }, wafuu: { owl: s.e > 1 ? [26, 112, 48, 38] : [12, 14, 42, 38], main: [122, 144, 62], bud: [60, 140, 44], pig: [30, 158, 38] }, nikai: { main: [130, 128, 62], bud: [104, 138, 44], pig: [128, 160, 38], owl: s.e > 2 ? [152, 72, 54, 40] : [160, 18, 42, 38] }, shiro: { main: [128, 122, 62], bud: s.e > 1 ? [124, 80, 44, 4] : [104, 134, 44], pig: [124, 156, 38], owl: [160, 16, 40, 38] } }[hk]; if (o) Object.assign(L, o); if (L.bud.length > 3) L.bud = [L.bud[0], L.bud[1], L.bud[3], L.bud[2]];
+    const o = { wara: { owl: [16, 16, 57, 42] }, hut: { owl: [16, 16, 57, 42] }, kigoya: { owl: s.e > 1 ? [20, 118, 45, 38] : [14, 14, 57, 42], main: [108, 150, 62], bud: [78, 144, 44], pig: [44, 148, 38] }, trailer: { owl: [14, 14, 57, 42], main: [128, 142, 62], bud: [92, 98, 44], pig: [40, 150, 38] }, akai: s.e > 2 ? { owl: [18, 128, 50, 40] } : {}, renga: { main: [120, 138, 62], bud: [98, 126, 44], pig: [34, 146, 38] }, wafuu: { owl: s.e > 1 ? [26, 112, 48, 38] : [12, 14, 42, 38], main: [122, 144, 62], bud: [60, 140, 44], pig: [30, 158, 38] }, nikai: { main: [130, 128, 62], bud: [104, 138, 44], pig: [128, 160, 38], owl: s.e > 2 ? [152, 72, 54, 40] : [160, 18, 42, 38] }, savoye: { main: [118, 162, 62], bud: [44, 154, 44], pig: [150, 160, 38], owl: [10, 14, 57, 42] }, shiro: { main: [128, 122, 62], bud: s.e > 1 ? [124, 80, 44, 4] : [104, 134, 44], pig: [124, 156, 38], owl: [160, 16, 40, 38] } }[hk]; if (o) Object.assign(L, o); if (L.bud.length > 3) L.bud = [L.bud[0], L.bud[1], L.bud[3], L.bud[2]];
   } else {
     const last = h.nt && s.e === h.x.length - 1, lv = h.a[s.e]; nt = last ? 1 : 0;
     q = gaikou2(lv, s.i, h.wt && s.e >= h.wt); L.bird = [...h.b, 40]; L.main = [32, 142, 62]; L.bud = [142, 104, 44]; L.pig = [20, 168, 38]; L.cat = lv > 2 ? [130, 116, 18, 38] : [...h.c, 38]; L.owl = lv > 3 ? [156, 16, 54, 38] : [116, 130, 0, 38];
@@ -373,7 +434,7 @@ function scene(n, pet, m, mn, bud, wr = 0) {
   const [q, L, nt] = plot(n), z = m === "sleep", one = (k, md, c = "") => { const a = L[k]; if (!pet[k] || !a) return ""; const y = a.length > 3 ? a : [a[0], a[1], 0, a[2]], egg = pet[k] < 3 && (k === "bird" || k === "owl"); return who(k, pet[k], z ? "sleep" : md, y[0], y[1], y[3], y[2], c) + (egg ? nst(y[0], y[1], y[2]) : ""); };
   const pets = one("bird", "smile", "ieB") + one("owl", "smile") + one("cat", pet.cat < 3 ? "smile" : "sleep") + (pet.mole ? mole(L.mole, pet.mole, z ? "sleep" : "smile") : ""), g = [];
   if (pet.pig) g.push([L.pig[0] + L.pig[1], one("pig", "proud")]); if (bud) { const b = L.bud; g.push([b[0] + b[1] + (b[3] ? -40 : 0), who(bud[0], bud[1], z ? "sleep" : m === "sad" ? "smile" : m, b[0], b[1], b[3] || b[2], b[3] ? b[2] : 0)]); }
-  g.push([L.main[0] + L.main[1], who("main", mn, m, L.main[0], L.main[1], L.main[2], 0, "c-" + m)]); const all = pets + g.sort((a, b) => a[0] - b[0]).map(x => x[1]).join("");
+  g.push([L.main[0] + L.main[1], who("main", mn, m, L.main[0], L.main[1], L.main[2], 0, "c-" + m, H[at(n).i].cos)]); const all = pets + g.sort((a, b) => a[0] - b[0]).map(x => x[1]).join("");
   return `<svg class="iesc${nt ? " ngt" : ""}" viewBox="${VB}" aria-hidden="true">${DEF()}${sky(nt)}${nt ? `<g style="isolation:isolate">${sky(1)}${dark(q, H[at(n).i])}</g>` : q}${wear(wr, at(n).k)}${all}</svg>`;
 }
 IE.HOUSE = ST.map(s => s.n); IE.HSAY = ST.map(s => s.t); IE.HDONE = DONE; IE.HNAME = H.slice(1).map(h => h.n); IE.home = home; IE.scene = scene;

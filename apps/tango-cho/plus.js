@@ -29,7 +29,7 @@ const FREE = 2, CUT = .92, AWAY = 5, RETN = 10, HRT = 10;   // 減らずにす�
 const PT = [0, .02, .05, .1, .3, 1, 1];                   // いえまると家、教材の割合。覚え具合ごとに、1問のうちどれだけ覚えたと数えるか（1=まちがえた。初めて解いた時も少し上がる）
 const BIG = k => k === "main" || k === "home";
 // ステージ。1問解くと1点、正解でさらに1点、問題が育つたびに GP の差（たどり着いた一番上の段階で数えるので、まちがえても減らない）。試験日や日数では決めない。試算は 02_work/いえまる/ステージの試算.js
-const GP = [0, 0, 0, 3, 6, 16, 16], STW = [300, 450, 600, 750, 900, 1050, 1200, 1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300], STN = STW.length, HD = i => i < 1 ? 0 : IE.HDONE[i - 1];
+const GP = [0, 0, 0, 3, 6, 16, 16], STW = [300, 450, 600, 750, 900, 1050, 1200, 1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300, 1300], STN = STW.length, HD = i => i < 1 ? 0 : IE.HDONE[i - 1];
 const inSt = f => isExamField(f) || !!BK[kidOf(f)];
 function ptsOf() {
   let x = 0, n = 0; for (const e of Object.values(G.log)) for (const [i, r] of Object.entries(e)) if (inSt(i.split("|")[0])) { x += r[1] + r[2]; n += r[1]; }
@@ -73,9 +73,9 @@ const refit = () => { if (G.ie.mainx || !Object.keys(G.ie).length) return; const
 // 育つ場面。家はステージごとに分けて、完成した姿を必ず1枚見せる
 const grown = (s = ieS()) => IKEYS.filter(k => s[k].n > s[k].was && !s[k].gone).flatMap(k => { const l = []; let a = s[k].was; if (k === "home") for (const d of IE.HDONE) if (d > a && d < s[k].n) { l.push({ k, a, b: d }); a = d; } return [...l, { k, a, b: s[k].n }]; });
 // 完成したステージの日付（dn+a〜o）と、それまでに解いた数（sc+a〜o）を残す
-const markSt = (s = ieS()) => { const n = s.home.st.end ? STN : s.home.st.s - 1; let c = 0; for (let i = 0; i < n; i++) { const l = "abcdefghijklmno"[i]; if (!G.ie["dn" + l]) { G.ie["dn" + l] = +day().replaceAll("-", ""); G.ie["sc" + l] = s.home.q; c = 1; } } if (c) saveG(); };
+const markSt = (s = ieS()) => { const n = s.home.st.end ? STN : s.home.st.s - 1; let c = 0; for (let i = 0; i < n; i++) { const l = "abcdefghijklmnop"[i]; if (!G.ie["dn" + l]) { G.ie["dn" + l] = +day().replaceAll("-", ""); G.ie["sc" + l] = s.home.q; c = 1; } } if (c) saveG(); };
 const seeN = k => Math.max(Math.min(ieN(k), G.ie[gk(k)] || 0), k === "main" || k === "home" ? 1 : 0);   // 画面に出す姿（育つ場面を見たあとの姿）
-const lv_ = o => o.st ? `STAGE ${o.lv}` : `Lv.${o.lv}`, nxt = (k, o) => BIG(k) ? o.left ? `${o.to}%・あと${nf(o.left)}点` : "15軒すべて完成" : o.left ? `次まで ${nf(o.left)}` : "いちばん上のレベル", hrt = o => `<span class="hrt" role="img" aria-label="好感度 ${o.aff}（100まで）">${Array.from({ length: 5 }, (_, i) => `<i style="--h:${Math.max(0, Math.min(100, (o.aff - i * 20) * 5))}%"></i>`).join("")}</span>`;
+const lv_ = o => o.st ? `STAGE ${o.lv}` : `Lv.${o.lv}`, nxt = (k, o) => BIG(k) ? o.left ? `${o.to}%・あと${nf(o.left)}点` : STN + "軒すべて完成" : o.left ? `次まで ${nf(o.left)}` : "いちばん上のレベル", hrt = o => `<span class="hrt" role="img" aria-label="好感度 ${o.aff}（100まで）">${Array.from({ length: 5 }, (_, i) => `<i style="--h:${Math.max(0, Math.min(100, (o.aff - i * 20) * 5))}%"></i>`).join("")}</span>`;
 const kidOf = s => CO_.find(k => (IW[k].s || BK[k]) === s), MOOD = { cool: "proud" };
 function chara(m = "smile", size = 84, k = "main") { if (!seeN(k)) k = "main"; return IE.fig(k, seeN(k), MOOD[m] || m, Math.round(size * 1.16)); }
 // いま解いている分野の仲間（まざっているときは、いえまる）
@@ -233,7 +233,7 @@ function resPage(o) {
 // 結果に出す経験値。その回で動いた仲間だけ
 function gainP(a) {
   if (!a) return ""; const b = ieS(), l = ["home", ...CO_].filter(k => Math.abs(b[k].x - a[k].x) > 1e-9 || a[k].gone !== b[k].gone); if (!l.length) return "";
-  return `<h2>ステージと経験値</h2><section class="group pad gn">${l.map(k => { const p = a[k], q = b[k], d = q.x - p.x, up = q.lv > p.lv, h = k === "home"; return `<div class="gnr ${h ? "stg" : ""}">${h ? IE.home(seeN(k), 64) : `<span class="${q.gone ? "sil" : ""}">${IE.fig(k, Math.max(1, seeN(k)), up ? "joy" : "smile", 58)}</span>`}<div><p class="gl"><b>${h ? "" : ieNm(k) + "　"}${lv_(q)}${up ? `<em class="lvu">${h ? "次のステージへ" : "レベルアップ"}</em>` : ""}</b><span class="sub">${h ? `<span class="pc" data-cnt="${q.to}" data-from="${up ? 0 : Math.min(p.to, q.to)}">${q.to}</span>%　` : ""}${d >= 0 ? "+" : ""}${nf(d)}${h ? "点" : ""}</span></p><span class="fat ${h ? "gr" : ""}"><i data-g="gn_${k}" data-from="${up ? 0 : Math.min(p.to, q.to)}" style="--v:${q.to}"></i></span>${h ? `<p class="sub">${q.left ? `「${IE.HNAME[q.lv - 1]}」の完成まで、あと${nf(q.left)}点` : "15軒すべて完成しました"}</p>` : p.gone && !q.gone ? '<p class="sub"><b>帰ってきました</b></p>' : q.gone ? `<p class="sub">あと${q.back}問で帰ってきます</p>` : q.aff > p.aff ? `<p class="sub">好感度 +${q.aff - p.aff}</p>` : ""}</div></div>`; }).join("")}</section>`;
+  return `<h2>ステージと経験値</h2><section class="group pad gn">${l.map(k => { const p = a[k], q = b[k], d = q.x - p.x, up = q.lv > p.lv, h = k === "home"; return `<div class="gnr ${h ? "stg" : ""}">${h ? IE.home(seeN(k), 64) : `<span class="${q.gone ? "sil" : ""}">${IE.fig(k, Math.max(1, seeN(k)), up ? "joy" : "smile", 58)}</span>`}<div><p class="gl"><b>${h ? "" : ieNm(k) + "　"}${lv_(q)}${up ? `<em class="lvu">${h ? "次のステージへ" : "レベルアップ"}</em>` : ""}</b><span class="sub">${h ? `<span class="pc" data-cnt="${q.to}" data-from="${up ? 0 : Math.min(p.to, q.to)}">${q.to}</span>%　` : ""}${d >= 0 ? "+" : ""}${nf(d)}${h ? "点" : ""}</span></p><span class="fat ${h ? "gr" : ""}"><i data-g="gn_${k}" data-from="${up ? 0 : Math.min(p.to, q.to)}" style="--v:${q.to}"></i></span>${h ? `<p class="sub">${q.left ? `「${IE.HNAME[q.lv - 1]}」の完成まで、あと${nf(q.left)}点` : STN + "軒すべて完成しました"}</p>` : p.gone && !q.gone ? '<p class="sub"><b>帰ってきました</b></p>' : q.gone ? `<p class="sub">あと${q.back}問で帰ってきます</p>` : q.aff > p.aff ? `<p class="sub">好感度 +${q.aff - p.aff}</p>` : ""}</div></div>`; }).join("")}</section>`;
 }
 
 /* 覚え具合の札・ブックマーク・下のお知らせ */
@@ -289,7 +289,7 @@ const renderA = render; render = function (dir) {
   if (dir && !still.matches) document.querySelectorAll("#app [data-cnt]").forEach(e => { const b = +e.dataset.cnt, a = +(e.dataset.from ?? 0), n = +(e.dataset.d || 0), t0 = performance.now(); if (a === b) return; const f = t => { const p = Math.max(0, Math.min(1, (t - t0) / 800)); e.textContent = (a + (b - a) * (1 - (1 - p) ** 3)).toFixed(n); if (p < 1 && e.isConnected) requestAnimationFrame(f); else e.textContent = b.toFixed(n); }; e.textContent = a.toFixed(n); requestAnimationFrame(f); setTimeout(() => e.textContent = b.toFixed(n), 1000); });
   // 答えたあとに、いえまるか分野の仲間が、よろこぶ・考える
   if (R && ["sb", "qz", "cq", "lc"].includes(view.name)) { const m = $("#app .nav .mkb"); if (m && !$("#app .rpb")) m.insertAdjacentHTML("beforebegin", `<button class="gb rpb" data-a="rep" aria-pressed="${G.rp.some(r => r.q === R.ids[R.i] && !r.st)}" aria-label="おかしい所を報告する">${FLAG}</button>`); }
-  tmShow(); jrShow();
+  whyShow(); tmShow(); jrShow();
   if (R?.done && ["sb", "qz", "cq"].includes(view.name) && !R.look) { const h = $("#app .exp h3"); if (h && !h.querySelector(".chara")) h.insertAdjacentHTML("beforeend", `<span class="rk">${chara(R.ok ? "joy" : "think", 62, who_())}</span>`); const e = h?.parentNode, id = R.ids[R.i], g = (view.name === "qz" ? G.q : G.c)[id], n = g && daysTo(g[1]); if (e && g && !e.querySelector(".nxr")) h.insertAdjacentHTML("afterend", `<p class="nxr">${n > 0 ? `次の復習は${n === 1 ? "明日" : n + "日後"}` : "今日、もう一度復習します"}</p>`); }
   if (view.name === "grow" && !still.matches && dir) confetti();
   if (FX && ["result", "qres"].includes(view.name)) { FX = 0; const l = (R || run).res, r = l.filter(x => x.ok).length / l.length; if ((r >= .6 || (R || run).rv) && !still.matches) confetti(); }
@@ -428,6 +428,17 @@ async function jrShow() {
   e.insertAdjacentHTML("beforeend", `<div class="jr"><p class="sub">事例を見る</p>${l.map(([n, k]) => `<div class="jr1"><b>${esc(n)}</b><button class="chip" data-a="jrPage" data-v="${esc(n)}" aria-label="${esc(n)}の要点を読む">要点</button>${jrA("chip", jrUrl(k), "写真", n + "の写真を見る")}${jrA("chip", jrMap(n), "地図", n + "をGoogleマップで見る")}</div>`).join("")}</div>`);
 }
 
+/* ===== なぜ？ =====
+   決まり・数字の理由。why.js の why = {問題id: [[[問い, 答え]…], [[出典, URL]…], 理由まで資料で確かめたか]}、whyS = {一問一答の文id: [問題id, 使う番号]}。作り方は 02_work/exam/なぜ/書き方.md */
+const whySrc = l => l.filter(s => /^https?:\/\//.test(s[1])).map(s => `<a href="${esc(s[1])}" target="_blank" rel="noopener noreferrer">${esc(s[0])}</a>`).join("、");
+async function whyShow() {
+  const id = R?.ids?.[R.i], n = view.name; if (!id || !["sb", "qz"].includes(n) || subjOf(id) !== "施工" || !$("#app .exp")) return;
+  if (!window.EX.why) try { await load("why"); } catch (x) { return; }
+  const e = $("#app .exp"); if (!e || R?.ids?.[R.i] !== id || view.name !== n || e.querySelector(".why")) return;
+  const b = base(id), s = n === "sb" ? window.EX.whyS[b] : [b], w = s && window.EX.why[s[0]]; if (!w) return; const l = s[1] ? s[1].map(i => w[0][i]).filter(Boolean) : w[0]; if (!l.length) return;
+  const h = `<div class="why"><h4>なぜ？</h4><dl>${l.map(([k, t]) => `<dt>${esc(k)}</dt><dd>${esc(t)}</dd>`).join("")}</dl><p class="sub">${w[1].length ? `${w[2] ? "根拠" : "参考"} ${whySrc(w[1])}。` : ""}AIが作りました。${w[2] ? "" : "理由を書いた資料での裏づけは取れていません。"}</p></div>`, t = e.querySelector(".tm") || (n === "sb" ? e.querySelector('[data-a="sSrc"]') : e.querySelector("#memo"));
+  t ? t.insertAdjacentHTML("beforebegin", h) : e.insertAdjacentHTML("beforeend", h);
+}
 /* ===== 用語を検索 =====
    答えが出たあとに、問題文と解説に出てくる主要な用語（terms.js の一覧と、会社の仕事の用語カードの見出し）を4つまで選び、Google検索のボタンを出す */
 let tmD; const tmDic = () => { if (tmD) return tmD; tmD = new Map(); (window.TERMS || []).forEach((l, i) => l.split("|").forEach(w => tmD.set(w, i))); for (const c of WORK.c) { if (c.s === "ARRCHのこと") continue; const w = c.w.replace(/[（(].*$/, "").trim(); if (!/^(逃げ|見切|散り|見付け|弾性|有効幅|上棟|納まり)$/.test(w) && w.length >= (c.s === "建築専門用語" ? 2 : 3) && w.length < 21 && !tmD.has(w)) tmD.set(w, 1); } return tmD; };
@@ -516,8 +527,8 @@ let now0 = 1; const BACK_ = '<svg viewBox="0 0 24 24" width="22" height="22" ari
 function slides(m, s) {
   const o = s.home, see = seeN("home"), old = IE.HDONE.filter((d, i) => d <= see && i + 1 < o.lv).length; now0 = o.lv;
   const bar = (p, l, f, g) => `<span class="gl"><b>${l}</b><span class="pc_"><span ${g ? `data-cnt="${p}"` : ""}>${p}</span><small>%</small></span></span><span class="fat gr"><i ${g ? 'data-g="ie_home"' : ""} style="--v:${p}"></i></span><span class="sub">${f}</span>`;
-  const l = [slide(o.lv, 1, old + 1, `<button class="ieo" data-a="pals" aria-label="なかまを見る">${stageP(m, s)}</button>`, `<button class="iep" data-a="pals">${bar(o.to, "このステージ", o.n > see ? "変化があります" : o.left ? `あと${nf(o.left)}点で完成${o.down}` : "15軒すべて完成しました", 1)}</button>`)];
-  for (let i = old; i >= 1; i--) { const c = "abcdefghijklmno"[i - 1], d = String(G.ie["dn" + c] || ""), n = G.ie["sc" + c]; l.push(slide(i, 0, old + 1, `<div class="ieo" role="img" aria-label="STAGE ${i} ${IE.HNAME[i - 1]}の完成した姿">${IE.scene(HD(i), {}, "joy", Math.min(ieN("main"), 2 * i + 1), "", 0)}</div>`, `<div class="iep">${bar(100, '<em class="okp">完成</em>', d ? `${+d.slice(0, 4)}年${+d.slice(4, 6)}月${+d.slice(6)}日・ここまでに${nf(n || 0)}問` : "")}</div>`)); }
+  const l = [slide(o.lv, 1, old + 1, `<button class="ieo" data-a="pals" aria-label="なかまを見る">${stageP(m, s)}</button>`, `<button class="iep" data-a="pals">${bar(o.to, "このステージ", o.n > see ? "変化があります" : o.left ? `あと${nf(o.left)}点で完成${o.down}` : STN + "軒すべて完成しました", 1)}</button>`)];
+  for (let i = old; i >= 1; i--) { const c = "abcdefghijklmnop"[i - 1], d = String(G.ie["dn" + c] || ""), n = G.ie["sc" + c]; l.push(slide(i, 0, old + 1, `<div class="ieo" role="img" aria-label="STAGE ${i} ${IE.HNAME[i - 1]}の完成した姿">${IE.scene(HD(i), {}, "joy", Math.min(ieN("main"), 2 * i + 1), "", 0)}</div>`, `<div class="iep">${bar(100, '<em class="okp">完成</em>', d ? `${+d.slice(0, 4)}年${+d.slice(4, 6)}月${+d.slice(6)}日・ここまでに${nf(n || 0)}問` : "")}</div>`)); }
   return `<div class="isw" tabindex="${old ? 0 : -1}" aria-label="ステージの絵。左右に動かすと前のステージが見られます">${l.join("")}</div>`;
 }
 A.stMv = b => { const w = b.closest(".isw"); w.scrollBy({ left: +b.dataset.d * w.clientWidth, behavior: still.matches ? "auto" : "smooth" }); };
