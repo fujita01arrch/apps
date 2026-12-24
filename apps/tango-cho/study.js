@@ -18,7 +18,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const jd = s => { const d = new Date(s + "T00:00"); return `${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）`; };
 
 function cleanG(x) {
-  const o = { v: 1, q: {}, c: {}, log: {}, fl: {}, memo: {}, mock: [], own: [], tries: [], df: {}, ut: {}, bk: "", exd: null, ex: { name: "一級建築士 学科試験", date: "2027-07-25", tent: true, goal: 0, pass: [11, 11, 16, 16, 13, 94], aim: [15, 15, 25, 25, 20] }, set: { size: 10, mix: true, goal: 30, name: "", anext: true, cdir: "w" }, tm: null, nb: {}, nr: {}, fb: {}, cb: { n: 0, b: 0 }, last: "", tkS: "" };
+  const o = { v: 1, q: {}, c: {}, log: {}, fl: {}, memo: {}, mock: [], own: [], tries: [], df: {}, ut: {}, bk: "", exd: null, ex: { name: "一級建築士 学科試験", date: "2027-07-25", tent: true, goal: 0, pass: [11, 11, 16, 16, 13, 94], aim: [15, 15, 25, 25, 20] }, set: { size: 10, mix: true, goal: 30, name: "", anext: true, cdir: "w" }, tm: null, nb: {}, nr: {}, fb: {}, ie: {}, ieR: 0, cb: { n: 0, b: 0 }, last: "", tkS: "" };
   if (!x || typeof x !== "object") return o;
   const id = k => k.length < 80 && !["__proto__", "constructor", "prototype"].includes(k);
   for (const [k, r] of Object.entries(x.q || {})) if (id(k) && Array.isArray(r) && int(r[0], 1, 6) && isD(r[1]) && int(r[2], 1, 1e6) && int(r[3], 0, r[2])) o.q[k] = [r[0], r[1], r[2], r[3], r[4] ? 1 : 0, isD(r[5]) ? r[5] : r[1], isD(r[6]) ? r[6] : ""];
@@ -45,13 +45,15 @@ function cleanG(x) {
   for (const [k, n] of Object.entries(x.nb || {})) if (/^n-[\w-]{3,76}$/.test(k) && n && typeof n.t === "string" && typeof n.url === "string" && /^https?:\/\//.test(n.url)) o.nb[k] = { id: k, ...Object.fromEntries(["c", "k", "t", "b", "w", "co", "p", "url", "by", "add"].map(i => [i, String(n[i] ?? "").slice(0, 1200)])), c: n.c === "arch" ? "arch" : "local", p: isD(n.p) ? n.p : day(), ...(n.ev && typeof n.ev === "object" ? { ev: { s: isD(n.ev.s) ? n.ev.s : "", e: isD(n.ev.e) ? n.ev.e : "", at: String(n.ev.at || "").slice(0, 80) } } : {}) };
   for (const k of Object.keys(x.nr || {})) if (/^n-[\w-]{3,76}$/.test(k)) o.nr[k] = 1;
   for (const k of Object.keys(x.fb || {})) if (/^[a-z]{2,10}$/.test(k)) o.fb[k] = 1;
+  for (const [k, n] of Object.entries(x.ie || {})) if (/^[a-z]{2,6}$/.test(k) && int(n, 1, 30)) o.ie[k] = n;   // いえまると仲間の、育った段階
+  if (int(x.ieR, 0, 1e14)) o.ieR = x.ieR;   // 最後に記録を消した時刻
   if (int(x.cb?.n, 0, 1e6) && int(x.cb?.b, 0, 1e6)) o.cb = { n: x.cb.n, b: Math.max(x.cb.n, x.cb.b) }; if (typeof x.last === "string") o.last = x.last.slice(0, 200); if (isD(x.tkS)) o.tkS = x.tkS;
   if (x.tm && FIELDS.includes(x.tm.s) && KINDS.includes(x.tm.k) && Number.isFinite(x.tm.t)) o.tm = { s: x.tm.s, k: x.tm.k, t: x.tm.t, p: Object.fromEntries(Object.entries(x.tm.p || {}).filter(([i, n]) => { const [d, s, k] = i.split("|"); return isD(d) && FIELDS.includes(s) && KINDS.includes(k) && int(n, 0, 1e6); })) };
   return o;
 }
 let G; try { G = cleanG(JSON.parse(localStorage.getItem(KEY2))); } catch (e) { G = cleanG(null); broken = "前の学習記録を読み込めませんでした。新しい記録で始めます。"; try { const o = localStorage.getItem(KEY2); if (o) localStorage.setItem(KEY2 + "-broken", o); } catch (_) {} }
 function saveG() { try { localStorage.setItem(KEY2, JSON.stringify(G)); delete unsaved.G; return true; } catch (e) { unsaved.G = "学習の記録を保存できませんでした。空き容量をご確認ください。"; return false; } }
-const LIVE = ["quiz", "card", "result", "qz", "ex", "lc", "qres", "edit", "add", "mockAdd", "exam", "ownEdit", "tryAdd", "cq", "rvw", "ticket"];
+const LIVE = ["quiz", "card", "result", "qz", "ex", "lc", "sb", "qres", "edit", "add", "mockAdd", "exam", "ownEdit", "tryAdd", "cq", "rvw", "ticket", "grow"];
 addEventListener("storage", e => { if (e.key === KEY2 && e.newValue) { try { G = cleanG(JSON.parse(e.newValue)); regOwn(); } catch (_) {} if (!LIVE.includes(view.name)) render(); } });
 
 /* ===== 学習時間 ===== */
@@ -73,7 +75,7 @@ const grade0 = grade; grade = function (d, w, ok, quick) { const t = run?.q?.t |
 
 /* ===== 問題のデータ ===== */
 const got = {}, POOL = Object.create(null);
-function load(name) { return got[name] ??= new Promise((res, rej) => { const s = document.createElement("script"); s.onload = () => { if (/^[qc]_/.test(name)) (window.EX[name] || []).forEach(q => POOL[q.id] = q); res(); }; s.onerror = () => { delete got[name]; rej(new Error(name)); }; if (typeof CLOUD === "undefined") { s.src = `data/exam/${name}.js`; document.head.append(s); } else CLOUD.url(name).then(u => { s.src = u; document.head.append(s); }, s.onerror); }); }
+function load(name) { return got[name] ??= new Promise((res, rej) => { const s = document.createElement("script"); s.onload = () => { if (/^[qcs]_/.test(name)) (window.EX[name] || []).forEach(q => POOL[q.id] = q); res(); }; s.onerror = () => { delete got[name]; rej(new Error(name)); }; if (typeof CLOUD === "undefined") { s.src = `data/exam/${name}.js`; document.head.append(s); } else CLOUD.url(name).then(u => { s.src = u; document.head.append(s); }, s.onerror); }); }
 WORK.q.forEach(q => POOL[q.id] = { ...q, w_: 1, q: "<p>" + esc(q.q) + "</p>", e: "<p>" + esc(q.e).replace(/\n/g, "<br>") + "</p>", o: q.o?.map(esc), a: q.k === "tx" ? esc(q.a) : q.a });
 WORK.c.forEach(c => POOL[c.id] = { ...c, w_: 1, b: "<p>" + esc(c.b) + "</p>" });
 const OTHER = "英語・その他", br = t => esc(t).replace(/\n/g, "<br>");
@@ -84,16 +86,23 @@ function regOwn() { for (const k of Object.keys(POOL)) if (k.startsWith("own")) 
 regOwn();
 const base = id => id.split("#")[0];
 const subjOf = id => { const q = base(id); if (q.startsWith("law:")) return "法規"; const u = BYID[q.split("-")[0]]; return u ? (u.s === "共通" ? "模試・総合" : u.s) : POOL[q]?.s || "英語・その他"; };
-const need = id => { const q = base(id); if (q.startsWith("law:")) return "lawtext"; const u = BYID[q.split("-")[0]]; return u ? (u.g === "lec" ? "c_" : "q_") + CODE[u.s] : null; };
+// 一問一答の番号は「カード番号.文の番号#何か所目」。文ごとの問題数は index.js の sq に入っている
+const SQ = Object.create(null); for (const u of Object.values(BYID)) for (const x of (u.sq || "").split(",")) if (x) { const [k, n] = x.split(":"); SQ[k.includes("-") ? k : `${u.id}-${k}`] = +n; }   // 過去問から作った文は、番号に過去問の番号が付く
+const SU = Object.create(null); for (const u of Object.values(BYID)) for (const x of (u.sq || "").split(",")) if (x) { const k = x.split(":")[0]; SU[k.includes("-") ? k : `${u.id}-${k}`] = u.id; }
+const unitOfS = id => SU[base(id)];   // その文を入れた講座の単元
+const isS = id => { const b = base(id); return b.includes(".") && b in SQ; };
+const need = id => { const q = base(id); if (q.startsWith("law:")) return "lawtext"; const u = BYID[q.split("-")[0]]; return u ? (isS(id) ? "s_" : u.g === "lec" ? "c_" : "q_") + CODE[u.s] : null; };
 async function ready(ids) { await Promise.all([...new Set(ids.flatMap(i => i.startsWith("law:") ? ["lawtext", "lawref"] : [need(i)]).filter(Boolean))].map(load)); }
-const units = (s, g) => { const l = Object.values(BYID).filter(u => u.s === s && (g ? u.g === g : u.g !== "lec")); return g === "past" ? l.sort((a, b) => b.y - a.y) : l; };
+const LEC = {}, units = (s, g) => { if (g === "lec" && LEC[s]) return LEC[s]; const l = Object.values(BYID).filter(u => u.s === s && (g ? u.g === g : u.g !== "lec")); return g === "past" ? l.sort((a, b) => b.y - a.y) : g === "lec" ? LEC[s] = l.sort((a, b) => a.u.localeCompare(b.u, "ja", { numeric: true })) : l; };
 const uName = u => u.u.includes(u.s) ? u.u : `${u.s}・${u.u}`;
 const uq = u => Array.from({ length: u.n }, (_, i) => `${u.id}-${i + 1}`);
 const limbs = s => (window.EX["q_" + CODE[s]] || []).filter(q => q.m && q.o?.length === q.m.length).flatMap(q => [...q.m].map((_, i) => `${q.id}#${i + 1}`));
-const exists = id => { const b = base(id), u = BYID[b.split("-")[0]]; return u ? +b.split("-")[1] <= u.n : !!POOL[b]; };
+const exists = id => { const b = base(id); if (isS(id)) return +id.split("#")[1] < SQ[b]; const u = BYID[b.split("-")[0]]; if (u && b.includes(".")) return false; return u ? +b.split("-")[1] <= u.n : !!POOL[b]; };
 const dueQ = () => { const t = day(); return Object.keys(G.q).filter(k => G.q[k][1] <= t && exists(k)); };
 const dueW = () => decks().reduce((n, d) => n + pick(d, "due").length, 0) + dueC().length;
-const dueC = () => { const t = day(); return Object.keys(G.c).filter(k => G.c[k][1] <= t && (k.startsWith("law:") || exists(k))); };
+// 見出しだけ・条文の番号だけのカードは、思い出しようがないので復習に出さない（記録は残す）
+const dueC = () => { const t = day(); return Object.keys(G.c).filter(k => G.c[k][1] <= t && !k.startsWith("law:") && !BYID[k.split("-")[0]] && exists(k)); };
+const dueS = () => { const t = day(); return Object.keys(G.c).filter(k => G.c[k][1] <= t && isS(k) && exists(k)); };
 const unitKey = id => { const b = base(id), u = BYID[b.split("-")[0]]; return u ? u.id : b.startsWith("law:") ? "law" : POOL[b] ? POOL[b].s + "|" + POOL[b].u : ""; }, unitName = k => k === "law" ? "条文" : BYID[k] ? uName(BYID[k]) : k.split("|").join("・");
 function addUnit(id, sec) { const k = unitKey(id); if (k && k.length < 80) G.ut[k] = (G.ut[k] || 0) + Math.round(sec); }
 function gradeQ(id, ok, sure, sec, kind = "問題") {
@@ -109,14 +118,14 @@ function gradeQ(id, ok, sure, sec, kind = "問題") {
 let R = null;       // { ids, i, res:[{id,ok}], back, title, kind, t, done, pick, sure }
 async function open_(ids, o) {
   if (!ids.length) return;
-  try { await ready(ids); } catch (e) { return go(view.name, { ...view, msg: "問題のデータを読み込めませんでした。data フォルダが同じ場所にあるかご確認ください。" }); }
+  try { if (o.v === "sb") { await Promise.allSettled([...new Set(ids.map(need))].map(load)); ids = ids.filter(i => POOL[base(i)]?.v?.[+i.split("#")[1] || 0]); if (!ids.length) throw 0; } else await ready(ids); } catch (e) { return go(view.name, { ...view, msg: "問題のデータを読み込めませんでした。data フォルダが同じ場所にあるかご確認ください。" }); }
   R = { ids, i: 0, res: [], ...o }; ask_(o.v || "qz");
 }
 function ask_(v) { Object.assign(R, { t: Date.now(), done: false, pick: null, sure: true, saw: false, prev: null, spent: 0 }); const dir = [...SES].includes(view.name) ? "next" : "up"; view = { name: v }; render(dir); $("#app h1")?.focus({ preventScroll: true }); }
 const sizeUp = ids => (G.set.mix ? shuffle(ids) : ids).slice(0, G.set.size);
 const unlook = () => { R = R.hold; view = { name: "qres" }; render("same"); };
 function next_() { if (R.look) return unlook(); if (++R.i < R.ids.length) ask_(view.name); else { view = { name: "qres" }; render("same"); } }
-const quit = () => { if (R.look) return unlook(); const b = R.back; if (["qz", "lc", "cq"].includes(view.name)) { const t = spent(R.t, 180); if (!R.done && t > 20) { logT(day(), subjOf(R.ids[R.i]), view.name === "qz" ? "問題" : "単語・用語", t); saveG(); } } R = null; go(b.name, b); };
+const quit = () => { if (R.look) return unlook(); const b = R.back; if (["qz", "lc", "cq", "sb"].includes(view.name)) { const t = spent(R.t, 180); if (!R.done && t > 20) { logT(day(), subjOf(R.ids[R.i]), view.name === "qz" || view.name === "sb" ? "問題" : "単語・用語", t); saveG(); } } R = null; go(b.name, b); };
 const settled_ = () => Date.now() - R.t > 350;
 function item(id) { const q = POOL[base(id)], n = +id.split("#")[1]; if (!q) return null; return n ? { ...q, k: "ox", lb: n, q: q.q + `<p><b>この記述は正しいか</b></p><p>${q.o[n - 1]}</p>`, a: q.m[n - 1], o: null } : q; }
 function pickA(v) {
@@ -149,11 +158,11 @@ const newLaw = q => q.nw ? `<div class="nw"><p><b>${{ "ウ": "法改正の補足
 const lawChips = (id, q) => { const x = window.EX.lawref?.ref[base(id)] || []; const t = q.law || []; return x.length || t.length ? `<p class="sub" style="margin-top:16px">関連する条文</p><div class="chips" style="margin-top:6px">${x.map(r => `<button class="chip" data-a="law" data-r="${r.join(",")}">${esc(lawName(r))}</button>`).join("")}${t.map(s => `<span class="chip" style="color:var(--ink)">${esc(s)}</span>`).join("")}</div>` : ""; };
 
 /* ===== 画面の部品 ===== */
-Object.assign(DEPTH, { top: 0, qhome: 0, rec: 0, home: 0, qsub: 1, wsub: 1, csub: 1, add: 1, exam: 1, ana: 1, mock: 1, kako: 1, tryAdd: 3, search: 1, cunit: 2, qunit: 2, mockAdd: 2, own: 1, ownEdit: 2, saved: 1, widget: 2 }); SES.push("qz", "ex", "lc", "qres", "cq", "rvw", "ticket");
+Object.assign(DEPTH, { top: 0, qhome: 0, rec: 0, home: 0, qsub: 1, wsub: 1, csub: 1, add: 1, exam: 1, ana: 1, mock: 1, kako: 1, tryAdd: 3, search: 1, cunit: 2, qunit: 2, mockAdd: 2, own: 1, ownEdit: 2, saved: 1, widget: 2 }); SES.push("qz", "ex", "lc", "qres", "cq", "sb", "rvw", "ticket", "grow");
 const T4 = { top: ["ホーム", '<path d="M4 11 12 4.5 20 11v8.5h-5.5V14h-5v5.5H4z"/>'], qhome: ["教材", '<path d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h3.5"/>'], news: ["ニュース", '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7.5 9h6M7.5 12.500h6M7.5 16h4"/>'], rec: ["記録", '<path d="M5 20v-7M12 20V5M19 20v-10"/>'] };
 const tabs = document.createElement("nav"); tabs.id = "tabs"; tabs.setAttribute("aria-label", "メニュー"); tabs.innerHTML = Object.entries(T4).map(([k, [t, p]]) => `<button data-t="${k}">${I(p)}${t}</button>`).join(""); document.body.append(tabs);
 tabs.onclick = e => { const b = e.target.closest("button"); if (b) { if (view.name === b.dataset.t) scrollTo({ top: 0, behavior: "smooth" }); else go(b.dataset.t); } };
-const render0 = render; render = function (dir) { render0(dir); tint(); const on = own(T4, view.name); tabs.hidden = !on; $("#app").classList.toggle("tab", on); $("#app").classList.toggle("wide", ["qz", "ex", "lc", "cq"].includes(view.name)); tabs.querySelectorAll("button").forEach(b => b.dataset.t === view.name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")); };
+const render0 = render; render = function (dir) { render0(dir); tint(); const on = own(T4, view.name); tabs.hidden = !on; $("#app").classList.toggle("tab", on); $("#app").classList.toggle("wide", ["qz", "ex", "lc", "cq", "sb"].includes(view.name)); tabs.querySelectorAll("button").forEach(b => b.dataset.t === view.name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")); };
 const li = (t, sub, v, attr, dis) => `<button class="li" ${attr} ${dis ? "disabled" : ""}><span class="t">${t}${sub ? `<span class="sub">${sub}</span>` : ""}</span>${v !== "" ? `<span class="v">${v}</span>` : ""}${GO}</button>`;
 const thin = (v, bad) => `<span class="thin${bad ? " bad" : ""}" style="display:block"><i style="--v:${v}"></i></span>`;
 function prog(ids) { let d = 0, ok = 0, n = 0, l = 0; for (const i of ids) { const r = G.q[i]; if (r) { d++; n += r[2]; ok += r[3]; l += r[4]; } } return { d, n, ok, l, all: ids.length }; }
@@ -249,8 +258,9 @@ Object.assign(V, {
     return top_("苦手分析", "rec") + `<h2 style="margin-top:0">科目ごと</h2><div class="group">${rows.map((r, i) => `<button class="li" data-a="qsub" data-s="${r.s}"><span class="t">${r.s}<span class="sub">${r.d}問を解いた・正解率 ${r.n ? pct(r.ok, r.n) + "%" : "－"}</span>${thin(pct(r.l, r.d), r.d >= 10 && r.l / r.d * FULLS[i] < G.ex.pass[i])}</span><span class="v">${r.d ? pct(r.l, r.d) + "%" : "－"}</span>${GO}</button>`).join("")}</div><p class="note">右の数字と棒は、それぞれの問題を最後に解いたときの正解の割合です。橙は、合格基準点の割合に届いていない科目です。○×は当てずっぽうでも半分当たるため、高めに出ます。</p>
       <h2>今の実力の目安</h2><div class="group pad">${enough ? `<div class="hero"><b>${sum}</b><span>点 / 125点</span></div><p class="sub">合格基準点 ${G.ex.pass[5]}点${sum >= G.ex.pass[5] ? "を超えています" : `まで あと${G.ex.pass[5] - sum}点`}。4択の問題を最後に解いたときの正解の割合を、配点に当てた単純な計算です。同じ問題を繰り返すと高めに出るため、模試の点も合わせて見てください。</p>` : `<p class="sub">5科目とも、4択（過去問・模試を含む）を20問以上解くと出ます。今は ${SUBJ.map((s, i) => `${s} ${f4[i].d}問`).join("、")}。</p>`}</div>
       <h2>苦手な単元</h2><div class="group">${weak.length ? weak.map(w => `<button class="li" data-a="weakGo" data-k="${esc(w.k)}"><span class="t">${esc(name(w.k))}<span class="sub">${w.n}問を解いた</span>${thin(w.p, w.p < 60)}</span><span class="v">${w.p}%</span>${GO}</button>`).join("") : `<div class="li"><span class="t sub">1つの単元で5問以上解くと出ます</span></div>`}</div>
+      ${(() => { const e = {}; for (const [k, r] of Object.entries(G.c)) if (isS(k) && exists(k)) { const u = unitOfS(k), x = e[u] ??= [0, 0]; x[0]++; if (r[0] <= 1) x[1]++; } const l = Object.entries(e).filter(x => x[1][0] >= 5 && x[1][1]).map(([u, x]) => ({ u, n: x[0], p: pct(x[1], x[0]) })).sort((a, b) => b.p - a.p).slice(0, 10); return `<h2>一問一答の苦手な単元</h2><div class="group">${l.length ? l.map(w => `<button class="li" data-a="sUnitGo" data-u="${w.u}"><span class="t">${esc(BYID[w.u].u)}<span class="sub">${w.n}問を解いた</span></span><span class="v">まだ ${w.p}%</span>${GO}</button>`).join("") : `<div class="li"><span class="t sub">1つの単元で5問以上解くと出ます</span></div>`}</div><p class="note">上の「科目ごと」「苦手な単元」は過去問と問題集だけの正解率です。一問一答はここに分けて出します。</p>`; })()}
       <h2>くり返しまちがえる問題</h2><div class="group">${li("2回以上まちがえた問題を解く", "", often.length + "問", 'data-a="often"', !often.length)}</div>
-      <h2>最近の正解率</h2><div class="group">${wk.map((t, i) => `<div class="li"><span class="t">${["この7日間", "1週前", "2週前", "3週前"][i]}<span class="sub">${t.n}問</span></span><span class="v">${t.n ? pct(t.ok, t.n) + "%" : "－"}</span></div>`).join("")}</div>
+      <h2>最近の正解率</h2><p class="note" style="margin-top:0">一問一答も含みます。</p><div class="group">${wk.map((t, i) => `<div class="li"><span class="t">${["この7日間", "1週前", "2週前", "3週前"][i]}<span class="sub">${t.n}問</span></span><span class="v">${t.n ? pct(t.ok, t.n) + "%" : "－"}</span></div>`).join("")}</div>
       ${wr.length ? `<h2>会社の仕事</h2><div class="group">${wr.map(r => `<button class="li" data-a="wsub" data-s="${r.s}"><span class="t">${r.s}<span class="sub">${r.d}問を解いた</span>${thin(pct(r.l, r.d))}</span><span class="v">${pct(r.l, r.d)}%</span>${GO}</button>`).join("")}</div>` : ""}<p class="note">○×の問題集で、まだ手をつけていない単元は ${untouched}個です。</p>`;
   },
   mock() {
@@ -279,7 +289,7 @@ function cgroups(s) {
   if (s === "条文") { const T = window.EX.lawtext; if (!T) return null; return LAWS().map((l, i) => [l, i]).filter(([l]) => ["建築基準法", "建築基準法施行令", "建築士法"].includes(l.t)).flatMap(([l, i]) => { const k = Object.keys(T[i]).sort((a, b) => { const x = a.split("_").map(Number), y = b.split("_").map(Number); for (let j = 0; j < 4; j++) if ((x[j] || 0) !== (y[j] || 0)) return (x[j] || 0) - (y[j] || 0); return 0; }), out = []; for (let j = 0; j < k.length; j += 30) { const p = k.slice(j, j + 30), f = a => "第" + a.replace(/^(\d+)/, "$1条").replace(/_/g, "の"); out.push({ n: `${l.t}　${f(p[0])}〜${f(p.at(-1))}`, ids: p.map(a => `law:${i}:${a}`) }); } return out; }); }
   return units(s, "lec").map(u => ({ n: u.u, ids: uq(u) }));
 }
-function card_(id) { if (!id.startsWith("law:")) return POOL[id]; const [, i, a] = id.split(":"), x = window.EX.lawtext[i][a]; return { w: lawName([+i, a, 0, 0]) + (x[0] ? `（${strip(x[0])}）` : ""), b: x[1], u: "条文", law_: 1 }; }
+function card_(id) { if (isS(id)) return sCard(id); if (!id.startsWith("law:")) return POOL[id]; const [, i, a] = id.split(":"), x = window.EX.lawtext[i][a]; return { w: lawName([+i, a, 0, 0]) + (x[0] ? `（${strip(x[0])}）` : ""), b: x[1], u: "条文", law_: 1 }; }
 
 /* 自分の単語帖にも分野をつける（元の画面に1項目足す） */
 const edit0 = V.edit; V.edit = () => { const f = view.id ? G.df[view.id] : view.df; return edit0().replace('<div class="fld"><label for="tx">', `<div class="fld"><label for="df">分野</label><p class="sub">勉強時間は、この分野に入ります。</p><select id="df">${FIELDS.map(s => `<option ${(f || OTHER) === s ? "selected" : ""}>${s}</option>`).join("")}</select></div><div class="fld"><label for="tx">`); };
@@ -298,7 +308,7 @@ const HUE = {
   ana: ["#7a5cff", '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'], kako: ["#ff3b6b", '<path d="M4 19.5h16M6 16l4-5 3.500 2.500L19 6M19 10V6h-4"/>'], exResume: ["#0a84ff", '<path d="M8 5.500v13l10-6.500z"/>'], mock: ["#ff9500", '<path d="M4 17l5-6 4 3 7-8M20 11V6h-5"/>']
 };
 const tile = (c, p) => `<span class="tl" style="--tc:${c}" aria-hidden="true">${I(p)}</span>`, paint = (e, h) => { e.classList.add("hu"); e.style.setProperty("--hv", h[0]); e.style.setProperty("--hd", h[1]); };
-const nowS = () => ["qsub", "book", "csub"].includes(view.name) ? view.s : ["qunit", "tryAdd"].includes(view.name) ? BYID[view.u]?.s : view.name === "qres" && R?.ex ? R.ex.s : ["qz", "ex", "lc", "cq"].includes(view.name) && R?.ids[R.i] ? (R.ids[R.i].startsWith("law:") ? "条文" : R.ids[R.i].startsWith("own") ? "英語・その他" : subjOf(R.ids[R.i])) : "";
+const nowS = () => ["qsub", "book", "csub"].includes(view.name) ? view.s : ["qunit", "tryAdd"].includes(view.name) ? BYID[view.u]?.s : view.name === "qres" && R?.ex ? R.ex.s : ["qz", "ex", "lc", "cq", "sb"].includes(view.name) && R?.ids[R.i] ? (R.ids[R.i].startsWith("law:") ? "条文" : R.ids[R.i].startsWith("own") ? "英語・その他" : subjOf(R.ids[R.i])) : "";
 function tint() {
   const app = $("#app"), h = own(HUE, nowS()) ? HUE[nowS()] : null, score = ["ana", "mock", "kako"].includes(view.name);
   app.classList.remove("hu"); app.style.removeProperty("--hv"); app.style.removeProperty("--hd"); if (h) paint(app, h); app.classList.toggle("score", score);
@@ -506,9 +516,9 @@ Object.assign(A, {
   dueC: () => { const c = dueC(); if (c.length) open_(shuffle(c).slice(0, 20), { back: bk(), v: "lc" }); else start({ id: null, kind: "due", type: "quiz" }); },
   often: () => open_(Object.entries(G.q).filter(([k, r]) => r[2] - r[3] >= 2 && exists(k)).sort((a, b) => (b[1][2] - b[1][3]) - (a[1][2] - a[1][3])).slice(0, 50).map(x => x[0]), { back: bk() }),
   weakGo: b => { const k = b.dataset.k; if (k.startsWith("w|")) { const [, s, u] = k.split("|"); open_(shuffle(Object.values(POOL).filter(q => q.k && q.s === s && q.u === u && (q.w_ || q.own)).map(q => q.id)), { back: bk() }); } else go("qunit", { u: k }); },
-  csub: async b => { const s = b.dataset.s; go("csub", { s }); if (s === "条文" && !window.EX.lawtext) { try { await load("lawtext"); } catch (e) { view.msg = "条文を読み込めませんでした。"; } if (view.name === "csub") render(); } },
+  csub: async b => { const s = b?.dataset?.s || view.s; go("csub", { s }); if (s === "条文" && !window.EX.lawtext) { try { await load("lawtext"); } catch (e) { view.msg = "条文を読み込めませんでした。"; } if (view.name === "csub") render(); } },
   cgo: b => { const gs = cgroups(view.s), k = b.dataset.k, all = k === "unit" ? gs[+b.dataset.i].ids : gs.flatMap(g => g.ids); open_(k === "unit" ? all : all.filter(i => k === "new" ? !G.c[i] : G.c[i]?.[0] <= 2).slice(0, G.set.size), { back: bk(), v: "lc" }); },
-  quit: () => { keepMemo(); quit(); }, pickA: b => pickA(b.dataset.v), giveUp: () => pickA("-"), nextQ: () => { if (R.done) { keepMemo(); R.mine = ""; next_(); } }, unsure: () => { if (R.done) { keepMemo(); R.mine = ""; unsure(); } }, see: () => { if (!settled_()) return; R.saw = true; render(); if (view.name === "lc") scrollTo(0, 0); }, selfA: b => { keepMemo(); R.mine = ""; selfA(b.dataset.v === "1"); }, knowC: b => knowC(b.dataset.v === "1"),
+  quit: () => { keepMemo(); quit(); }, pickA: b => pickA(b.dataset.v), giveUp: () => pickA("-"), nextQ: () => { if (R.done) { keepMemo(); R.mine = ""; next_(); } }, unsure: () => { if (R.done) { keepMemo(); R.mine = ""; unsure(); } }, see: () => { if (!settled_()) return; R.saw = true; R.sawAt = Date.now(); render(); if (view.name === "lc") scrollTo(0, 0); }, selfA: b => { keepMemo(); R.mine = ""; selfA(b.dataset.v === "1"); }, knowC: b => knowC(b.dataset.v === "1"),
   flag: () => { keepMemo(); const id = base(R.ids[R.i]); if (G.fl[id]) delete G.fl[id]; else G.fl[id] = 1; saveG(); render(); }, law: b => showLaw(b.dataset.r.split(",").map((x, i) => i === 1 || (i === 3 && x !== "0") ? x : +x)),
   again: () => { const ids = R.res.filter(r => !r.ok).map(r => r.id), v = R.v === "lc" ? "lc" : "qz", b = R.back; open_(shuffle(ids), { back: b, v }); }, review: b => { const o = R; R = { ids: [b.dataset.i], i: 0, res: [], back: o.back }; const i = b.dataset.i, old = o.res.find(r => r.id === i); Object.assign(R, { t: Date.now(), done: true, ok: old.ok, pick: o.ans ? o.ans[o.ids.indexOf(i)] : null, sure: true, saw: item(i).k === "tx", look: 1, hold: o }); view = { name: "qz" }; render("next"); },
   exA: b => act(() => { const v = +b.dataset.v; R.ans[R.i] = R.ans[R.i] === v ? 0 : v; keepEx(); render(); }), exMark: () => act(() => { R.mk[R.i] = R.mk[R.i] ? 0 : 1; keepEx(); render(); }),
@@ -533,7 +543,7 @@ Object.assign(A, {
   mockDel: async () => { const i = view.i; if (!await confirm_("この結果を消しますか。\n元に戻せません。")) return; G.mock = G.mock.filter(m => m.id !== i); saveG(); go("mock"); },
   find: async () => { const k = val("sk").trim(); if (!k) return; view.k = k; view.msg = "探しています。"; view.hit = []; render(); try { await Promise.all(SUBJ.map(s => load("q_" + CODE[s]))); view.msg = ""; } catch (e) { view.msg = "一部の問題を読み込めませんでした。"; } if (view.name !== "search") return; const w = k.normalize("NFKC").toLowerCase().split(/\s+/), hit = []; for (const q of [...G.own.flatMap(b => b.qs.map(q => POOL[q.id])), ...WORK.q.map(q => POOL[q.id]), ...SUBJ.flatMap(s => window.EX["q_" + CODE[s]] || [])]) { const h = [q.q, ...(q.o || []), q.e, q.t || ""].join(" ").replace(/<[^>]+>/g, "").normalize("NFKC").toLowerCase(); if (w.every(x => h.includes(x))) { hit.push({ id: q.id, s: q.f ? `${uName(BYID[q.f])} 問${q.n}` : `${q.s}・${q.u}`, t: strip(q.q).slice(0, 70) }); if (hit.length >= 100) break; } } view.hit = hit; render(); },
   hit: b => open_([b.dataset.i], { back: bk() }),
-  wSend: async () => { const t = JSON.stringify({ app: "benkyo-widget", name: G.ex.name, date: G.ex.date, tent: G.ex.tent, total: total(isExamField).s, today: dayTotal(day()).s, day: day(), streak: streakG(), due: dueQ().length + dueW() }); const ok = await copy(t); view.msg = ok ? "数字をコピーしました。Scriptableが開いたら、そのまま取り込まれます。" : "コピーできませんでした。"; render(); if (ok && /iPhone|iPad/.test(navigator.userAgent)) location.href = "scriptable:///run/" + encodeURIComponent("勉強ウィジェット"); },
+  wSend: async () => { const t = JSON.stringify({ app: "benkyo-widget", name: G.ex.name, date: G.ex.date, tent: G.ex.tent, total: total(isExamField).s, today: dayTotal(day()).s, day: day(), streak: streakG(), due: dueQ().length + dueS().length + dueW() }); const ok = await copy(t); view.msg = ok ? "数字をコピーしました。Scriptableが開いたら、そのまま取り込まれます。" : "コピーできませんでした。"; render(); if (ok && /iPhone|iPad/.test(navigator.userAgent)) location.href = "scriptable:///run/" + encodeURIComponent("勉強ウィジェット"); },
   wCode: async () => { view.msg = await copy((window.WIDGET_CODE || "").replace("/*試験*/null", JSON.stringify({ name: G.ex.name, date: G.ex.date, tent: G.ex.tent }))) ? "コードをコピーしました。" : "コピーできませんでした。"; render(); },
   sheetX: () => $("#sheet").close()
 });
@@ -549,6 +559,6 @@ document.addEventListener("keydown", e => {
 });
 // 画面を離れている間は、問題の時間に入れない
 let today_ = day(); setInterval(() => { if (day() !== today_) { today_ = day(); if (["top", "rec", "book", "qhome", "news"].includes(view.name)) render(); } }, 20000);
-let hidAt = 0; document.addEventListener("visibilitychange", () => { if (document.hidden) { hidAt = Date.now(); if (view.name === "ex" && R && !R.ps) pauseEx("画面を離れたので、時計を止めました。"); } else if (hidAt && R && ["qz", "lc", "cq"].includes(view.name)) { R.t += Date.now() - Math.max(hidAt, R.t); hidAt = 0; } });
+let hidAt = 0; document.addEventListener("visibilitychange", () => { if (document.hidden) { hidAt = Date.now(); if (view.name === "ex" && R && !R.ps) pauseEx("画面を離れたので、時計を止めました。"); } else if (hidAt && R && ["qz", "lc", "cq", "sb"].includes(view.name)) { R.t += Date.now() - Math.max(hidAt, R.t); hidAt = 0; } });
 load("lawref").catch(() => {});
 addEventListener("pagehide", () => { if (view.name === "ex" && R && !R.ps) pauseEx("画面を閉じたので、時計を止めました。"); });

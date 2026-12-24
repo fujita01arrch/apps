@@ -48,8 +48,10 @@ const CLOUD = (() => {
   function join(b, m, t) {
     const c = x => JSON.parse(JSON.stringify(x)), d = cleanG(null), B_ = c(b), T_ = c(t); if (B_.G) { B_.G.tries ??= []; (B_.G.ex ??= {}).aim ??= d.ex.aim; } if (T_.G) { if (!T_.G.tries) T_.G.exd = B_.G?.exd ?? null; T_.G.tries ??= B_.G?.tries || []; (T_.G.ex ??= {}).aim ??= B_.G?.ex?.aim || d.ex.aim; }
     // 古い版の画面は、今回足した項目を送ってこない。前にそろえた値で補う（補わないと初期値で上書きされる）
-    if (B_.G && T_.G) { for (const k of ["nb", "nr", "fb", "cb", "last", "tkS"]) { B_.G[k] ??= c(d[k]); T_.G[k] ??= c(B_.G[k]); } for (const k of ["goal", "name", "anext", "cdir"]) { (B_.G.set ??= {})[k] ??= d.set[k]; (T_.G.set ??= {})[k] ??= B_.G.set[k]; } }
+    if (B_.G && T_.G) { for (const k of ["nb", "nr", "fb", "ie", "ieR", "cb", "last", "tkS"]) { B_.G[k] ??= c(d[k]); T_.G[k] ??= c(B_.G[k]); } for (const k of ["goal", "name", "anext", "cdir"]) { (B_.G.set ??= {})[k] ??= d.set[k]; (T_.G.set ??= {})[k] ??= B_.G.set[k]; } }
     const o = merge(B_, c(m), T_), g = o.G; if (g?.exd && g.tries?.some(x => x.k === g.exd.t0)) g.exd = null;                       // 採点ずみの回は、途中に戻さない
+    // いえまるの段階は、下がらない。最後に「記録を消す」をしたあとの分だけを比べ、キーごとに大きい方を取る
+    if (g) { const l = [B_.G, m.G, T_.G].filter(Boolean), z = Math.max(...l.map(x => +x.ieR || 0)), e = {}; for (const x of l) if ((+x.ieR || 0) === z) for (const k in x.ie || {}) e[k] = Math.max(e[k] || 0, +x.ie[k] || 0); g.ieR = z; g.ie = e; }
     if (g?.tries) { const seen = new Set(); g.tries = g.tries.filter(x => !x.k || !seen.has(x.k) && seen.add(x.k)); } return o;     // 同じ回を2台で採点したら、1回にする
   }
   const BASE = "tango-cho-base"; let base = { v: 0, d: null }, timer = null, busy = false, live = false, state = "", dirty = false;

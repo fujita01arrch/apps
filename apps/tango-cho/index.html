@@ -165,6 +165,7 @@ dialog .btn{min-height:48px;padding:12px 8px;color:var(--ink)}dialog .btn.go{bac
 <dialog id="dlg" aria-labelledby="dt"><b id="dt"></b><p></p><div class="row"><button class="btn" value="no">キャンセル</button><button class="btn go" value="yes"></button></div></dialog>
 <script src="words.js"></script>
 <script src="widget.js"></script>
+<script src="ie.js"></script>
 <script>
 "use strict";
 /* ===== 保存（この端末のブラウザの中だけ） ===== */
@@ -290,7 +291,7 @@ function render(dir) {
   }
   app.className = "page" + (SES.includes(view.name) ? " ses" : "");
   app.innerHTML = V[view.name]();
-  const warn = unsaved.S || unsaved.G || broken; if (warn) app.querySelector(".nav").insertAdjacentHTML("afterend", `<p class="msg" role="alert">${esc(warn)}</p>`);
+  const warn = unsaved.S || unsaved.G || broken; if (warn) (app.querySelector(".nav") || app.querySelector("h1")).insertAdjacentHTML("afterend", `<p class="msg" role="alert">${esc(warn)}</p>`);
   // 前の値から今の値へ、なめらかに動かす（割合の棒・切り替え・輪）
   app.querySelectorAll("[data-g]").forEach(e => {
     const now = e.style.getPropertyValue("--v"), was = old[e.dataset.g] ?? e.dataset.from;
@@ -523,7 +524,7 @@ async function importBackup(file) {
   const og0 = typeof G === "undefined" ? null : G, noT = x.study && og0 && !Array.isArray(x.study.tries) && og0.tries.length;
   if (!await confirm_(`今の記録と自分の単語帖を、控えの内容に置きかえますか。\n${sumB("控え" + (/^\d{4}-\d\d-\d\d$/.test(x.at) ? `（${x.at}に書き出し）` : ""), n, x.study ? cleanG(x.study) : null)}\n${sumB("今", S, G)}\n${x.study && typeof cleanG === "function" ? (noT ? "問題帖・学習時間・模試の記録も置きかえます。古い控えなので、過去問の点数は今のものを残します。途中の過去問は消えます。\n" : "問題帖・学習時間・過去問の点数・模試の記録も置きかえます。途中の過去問は消えます。\n") : "この控えには、問題帖・学習時間・模試の記録は入っていません（今のまま残します）。\n"}今の記録は元に戻せません。`, "置きかえる")) return;
   if (x.study && og0 && !Array.isArray(x.study.tries)) x.study.tries = og0.tries;
-  const old = S, og = typeof G === "undefined" ? null : G; S = n; if (x.study && og) { G = cleanG(x.study); G.tm = null; G.exd = null; regOwn(); if (!saveG()) { G = og; S = old; regOwn(); return render(); } }
+  const old = S, og = typeof G === "undefined" ? null : G; S = n; if (x.study && og) { G = cleanG(x.study); G.tm = null; G.exd = null; G.ieR = og.ieR; for (const k in og.ie) G.ie[k] = Math.max(G.ie[k] || 0, og.ie[k]); regOwn(); if (!saveG()) { G = og; S = old; regOwn(); return render(); } }
   if (save()) go("settings", { msg: "控えを読み込みました。" }); else { S = old; if (og) { G = og; regOwn(); saveG(); } render(); }
 }
 
@@ -554,7 +555,7 @@ const A = {
   set: b => { const k = b.dataset.k, v = b.dataset.v; S.set[k] = k === "auto" ? v === "true" : +v; save(); render(); },
   export: () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: KEY, at: day(), data: S, study: typeof G === "undefined" ? null : G })], { type: "application/json" })); a.download = `単語帖の控え_${day()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   import: () => openFile(".json", importBackup),
-  reset: async () => { if (!await confirm_("すべての学習の記録を消しますか。\n覚え具合・学習時間・過去問の点数と途中の回・模試・問題と単語のブックマーク・メモが消え、元に戻せません。自分で作った単語帖と問題帖、保存したニュースは残ります。")) return; S.prog = {}; S.log = {}; save(); if (typeof G !== "undefined") { const e = G.ex, st = G.set; const { own: ow, df, nb, fb } = G; G = cleanG(null); Object.assign(G, { ex: e, set: st, own: ow, df, nb, fb }); saveG(); } go("settings", { msg: "学習の記録を消しました。" }); }
+  reset: async () => { if (!await confirm_("すべての学習の記録を消しますか。\n覚え具合・学習時間・過去問の点数と途中の回・模試・問題と単語のブックマーク・メモ・いえまると仲間の育ち具合が消え、元に戻せません。自分で作った単語帖と問題帖、保存したニュースは残ります。")) return; S.prog = {}; S.log = {}; save(); if (typeof G !== "undefined") { const e = G.ex, st = G.set; const { own: ow, df, nb, fb } = G; G = cleanG(null); G.ieR = Date.now(); Object.assign(G, { ex: e, set: st, own: ow, df, nb, fb }); saveG(); } go("settings", { msg: "学習の記録を消しました。" }); }
 };
 let swiped = false;
 $("#app").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (swiped) { swiped = false; return; } A[b.dataset.a](b); });
