@@ -289,7 +289,7 @@ const renderA = render; render = function (dir) {
   if (dir && !still.matches) document.querySelectorAll("#app [data-cnt]").forEach(e => { const b = +e.dataset.cnt, a = +(e.dataset.from ?? 0), n = +(e.dataset.d || 0), t0 = performance.now(); if (a === b) return; const f = t => { const p = Math.max(0, Math.min(1, (t - t0) / 800)); e.textContent = (a + (b - a) * (1 - (1 - p) ** 3)).toFixed(n); if (p < 1 && e.isConnected) requestAnimationFrame(f); else e.textContent = b.toFixed(n); }; e.textContent = a.toFixed(n); requestAnimationFrame(f); setTimeout(() => e.textContent = b.toFixed(n), 1000); });
   // 答えたあとに、いえまるか分野の仲間が、よろこぶ・考える
   if (R && ["sb", "qz", "cq", "lc"].includes(view.name)) { const m = $("#app .nav .mkb"); if (m && !$("#app .rpb")) m.insertAdjacentHTML("beforebegin", `<button class="gb rpb" data-a="rep" aria-pressed="${G.rp.some(r => r.q === R.ids[R.i] && !r.st)}" aria-label="おかしい所を報告する">${FLAG}</button>`); }
-  jrShow();
+  tmShow(); jrShow();
   if (R?.done && ["sb", "qz", "cq"].includes(view.name) && !R.look) { const h = $("#app .exp h3"); if (h && !h.querySelector(".chara")) h.insertAdjacentHTML("beforeend", `<span class="rk">${chara(R.ok ? "joy" : "think", 62, who_())}</span>`); const e = h?.parentNode, id = R.ids[R.i], g = (view.name === "qz" ? G.q : G.c)[id], n = g && daysTo(g[1]); if (e && g && !e.querySelector(".nxr")) h.insertAdjacentHTML("afterend", `<p class="nxr">${n > 0 ? `次の復習は${n === 1 ? "明日" : n + "日後"}` : "今日、もう一度復習します"}</p>`); }
   if (view.name === "grow" && !still.matches && dir) confetti();
   if (FX && ["result", "qres"].includes(view.name)) { FX = 0; const l = (R || run).res, r = l.filter(x => x.ok).length / l.length; if ((r >= .6 || (R || run).rv) && !still.matches) confetti(); }
@@ -426,6 +426,25 @@ async function jrShow() {
   if (!e.isConnected || e.querySelector(".jr")) return;
   const q = view.name === "sb" ? sv(id) : view.name === "qz" ? POOL[base(id)] : card_(id), t = strip(view.name === "sb" ? (e.querySelector(".st2")?.innerHTML || q.t) : view.name === "qz" ? [q.q, ...(q.o || []), q.e || ""].join("。") : q.w + "。" + q.b), l = jrFind(t); if (!l.length) return;
   e.insertAdjacentHTML("beforeend", `<div class="jr"><p class="sub">事例を見る</p>${l.map(([n, k]) => `<div class="jr1"><b>${esc(n)}</b><button class="chip" data-a="jrPage" data-v="${esc(n)}" aria-label="${esc(n)}の要点を読む">要点</button>${jrA("chip", jrUrl(k), "写真", n + "の写真を見る")}${jrA("chip", jrMap(n), "地図", n + "をGoogleマップで見る")}</div>`).join("")}</div>`);
+}
+
+/* ===== 用語を検索 =====
+   答えが出たあとに、問題文と解説に出てくる主要な用語（terms.js の一覧と、会社の仕事の用語カードの見出し）を4つまで選び、Google検索のボタンを出す */
+let tmD; const tmDic = () => { if (tmD) return tmD; tmD = new Map(); (window.TERMS || []).forEach((l, i) => l.split("|").forEach(w => tmD.set(w, i))); for (const c of WORK.c) { if (c.s === "ARRCHのこと") continue; const w = c.w.replace(/[（(].*$/, "").trim(); if (!/^(逃げ|見切|散り|見付け|弾性|有効幅|上棟|納まり)$/.test(w) && w.length >= (c.s === "建築専門用語" ? 2 : 3) && w.length < 21 && !tmD.has(w)) tmD.set(w, 1); } return tmD; };
+let tmI; const tmIdx = () => { if (tmI) return tmI; tmI = new Map(); for (const w of tmDic().keys()) { const k = w.slice(0, 2); (tmI.get(k) || tmI.set(k, []).get(k)).push(w); } tmI.forEach(l => l.sort((a, b) => b.length - a.length)); return tmI; };
+// 長い言葉を先に取る。英字・カタカナ・漢字の途中では切らない
+const tmKind = c => !c ? 0 : /[ァ-ヶー]/.test(c) ? 1 : /[A-Za-zＡ-Ｚａ-ｚ0-9０-９]/.test(c) ? 2 : /[一-龥々]/.test(c) ? 3 : 0;
+const tmScan = t => { const o = []; for (let i = 0; i < t.length - 1; i++) { const w = (tmIdx().get(t.slice(i, i + 2)) || []).find(w => { if (!t.startsWith(w, i)) return false; const a = tmKind(t[i - 1]), z = tmKind(t[i + w.length]), s = tmKind(w[0]), e = tmKind(w.at(-1)); return !(a && a === s && (a < 3 || w.length < 3)) && !(z && z === e && (z < 3 || w.length < 3)); }); if (w) { o.push([w, i]); i += w.length - 1; } } return o; };
+// 「越屋根は、…」「グラウティングとは…」のように、文の主語になっている言葉も用語とみなす
+const tmSub = t => { const w = (t.trim().match(/^[「『]?([^、。「」『』（）()\s]{2,18}?)[」』]?(?:[（(][^）)]*[）)])?(?:とは|は、)/) || [])[1]; return w && w.length > 2 && /^[一-龥々ァ-ヶーA-Za-zＡ-Ｚ・\-]+([りきけげえいみめ][一-龥々ァ-ヶー]+)?$/.test(w) && !/(者|側|部分|場合|方向|以上|以下|以外|等|時|内|後|前|面|型|計画|建築物|事務所|病院|図書館|美術館|住宅|学校|工事|高齢者|国|大臣|知事|コンクリート)$/.test(w) ? w : ""; };
+const tmFind = (q, e, skip) => { const sb = tmSub(q), m = new Map(sb && !skip(sb) ? [[sb, { w: sb, q: 1, n: 1, i: 0, sb: 1 }]] : []), put = (t, p) => { for (const [w] of tmScan(t)) { const x = m.get(w) || { w, q: 0, n: 0, i: m.size }; x.n++; if (p) x.q = 1; m.set(w, x); } }; put(q, 1); put(e, 0); return [...m.values()].filter(x => !skip(x.w) && !(sb && x.w !== sb && sb.includes(x.w))).map(x => ({ ...x, v: -(tmDic().get(x.w) ?? 2) + (x.sb ? 4 : 0) + x.q * 3 + Math.min(3, x.n) })).sort((a, b) => b.v - a.v || a.i - b.i).slice(0, 4).sort((a, b) => a.i - b.i).map(x => x.w); };
+const tmUrl = (w, s) => "https://www.google.com/search?q=" + encodeURIComponent(w + (s === "浜松の住宅会社" ? "" : s === "銀行・お金のこと" ? " とは 住宅ローン" : WORKS.includes(s) ? " とは 住宅" : " とは 建築"));
+function tmShow() {
+  const id = R?.ids?.[R.i], e = $("#app .exp"); if (!id || !e || !["sb", "qz", "cq", "lc"].includes(view.name) || e.querySelector(".tm")) return;
+  const s = subjOf(id), n = view.name, q = n === "sb" ? sv(id) : n === "qz" ? POOL[base(id)] : card_(id); if (!q || s === "英単語") return;
+  const jr = s === "計画" ? window.EX.jirei || [] : [], l = n === "sb" ? tmFind(strip(q.t), [q.b, q.why].map(x => strip(x || "")).join("。"), w => jr.some(x => x.slice(2).includes(w))) : n === "qz" ? tmFind(strip([q.q, ...(q.o || [])].join("。")), strip(q.e || ""), w => jr.some(x => x.slice(2).includes(w))) : tmFind(q.w, strip(q.b || ""), w => jr.some(x => x.slice(2).includes(w)));
+  if (!l.length) return; const h = `<div class="tm"><p class="sub">用語を検索</p><div class="chips">${l.map(w => jrA("chip", tmUrl(w, s), I('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>') + `<span>${esc(w)}</span>`, w + "をGoogleで検索する")).join("")}</div></div>`, mm = e.querySelector("#memo");
+  mm ? mm.insertAdjacentHTML("beforebegin", h) : e.insertAdjacentHTML("beforeend", h);
 }
 
 // 建物ごとのまとめ。計画の一問一答の正しい文と、過去問の「最も不適当なもの」で答えではない選択肢（＝正しい文）から、その建物の文を集める（事例の単元を先に）

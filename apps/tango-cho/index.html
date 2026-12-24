@@ -167,6 +167,7 @@ dialog .btn{min-height:48px;padding:12px 8px;color:var(--ink)}dialog .btn.go{bac
 <script src="widget.js"></script>
 <script src="ie.js"></script>
 <script src="ie-site.js"></script>
+<script src="terms.js"></script>
 <script>
 "use strict";
 /* ===== 保存（この端末のブラウザの中だけ） ===== */
@@ -588,7 +589,7 @@ render();
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
-<script>window.VER="eccd6113";window.VERD="12/24 14:46"</script>
+<script>window.VER="cfa90a96";window.VERD="12/24 14:55"</script>
 <script src="cloud.js"></script>
 </body>
 </html>
