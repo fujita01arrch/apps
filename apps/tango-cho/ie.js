@@ -146,34 +146,6 @@ const IE = (() => {
   }
   const fig = (w, n, m = "smile", size = 84) => `<svg class="chara c-${m}" style="width:${size}px;height:${size}px" viewBox="-26 -50 252 252" aria-hidden="true">${art(w, n, m).reverse().join("")}</svg>`;
 
-  /* 住む家。絵8枚に、庭の小物を1つずつ足して24段階 */
-  const PR = {
-    fire: (x, y) => p(`M${x - 12} ${y}h24M${x - 10} ${y - 4}l20 5`, "none", ln(5)) + p(`M${x} ${y - 28}q14 14 8 24h-16q-7-10 2-15 5-3 6-9z`, "#ffa733", ln(2.600)), lantern: (x, y) => p(`M${x} ${y}v-34h10`, "none", ln(3.4)) + rc(x + 5, y - 34, 11, 14, 3, "#ffe27a", ln(2.600)),
-    flower: (x, y) => [0, 12, 24].map((d, i) => p(`M${x + d} ${y}v-11`, "none", 'stroke="#5d9a45" stroke-width="3" stroke-linecap="round"') + el(x + d, y - 14, 5, 5, ["#f28aa0", "#ffce3a", "#fff"][i], ln(2)) + el(x + d, y - 14, 1.600, 1.600, L, N)).join(""), post: (x, y) => p(`M${x} ${y}v-22`, "none", ln(4)) + p(`M${x - 10} ${y - 20}v-9a8 8 0 0 1 8-8h5a8 8 0 0 1 8 8v9z`, "#d9503c", ln(2.800)) + p(`M${x - 4} ${y - 28}h8`, "none", 'stroke="#fff" stroke-width="2.600"'),
-    sign: (x, y) => p(`M${x} ${y}v-20`, "none", ln(4)) + rc(x - 15, y - 34, 30, 16, 3, "#d3a266", ln(2.800)) + p(`M${x - 8} ${y - 26}h16`, "none", ln(2.400)), lamp: (x, y) => p(`M${x} ${y}v-50`, "none", ln(4)) + p(`M${x - 7} ${y - 50}h14l-2-15h-10z`, "#ffe27a", ln(2.800)) + p(`M${x - 9} ${y - 65}h18`, "none", ln(4)), tree: (x, y) => p(`M${x} ${y}v-28`, "none", ln(7)) + el(x, y - 42, 19, 21, "#7fb457", ln(3)) + el(x - 7, y - 46, 3.400, 3.400, "#e0533c", ln(1.600)) + el(x + 8, y - 38, 3.400, 3.400, "#e0533c", ln(1.600)) + el(x + 3, y - 53, 3.400, 3.400, "#e0533c", ln(1.600)),
-    bench: (x, y) => p(`M${x - 14} ${y}v-10M${x + 14} ${y}v-10`, "none", ln(3.600)) + rc(x - 19, y - 14, 38, 6, 2, "#b67a45", ln(2.600)) + rc(x - 19, y - 26, 38, 7, 2, "#b67a45", ln(2.600)), pot: (x, y) => el(x, y - 24, 12, 15, "#7fb457", ln(2.800)) + p(`M${x - 9} ${y - 13}h18l-3 13h-12z`, "#e9e2d6", ln(2.800)), swing: (x, y) => p(`M${x - 18} ${y}l8-44h20l8 44`, "none", ln(4)) + p(`M${x - 6} ${y - 43}v28M${x + 6} ${y - 43}v28`, "none", ln(2)) + rc(x - 9, y - 16, 18, 4, 2, "#b67a45", ln(2.200)), flag: (x, y) => p(`M${x} ${y}v-64`, "none", ln(3.600)) + p(`M${x} ${y - 64}l26 8-26 9z`, "#f7a53a", ln(2.800))
-  };
-  const HO = [["野宿", "fire", "たき火", "lantern", "ランタン"], ["ボロ小屋", "sign", "手づくりの看板", "flower", "小さな花"], ["木造小屋", "post", "郵便受け", "bench", "ベンチ"], ["タイルの家", "flower", "花だん", "lamp", "外灯"], ["小さな一軒家", "tree", "りんごの木", "post", "郵便受け"], ["注文住宅", "swing", "ブランコ", "pot", "植木"], ["ARRCH仕様の家", "pot", "植木", "lamp", "外灯"], ["デザイナーズ邸宅", "lamp", "外灯", "flag", "お祝いの旗"]];
-  const HOUSE = HO.flatMap(h => [h[0], `${h[0]}と${h[2]}`, `${h[0]}と${h[2]}・${h[4]}`]);
-  const homeIn = n => { n = Math.max(1, Math.min(24, n | 0)); const i = Math.floor((n - 1) / 3), e = (n - 1) % 3, h = HO[i]; return `<image href="ie-h${i + 1}.webp" x="${i ? 34 : 24}" y="${i ? 4 : 60}" width="${i ? 200 : 220}" height="${i ? 184 : 128}" preserveAspectRatio="xMidYMax meet"/>${e ? PR[h[1]](24, 190) : ""}${e > 1 ? PR[h[3]](h[3] === "flower" ? 44 : 56, 194) : ""}`; };
-  const home = (n, w = 300) => `<svg class="ieh" style="width:${w}px" viewBox="0 0 300 200" aria-hidden="true">${homeIn(n)}</svg>`;
-
-  /* ホームの場面。ペットは、その子らしい場所にいる。[つばめの足もと, 猫の足もと]（家の絵ごと） */
-  const SPOT = [[[176, 97], [85, 116]], [[118, 35], [160, 74]], [[118, 26], [160, 64]], [[122, 41], [150, 78]], [[167, 43], [146, 86]], [[116, 44], [200, 124]], [[130, 62], [186, 73]], [[126, 56], [80, 75]]];
-  // 足もとが (x, y) に来るように置く。cut は、足もとから上へ隠す高さ
-  const put = (w, n, m, x, y, s, cls = "", sh = 0) => { const [a, b] = art(w, n, m); return `<g transform="translate(${x - s * .5} ${y - s * .976}) scale(${s / 252}) translate(26 50)"><g class="${cls}">${sh ? b : ""}${a}</g></g>`; };
-  const nest = (x, y) => p(`M${x - 17} ${y - 6}q17 9 34 0l-5 10q-12 5-24 0z`, "#a9783f", ln(2.2)) + p(`M${x - 14} ${y - 1}l9 4M${x - 3} ${y}l10 3M${x + 6} ${y - 2}l7-1`, "none", ln(1.4));
-  function scene(h, pet, m, mn, bud) {
-    const i = Math.max(0, Math.min(7, Math.floor((h - 1) / 3))), [b, c] = SPOT[i], z = m === "sleep", X = 28, Y = 14; let s = "";
-    s += p("M11 206q8-60 4-122h15q-3 60 7 122z", "#a9713d", ln(3)) + p("M22 98q18 4 44-4", "none", ln(8)) + p("M22 98q18 4 44-4", "none", 'stroke="#a9713d" stroke-width="3.600" stroke-linecap="round" fill="none"') + `<g transform="translate(-5 -3) scale(1.16)">` + p("M-8 74Q-22 50-2 40-2 14 22 16 48 12 48 38 64 54 46 70 30 82 18 76 4 86-8 74z", "#86bb5c", ln(3)) + p("M4 50q6-6 12 0M26 34q6-6 12 0M24 62q6-6 12 0", "none", 'stroke="#6a9e45" stroke-width="3" stroke-linecap="round" fill="none"') + "</g>";
-    if (pet.owl) s += (pet.owl < 3 ? nest(52, 96) : "") + put("owl", pet.owl, z ? "sleep" : "smile", 53, pet.owl < 3 ? 95 : 97, 56);
-    s += `<g transform="translate(${X} ${Y})">${homeIn(h)}</g>`;
-    if (pet.bird) s += put("bird", pet.bird, z ? "sleep" : "smile", b[0] + X, b[1] + Y - (pet.bird < 3 ? 3 : 0), 54, "ieB") + (pet.bird < 3 ? nest(b[0] + X, b[1] + Y - 2) : "");
-    if (pet.cat) s += pet.cat < 3 && i ? put("cat", pet.cat, "smile", 116, 219, 46, "", 1) : put("cat", pet.cat, pet.cat < 3 ? "smile" : "sleep", c[0] + X, c[1] + Y, 60);
-    if (pet.pig) s += `<g transform="translate(-22 6)">` + el(84, 232, 38, 8, "#a57a52", ln(2.4)) + el(70, 230, 6, 1.800, "#c49a70", N) + put("pig", pet.pig, z ? "sleep" : "proud", 86, 234, 62) + p("M58 232q28 9 54-1-4 9-27 9t-27-8z", "#a57a52", N) + "</g>";
-    if (pet.mole) s += `<g transform="translate(-8 -5)">` + (pet.mole < 3 ? put("mole", pet.mole, "smile", 164, 234, 62) : el(164, 227, 27, 8, "#5d4334", ln(2.4)) + `<svg x="130" y="160" width="68" height="68" viewBox="0 0 68 68" overflow="hidden">${put("mole", pet.mole, z ? "sleep" : "smile", 34, 74, 70, "ieM")}</svg>` + p("M134 229q4-9 12-6 6-6 12 0 6-4 12 1 7-5 12 1 9-2 12 5-6 12-30 12t-30-13z", "#a5835f", ln(2.6)) + el(150, 233, 3, 2, "#86684a", N) + el(176, 235, 3.400, 2, "#86684a", N)) + "</g>";
-    if (bud) s += put(bud[0], bud[1], z ? "sleep" : m === "sad" ? "smile" : m, 242, 221, 68, "", 1);
-    return `<svg class="iesc" viewBox="-12 -16 400 262" aria-hidden="true">${s}${put("main", mn, m, 328, 238, 118, "c-" + m, 1)}</svg>`;
-  }
-  return { WHO, HOUSE, fig, home, scene };
+  // 住む家と場面は ie-site.js が足す
+  return { WHO, fig };
 })();

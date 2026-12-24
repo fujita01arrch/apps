@@ -18,7 +18,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const jd = s => { const d = new Date(s + "T00:00"); return `${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）`; };
 
 function cleanG(x) {
-  const o = { v: 1, q: {}, c: {}, log: {}, fl: {}, memo: {}, mock: [], own: [], tries: [], df: {}, ut: {}, bk: "", exd: null, ex: { name: "一級建築士 学科試験", date: "2027-07-25", tent: true, goal: 0, pass: [11, 11, 16, 16, 13, 94], aim: [15, 15, 25, 25, 20] }, set: { size: 10, mix: true, goal: 30, name: "", anext: true, cdir: "w" }, tm: null, nb: {}, nr: {}, fb: {}, ie: {}, ieR: 0, cb: { n: 0, b: 0 }, last: "", tkS: "" };
+  const o = { v: 1, q: {}, c: {}, log: {}, fl: {}, memo: {}, mock: [], own: [], tries: [], df: {}, ut: {}, bk: "", exd: null, ex: { name: "一級建築士 学科試験", date: "2027-07-25", tent: true, goal: 0, pass: [11, 11, 16, 16, 13, 94], aim: [15, 15, 25, 25, 20] }, set: { size: 10, mix: true, goal: 30, name: "", anext: true, cdir: "w" }, tm: null, nb: {}, nr: {}, fb: {}, ie: {}, ieR: 0, lf: ["", 0], cb: { n: 0, b: 0 }, last: "", tkS: "" };
   if (!x || typeof x !== "object") return o;
   const id = k => k.length < 80 && !["__proto__", "constructor", "prototype"].includes(k);
   for (const [k, r] of Object.entries(x.q || {})) if (id(k) && Array.isArray(r) && int(r[0], 1, 6) && isD(r[1]) && int(r[2], 1, 1e6) && int(r[3], 0, r[2])) o.q[k] = [r[0], r[1], r[2], r[3], r[4] ? 1 : 0, isD(r[5]) ? r[5] : r[1], isD(r[6]) ? r[6] : ""];
@@ -45,7 +45,8 @@ function cleanG(x) {
   for (const [k, n] of Object.entries(x.nb || {})) if (/^n-[\w-]{3,76}$/.test(k) && n && typeof n.t === "string" && typeof n.url === "string" && /^https?:\/\//.test(n.url)) o.nb[k] = { id: k, ...Object.fromEntries(["c", "k", "t", "b", "w", "co", "p", "url", "by", "add"].map(i => [i, String(n[i] ?? "").slice(0, 1200)])), c: n.c === "arch" ? "arch" : "local", p: isD(n.p) ? n.p : day(), ...(n.ev && typeof n.ev === "object" ? { ev: { s: isD(n.ev.s) ? n.ev.s : "", e: isD(n.ev.e) ? n.ev.e : "", at: String(n.ev.at || "").slice(0, 80) } } : {}) };
   for (const k of Object.keys(x.nr || {})) if (/^n-[\w-]{3,76}$/.test(k)) o.nr[k] = 1;
   for (const k of Object.keys(x.fb || {})) if (/^[a-z]{2,10}$/.test(k)) o.fb[k] = 1;
-  for (const [k, n] of Object.entries(x.ie || {})) if (/^[a-z]{2,6}$/.test(k) && int(n, 1, 30)) o.ie[k] = n;   // いえまると仲間の、育った段階
+  for (const [k, n] of Object.entries(x.ie || {})) if (/^[a-z]{2,6}$/.test(k) && int(n, 1, k === "site" ? 200 : 30)) o.ie[k] = n;   // いえまると仲間の、育った段階
+  if (Array.isArray(x.lf) && FIELDS.includes(x.lf[0]) && int(x.lf[1], 0, 1e14)) o.lf = [x.lf[0], x.lf[1]];   // 最後に解いた分野
   if (int(x.ieR, 0, 1e14)) o.ieR = x.ieR;   // 最後に記録を消した時刻
   if (int(x.cb?.n, 0, 1e6) && int(x.cb?.b, 0, 1e6)) o.cb = { n: x.cb.n, b: Math.max(x.cb.n, x.cb.b) }; if (typeof x.last === "string") o.last = x.last.slice(0, 200); if (isD(x.tkS)) o.tkS = x.tkS;
   if (x.tm && FIELDS.includes(x.tm.s) && KINDS.includes(x.tm.k) && Number.isFinite(x.tm.t)) o.tm = { s: x.tm.s, k: x.tm.k, t: x.tm.t, p: Object.fromEntries(Object.entries(x.tm.p || {}).filter(([i, n]) => { const [d, s, k] = i.split("|"); return isD(d) && FIELDS.includes(s) && KINDS.includes(k) && int(n, 0, 1e6); })) };
