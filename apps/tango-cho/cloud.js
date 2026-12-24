@@ -54,6 +54,8 @@ const CLOUD = (() => {
     const o = merge(B_, c(m), T_), g = o.G; if (g?.exd && g.tries?.some(x => x.k === g.exd.t0)) g.exd = null;                       // 採点ずみの回は、途中に戻さない
     // いえまるの段階は、下がらない。最後に「記録を消す」をしたあとの分だけを比べ、キーごとに大きい方を取る
     if (g) { const l = [B_.G, m.G, T_.G].filter(Boolean), z = Math.max(...l.map(x => +x.ieR || 0)), e = {}; for (const x of l) if ((+x.ieR || 0) === z) for (const k in x.ie || {}) e[k] = Math.max(e[k] || 0, +x.ie[k] || 0); g.ieR = z; g.ie = e; g.lf = l.filter(x => (+x.ieR || 0) === z).map(x => x.lf).filter(Array.isArray).sort((a, b) => b[1] - a[1])[0] || ["", 0]; }
+    // 読んだニュースは、減らさない（片方の古い控えが「消した」と受け取られて、未読に戻るのを防ぐ）。解いた記録も、記録を消していないかぎり残す（自分で作った問題は消せる）
+    if (g) { const l = [B_.G, m.G, T_.G].filter(Boolean); if (l.every(x => (+x.ieR || 0) === (+g.ieR || 0))) { g.nr = Object.assign({}, ...l.map(x => x.nr || {})); for (const f of ["q", "c", "pk"]) for (const x of [B_.G, m.G, T_.G]) for (const k in x?.[f] || {}) if (!k.startsWith("own") && (f !== "pk" || g.q?.[k] || g.c?.[k])) (g[f] ??= {})[k] ??= x[f][k]; } }
     if (g?.tries) { const seen = new Set(); g.tries = g.tries.filter(x => !x.k || !seen.has(x.k) && seen.add(x.k)); } return o;     // 同じ回を2台で採点したら、1回にする
   }
   const BASE = "tango-cho-base"; let base = { v: 0, d: null }, timer = null, busy = false, live = false, state = "", dirty = false;

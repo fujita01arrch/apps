@@ -14,8 +14,8 @@ const int = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
 const strip = h => { const t = document.createElement("template"); t.innerHTML = h; return t.content.textContent; };
 const secs = n => { const m = Math.round(n / 60); return m < 60 ? `${m}分` : `${Math.floor(m / 60)}時間${m % 60 ? m % 60 + "分" : ""}`; };
 const hrs = n => (n / 3600).toFixed(n < 36000 ? 1 : 0);
-// 割合は小数第2位まで。0.1%未満は、少し解いても動くのが見えるように第3位まで（切り捨て。全部覚えるまで100にしない。0より大きければ0にしない）
-const dcm = v => v > 0 && v < .1 ? 3 : 2, pct = (a, b) => { if (!b || !(a > 0)) return 0; const v = a * 100 / b, k = 10 ** dcm(v); return Math.max(1 / k, Math.floor(v * k + 1e-6) / k); }, p2 = v => v.toFixed(dcm(v));
+// 割合は整数（切り捨て。0より大きければ1から）
+const dcm = () => 0, pct = (a, b) => !b || !(a > 0) ? 0 : Math.max(1, Math.floor(a * 100 / b + 1e-6)), p2 = v => String(Math.floor(v));
 const jd = s => { const d = new Date(s + "T00:00"); return `${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）`; };
 
 function cleanG(x) {
@@ -46,7 +46,7 @@ function cleanG(x) {
   for (const [k, n] of Object.entries(x.nb || {})) if (/^n-[\w-]{3,76}$/.test(k) && n && typeof n.t === "string" && typeof n.url === "string" && /^https?:\/\//.test(n.url)) o.nb[k] = { id: k, ...Object.fromEntries(["c", "k", "t", "b", "w", "co", "p", "url", "by", "add"].map(i => [i, String(n[i] ?? "").slice(0, 1200)])), c: n.c === "arch" ? "arch" : "local", p: isD(n.p) ? n.p : day(), ...(n.ev && typeof n.ev === "object" ? { ev: { s: isD(n.ev.s) ? n.ev.s : "", e: isD(n.ev.e) ? n.ev.e : "", at: String(n.ev.at || "").slice(0, 80) } } : {}) };
   for (const k of Object.keys(x.nr || {})) if (/^n-[\w-]{3,76}$/.test(k)) o.nr[k] = 1;
   for (const k of Object.keys(x.fb || {})) if (/^[a-z]{2,10}$/.test(k)) o.fb[k] = 1;
-  for (const [k, n] of Object.entries(x.ie || {})) if (/^[a-z]{2,6}$/.test(k) && int(n, 1, k.startsWith("site") ? 200 : 30)) o.ie[k] = n;   // いえまると仲間の、育った段階
+  for (const [k, n] of Object.entries(x.ie || {})) if (/^[a-z]{2,6}$/.test(k) && int(n, 1, /^dn[a-o]$/.test(k) ? 99991231 : /^sc[a-o]$/.test(k) ? 1e7 : k.startsWith("site") ? 200 : 30)) o.ie[k] = n;   // いえまると仲間の、育った段階
   // 報告した問題。q=問題の番号、k=どこが、n=ひとこと、x=問題文の頭、st 0=まだ 1=直した 2=直さなかった、m=結果、sn=結果を見た
   const rs = new Set(); for (const r of Array.isArray(x.rp) ? x.rp.slice(-500) : []) if (r && /^r[a-z0-9]{3,40}$/.test(r.id) && !rs.has(r.id) && typeof r.q === "string" && isD(r.d)) { rs.add(r.id); const t = (v, n) => String(v ?? "").slice(0, n); o.rp.push({ id: r.id, q: t(r.q, 80), v: t(r.v, 4), k: t(r.k, 60), n: t(r.n, 300), x: t(r.x, 160), d: r.d, st: int(r.st, 0, 2) ? r.st : 0, m: t(r.m, 300), sn: r.sn ? 1 : 0 }); }
   for (const [k, n] of Object.entries(x.pk || {})) if ((o.q[k] || o.c[k]) && int(n, 1, 6)) o.pk[k] = n;
@@ -181,7 +181,7 @@ const xh = (title, right) => `<header class="nav"><button class="gb" data-a="qui
 const FLAG = I('<path d="M6 21V4h12l-2.5 4.5L18 13H6"/>');
 const allNew = () => SUBJ.flatMap(s => [...units(s, "smart"), ...units(s, "select")].flatMap(uq)).filter(i => !G.q[i]);
 // 試験45日前までに、○×とセレクト過去問をひと通り終える1日の量
-const quota = () => { const x = daysTo(G.ex.date), d = x > 45 ? x - 45 : x, n = allNew().length; return n ? Math.ceil((n + newToday()) / Math.max(1, d)) : 0; };
+const quota = () => { const x = daysTo(G.ex.date), d = x > 45 ? x - 45 : x, n = allNew().length; return n ? Math.ceil((n + newToday()) / Math.max(1, d) * 7 / 6) : 0; };   // 週に1日は休む計算
 const newToday = () => Object.entries(G.q).filter(([k, r]) => r[6] === day() && !k.includes("#") && ["smart", "select"].includes(BYID[k.split("-")[0]]?.g)).length;
 
 const export0 = A.export; A.export = () => { const t = G.tm, L = JSON.stringify(G.log); G.tm = null; for (const [i, n] of Object.entries(t?.p || {})) { const [d, s, k] = i.split("|"); addLog(d, s, k, n); } G.bk = day(); export0(); G.tm = t; G.log = JSON.parse(L); saveG(); render(); };
@@ -244,7 +244,7 @@ Object.assign(V, {
       <p class="sub" style="margin-top:12px;font-size:13px">色が濃いほど長く勉強した日（薄い 45分未満、中 2時間未満、濃い 2時間以上）</p></div>
       ${sel ? `<h2>${jd(sel)}</h2><div class="group">${sl ? Object.entries(sl).map(([k, r]) => `<div class="li"><span class="t">${esc(k.replace("|", "・"))}${r[1] ? `<span class="sub">${r[1]}問・正解 ${r[2]}</span>` : ""}</span><span class="v">${secs(r[0])}</span><button class="gi w" style="color:var(--red-t)" data-a="delLog" data-d="${sel}" data-k="${esc(k)}" aria-label="この記録を消す">消す</button></div>`).join("") : `<div class="li"><span class="t sub">記録はありません</span></div>`}</div>` : ""}
       <h2>週ごとの時間</h2><div class="group pad"><div class="cols">${wk.map((w, i) => `<button class="${i === 7 ? "now" : ""}" data-a="pickW" data-d="${w.a}" title="${jd(w.a)}からの1週間 ${secs(w.s)}" aria-label="${jd(w.a)}からの1週間 ${secs(w.s)}">${w.s ? hrs(w.s) : ""}<i style="--v:${w.s / mx * 104}"></i>${i === 7 ? "今週" : +w.a.slice(5, 7) + "/" + +w.a.slice(8)}</button>`).join("")}</div><p class="sub" style="font-size:13px;margin-top:8px">数字は時間。日付は週の月曜日</p></div>
-      <h2>分野ごとの時間</h2><div class="group">${bars(FIELDS, a => a)}</div><h2>勉強の種類ごとの時間</h2><div class="group">${bars(KINDS, (a, b) => b)}</div>${(() => { const l = Object.entries(G.ut).filter(x => x[1]).sort((a, b) => b[1] - a[1]), all = view.ua; return l.length ? `<h2>単元ごとの時間</h2><div class="group">${(all ? l : l.slice(0, 10)).map(([k, n]) => `<div class="li"><span class="t">${esc(unitName(k))}${thin(n / l[0][1] * 100)}</span><span class="v">${secs(n)}</span></div>`).join("")}${l.length > 10 && !all ? `<button class="li act" data-a="utAll"><span class="t">すべての単元を見る（${l.length}）</span></button>` : ""}</div><p class="note">問題と用語をこのアプリで解いた時間です。</p>` : ""; })()}`;
+      <h2>分野ごとの時間</h2><div class="group">${bars(FIELDS, a => a)}</div><h2>勉強の種類ごとの時間</h2><div class="group">${bars(KINDS, (a, b) => b)}</div>${(() => { const l = Object.entries(G.ut).filter(x => x[0] !== "dup").filter(x => x[1]).sort((a, b) => b[1] - a[1]), all = view.ua; return l.length ? `<h2>単元ごとの時間</h2><div class="group">${(all ? l : l.slice(0, 10)).map(([k, n]) => `<div class="li"><span class="t">${esc(unitName(k))}${thin(n / l[0][1] * 100)}</span><span class="v">${secs(n)}</span></div>`).join("")}${l.length > 10 && !all ? `<button class="li act" data-a="utAll"><span class="t">すべての単元を見る（${l.length}）</span></button>` : ""}</div><p class="note">問題と用語をこのアプリで解いた時間です。</p>` : ""; })()}`;
   },
   add() {
     const o = view.o || {};
