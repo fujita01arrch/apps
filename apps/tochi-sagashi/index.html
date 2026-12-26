@@ -209,6 +209,15 @@ svg.map text{pointer-events:none;fill:#1f2733;paint-order:stroke;stroke:#fff;str
 .areaside .tags{display:flex;flex-wrap:wrap;gap:6px}
 .areaside .tag{font-size:.8rem;border:1px solid var(--line2);padding:2px 4px 2px 10px;background:#fff;display:inline-flex;align-items:center;gap:2px}
 .areaside .tag button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:1rem;padding:0 6px;min-height:28px}
+.areaside .tag{max-width:100%}
+.areaside .tag.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.areaside .tag button.tn{color:inherit;font-size:.8rem;padding:2px 0;text-align:left;line-height:1.5;min-width:0}
+.areaside .tag .tm{display:block;font-size:.74rem;color:var(--ink2);overflow-wrap:anywhere}
+.amemo{border:1px solid var(--line2);background:var(--pale);padding:10px 14px 12px;min-height:124px;scroll-margin-top:120px;scroll-margin-bottom:20px}
+.amemo label{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;margin-bottom:6px}
+.amemo label small{font-size:.75rem;color:var(--ink2);margin-left:6px}
+.amemo .sw{width:14px;height:14px;display:inline-block;border:1px solid rgba(0,0,0,.25)}
+.amemo input{width:100%}
 .areaside .tag button:hover{color:var(--ng)}
 .areares{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .areares button{font-size:.82rem;border:1px solid var(--line2);background:#fff;padding:4px 10px;min-height:36px;cursor:pointer}
@@ -289,6 +298,21 @@ footer.ft small{display:block;font-family:var(--min);letter-spacing:.1em;font-si
 .cmpctl legend{padding:0;font-size:.8rem;color:var(--ink2)}
 .cmpctl label{display:flex;align-items:center;gap:8px;min-height:38px;font-size:.9rem;cursor:pointer}
 .cmpctl input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--navy)}
+.ld{border:1px solid var(--line);background:#fff;margin:0 0 12px}
+.ld summary{display:grid;grid-template-columns:2em 1fr auto 1.2em;gap:4px 12px;align-items:center;padding:14px 16px;cursor:pointer;list-style:none}
+.ld summary::-webkit-details-marker{display:none}
+.ld summary::after{content:"＋";color:var(--ink2);text-align:right}
+.ld[open] summary::after{content:"－"}
+.ld summary .lt{font-family:var(--min);font-size:1.15rem;letter-spacing:.06em;overflow-wrap:anywhere}
+.ld summary .ln{font-family:var(--min);font-size:1.15rem;color:var(--navy)}
+.ld summary .lk{font-size:.88rem;color:var(--ink2);text-align:right}
+.ld .ldb{padding:0 16px 14px}
+table.spec{min-width:0;table-layout:fixed;border-top:1px solid var(--line)}
+table.spec tbody th{min-width:0;width:25%;background:var(--pale);border-right:1px solid var(--line);font-weight:500}
+table.spec td{overflow-wrap:anywhere}
+table.spec ul{margin:0;padding:0;list-style:none}
+table.spec li{padding-left:1em;text-indent:-1em}
+@media(max-width:640px){.ld summary{grid-template-columns:1.6em 1fr 1.2em;padding:12px}.ld summary .lk{grid-column:2;grid-row:2;text-align:left}.ld summary::after{grid-column:3;grid-row:1}.ld .ldb{padding:0 0 12px}.ld .ldb .row,.ld .ldb .note{margin-left:12px;margin-right:12px}table.spec tbody th{width:33%;padding:9px 8px}table.spec td{padding:9px 10px}}
 table.cmp{min-width:860px;line-height:1.6}
 table.cmp thead th{min-width:88px;white-space:nowrap}
 table.cmp thead th:first-child{min-width:150px}
@@ -351,6 +375,8 @@ table.cmp .chip{min-height:34px;padding:2px 12px;font-size:.82rem}
 .nd .legend .sw{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
 .nd svg.map{cursor:default}
 .nd .maps .mapbox{margin:8px 0;max-width:640px}
+.nd ul.tmemo{margin:0 0 6px;padding-left:2.4em;font-size:.94em}
+.nd ul.tmemo li{margin:0;break-inside:avoid;overflow-wrap:anywhere}
 @media (max-width:820px){
   .nd .cover{margin:0 -16px 20px;padding:32px 16px 26px} .nd .cover h1{font-size:1.45rem} .nd .cover::before{font-size:3rem}
   .wrap{padding:0 16px 60px} .hero{margin:0 -16px;padding:44px 16px 36px}
@@ -427,8 +453,9 @@ table.cmp .chip{min-height:34px;padding:2px 12px;font-size:.82rem}
 <nav class="tabs noprint" id="tabs" aria-label="手順"><div class="wrap">
   <button data-tab="0" class="on"><i>1</i>準備</button>
   <button data-tab="1"><i>2</i>条件づくり</button>
-  <button data-tab="4"><i>3</i>土地を見る</button>
-  <button data-tab="5"><i>4</i>持ち帰り</button>
+  <button data-tab="13"><i>3</i>候補土地</button>
+  <button data-tab="4"><i>4</i>土地を見る</button>
+  <button data-tab="5"><i>5</i>持ち帰り</button>
   <button data-tab="9" class="so"><i>営業用</i>土地情報</button>
   <button data-tab="10" class="so"><i>営業用</i>進め方ガイド</button>
 </div></nav>
@@ -460,7 +487,7 @@ table.cmp .chip{min-height:34px;padding:2px 12px;font-size:.82rem}
   <div class="card pale"><b>3つの安心</b><ul style="margin:4px 0;padding-left:1.3em"><li>買付は、契約ではありません。</li><li>決めるのは、ご家族です。見送りもあります。返答の目安は、あとで一緒に決めます。</li><li>ARRCHは、土地が決まってから、設計に入ります。土地探しの間は、間取りは出ません。</li></ul></div>
 
   <h2><span class="no">00</span>このツールの使い方</h2>
-  <p class="note">4つのタブに分けています。タブの中は、上から順に進みます（上の小さなボタンで、行き来もできます）。【準備】01　【条件づくり】02〜06　【土地を見る】07・08　【持ち帰り】09・10</p>
+  <p class="note">5つのタブに分けています。タブの中は、上から順に進みます（上の小さなボタンで、行き来もできます）。【準備】01　【条件づくり】02〜06　【候補土地】07　【土地を見る】08・09　【持ち帰り】10・11</p>
   <div class="card">
     <ol style="margin:0;padding-left:1.4em;line-height:2.1">
       <li><b>01 お金の枠</b>：土地予算と、土地以外にかかる金額の目安を、仮に決めます（あとで変えられます）</li>
@@ -469,10 +496,11 @@ table.cmp .chip{min-height:34px;padding:2px 12px;font-size:.82rem}
       <li><b>04 トレードオフ</b>：二択で、「どちらを優先するか」を決めます</li>
       <li><b>05 エリアの色分け</b>：地図の町を、3段階に塗り分けます。町の中の細かい条件は、メモに書きます</li>
       <li><b>06 ペースを決める</b>：返答・現地確認・判断の目安と、見直しの日を、ご家族で決めます</li>
-      <li><b>07 ものさし（点数）</b>：点数のつけ方と、土地の一覧を確かめます</li>
-      <li><b>08 現地で点数をつける</b>：土地を現地で見たあとに、条件を1つずつ、ボタンで入力します</li>
-      <li><b>09 買付までの流れ</b>：土地が出てから買付までの進み方を、くわしく確かめます</li>
-      <li><b>10 お客様用ノート</b>：決めた方針・ものさし・現地で入れた点数を、持ち帰って見返せる1冊にまとめます（印刷・PDF・ファイル）</li>
+      <li><b>07 候補土地</b>：候補の土地の一覧と、土地ごとの物件概要（価格・広さ・接道など）を見ます</li>
+      <li><b>08 ものさし（点数）</b>：点数のつけ方と、土地の一覧を確かめます</li>
+      <li><b>09 現地で点数をつける</b>：土地を現地で見たあとに、条件を1つずつ、ボタンで入力します</li>
+      <li><b>10 買付までの流れ</b>：土地が出てから買付までの進み方を、くわしく確かめます</li>
+      <li><b>11 お客様用ノート</b>：決めた方針・ものさし・現地で入れた点数を、持ち帰って見返せる1冊にまとめます（印刷・PDF・ファイル）</li>
       <li class="so"><b>営業用 土地情報</b>：アットホーム・SUUMOなどのページの文字や、PDFの土地資料を読み取り、土地ごとの確認点を出します（お客様と見る表示では隠れます）</li>
       <li class="so"><b>営業用 進め方ガイド</b>：聞き方・トーク例・案内前の準備・浜松の確認順をまとめています（お客様と見る表示では隠れます）</li>
     </ol>
@@ -482,7 +510,7 @@ table.cmp .chip{min-height:34px;padding:2px 12px;font-size:.82rem}
   <div class="journey">
     <span>条件整理</span><i>▶</i><span>土地情報</span><i>▶</i><span>現地確認</span><i>▶</i><span>点数で判断</span><i>▶</i><span>買付</span><i>▶</i><span>契約</span><i>▶</i><span>ローン本審査</span><i>▶</i><span>決済</span>
   </div>
-  <p class="note">このツールが主に扱うのは「条件整理」から「買付」までです。契約以降の流れは、09で簡単に確認します。</p>
+  <p class="note">このツールが主に扱うのは「条件整理」から「買付」までです。契約以降の流れは、10で簡単に確認します。</p>
   <div class="warn">土地探しの最初の準備では、土地の条件だけでなく、<b>資金計画（土地予算）</b>、<b>情報の入口（どこから土地情報を受け取るか）</b>、<b>判断の期限</b>も一緒に決めます（お金の枠は01、判断の目安は06で扱います）。</div>
   <div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="11">01 お金の枠 へ進む</button></div>
 </section>
@@ -506,7 +534,7 @@ table.cmp .chip{min-height:34px;padding:2px 12px;font-size:.82rem}
   <h2><span class="no">03</span>優先順位をつける</h2>
   <p class="desc">それぞれの条件を4つに分けます。「譲れない」は、満たさない土地は<b>候補から外す</b>条件です。</p>
   <div class="card pale note" style="margin-top:0">
-    <b>譲れない</b>（基準点4・満たさなければ見送り）／<b>重視</b>（基準点4）／<b>あれば嬉しい</b>（基準点3）／<b>譲れる</b>（基準点2）。<br>基準点は、条件の大事さの点数です（大事：4／普通：3／気にしない：2）。
+    <b>譲れない</b>（基準点5・満たさなければ見送り）／<b>重視</b>（基準点4）／<b>あれば嬉しい</b>（基準点3）／<b>譲れる</b>（基準点2）。<br>基準点は、条件の大事さの点数です。
   </div>
   <div id="p2c"></div>
 </section>
@@ -574,10 +602,17 @@ table.cmp .chip{min-height:34px;padding:2px 12px;font-size:.82rem}
   <div id="p6c"></div>
 </section>
 
+<!-- 13 候補土地 -->
+<section class="panel" id="p13">
+  <h2><span class="no">07</span>候補土地</h2>
+  <p class="desc">候補の土地の一覧です。土地の名前を押すと、物件概要が開きます。</p>
+  <div id="p13c"></div>
+</section>
+
 <!-- 4 採点 -->
 <section class="panel" id="p4">
-  <h2><span class="no">07</span>ものさし（点数のつけ方と一覧）</h2>
-  <p class="desc">点数のつけ方と、土地の一覧を確かめます。基準点（03で決めた条件の大事さの点数）×感想点を足して、合計を出します。現地での入力は、「08 現地で点数をつける」で行います。</p>
+  <h2><span class="no">08</span>ものさし（点数のつけ方と一覧）</h2>
+  <p class="desc">点数のつけ方と、土地の一覧を確かめます。基準点（03で決めた条件の大事さの点数）×感想点を足して、合計を出します。現地での入力は、「09 現地で点数をつける」で行います。</p>
   <div class="card pale note" style="margin-top:0">
     感想点：◎ とても良い＝3／○ 良い＝2／△ 普通＝1／× 合わない＝0。評価点＝基準点×感想点。<br>
     「譲れない」条件が×の土地は、点数に関わらず見送りです。<b>すべて「良い」なら、100点換算で約67点</b>です。合格ラインの初期値は、これを少し下回る65点にしています（打合せで変えられます）。点数は判断の目安で、買う・買わないを決めるのは、お客様です。
@@ -587,14 +622,14 @@ table.cmp .chip{min-height:34px;padding:2px 12px;font-size:.82rem}
 
 <!-- 12 現地で点数をつける -->
 <section class="panel" id="p12">
-  <h2><span class="no">08</span>現地で点数をつける</h2>
+  <h2><span class="no">09</span>現地で点数をつける</h2>
   <p class="desc">土地を現地で見たあとに、条件を1つずつ、感想のボタンで入力します。押すと、次の条件に進みます。点数は目安です。決めるのは、ご家族です。間違えたときは、「前へ」で戻って押し直せます。点数を消すときは、「この点数を消す」を押します。最後まで入れると、土地の比較表が出ます。</p>
   <div id="p12c"></div>
 </section>
 
 <!-- 5 買付までの流れ -->
 <section class="panel" id="p5">
-  <h2><span class="no">09</span>買付までの流れ（くわしい版）</h2>
+  <h2><span class="no">10</span>買付までの流れ（くわしい版）</h2>
   <p class="desc">いつ何をするかを先に知っておくと、迷わず、落ち着いて進められます。</p>
   <div class="warn">期間や手続きは、公開されている解説にもとづく<b>目安</b>です。不動産会社・売主・銀行によって変わるため、案件ごとに、担当と確認します。</div>
   <div class="card pale"><b>ARRCHの家づくり：土地が決まってから、設計に入ります。</b><br>土地探しの間は、間取りは出ません。土地を見るときは、建てられる大きさの目安（建ぺい率・容積率から計算）で考えます。</div>
@@ -609,7 +644,7 @@ table.cmp .chip{min-height:34px;padding:2px 12px;font-size:.82rem}
 <!-- 7 お客様用ノート -->
 <section class="panel" id="p7">
   <div class="noprint">
-    <h2><span class="no">10</span>お客様用ノート</h2>
+    <h2><span class="no">11</span>お客様用ノート</h2>
     <p class="desc">打合せで決めた方針を、お客様が持ち帰って、あとから見返せる資料にします。誰と話すときも、このノートに戻れるように、方針と確かめる質問を1つにまとめ、入れる項目は下で選べます。</p>
     <div class="card pale">
       <div class="grid2">
@@ -659,8 +694,8 @@ function fmtD(d){ return (d.getMonth()+1) + '/' + d.getDate() + '（' + '日月�
 function addDays(d, n){ var r = new Date(d); r.setDate(r.getDate() + n); return r; }
 
 /* ---- 設定 ---- */
-// 条件の4段階。基準点は「大事:4／普通:3／気にしない:2」
-var LEVELS = { must:{label:'譲れない', w:4}, high:{label:'重視', w:4}, nice:{label:'あれば嬉しい', w:3}, give:{label:'譲れる', w:2} };
+// 条件の4段階。基準点は「譲れない:5／重視:4／あれば嬉しい:3／譲れる:2」
+var LEVELS = { must:{label:'譲れない', w:5}, high:{label:'重視', w:4}, nice:{label:'あれば嬉しい', w:3}, give:{label:'譲れる', w:2} };
 var LEVEL_ORDER = ['must','high','nice','give'];
 // 感想点：「とても良い3／良い2／普通1」。見送りの判定用に「合わない0」を足しています
 var GRADES = [['◎','とても良い',3],['○','良い',2],['△','普通',1],['×','合わない',0]];
@@ -741,7 +776,7 @@ var STEPS = [
    pt:'良い土地は、他の人にも見えていて、先に決まることもあります。返答の期限は、生活の都合に合わせて、先に決めておきます。'},
   {t:'現地確認', when:'情報から1週間前後（目安）',
    cust:['時間帯を変えて周辺を見る（日当たり・音・人通り）'],
-   us:['現地で一緒に確認する','感想が新しいうちに、現地で点数をつける（08）'],
+   us:['現地で一緒に確認する','感想が新しいうちに、現地で点数をつける（09）'],
    pt:'時間帯を変えて見ると、日当たりや音の印象が変わります。家族で話し合う時間が必要なら、期限は延ばして構いません。'},
   {t:'買付の判断', when:'現地確認から数日（相談して決める）',
    cust:['合格ライン以上で、譲れない条件が満たされているか、確かめる','買付の条件を決める（希望価格・手付金・契約の希望日など）'],
@@ -786,12 +821,14 @@ var ID_RE = /^[a-z0-9]{1,16}$/;
 function str(v, n){ return (typeof v === 'string') ? v.slice(0, n || 200) : ''; }
 function numOr(v, lo, hi, d){ var n = Number(v); return (v !== '' && v != null && isFinite(n) && n >= lo && n <= hi) ? n : d; }
 var LAND_NUM = ['price','area','bcr','far','roadW','x_zousei','x_water','x_kaitai','x_jiban','x_other'];
-var LAND_STR = ['name','url','src','zone','areaClass','chimoku','road','infra','cond','deal','delivery','access','note','rights','genkyo','checked'];
+var LAND_STR = ['name','url','src','zone','areaClass','chimoku','road','infra','cond','deal','delivery','access','note','rights','genkyo','checked','fee','bikou','school','hope','confirm','off'];
+var LAND_LEN = { url:500, note:300, road:300, bikou:300, confirm:400 };
+function landLen(k){ return LAND_LEN[k] || 120; }
 // お客様用ノートの項目（PDF・印刷に入れるかを選ぶ単位）。S.note.parts には、手で選んだものだけを残す
 var PART_KEYS = ['policy','quick','mind','conds','pairs','wait','area','ruler','lands','skips','asks','promise','flow'];
 function defaultState(){
   return { meta:{customer:'', staff:'', date:todayStr()}, conds:[], pairs:{}, areas:{}, cands:[], lineA:DEF_A, lineB:DEF_B,
-    note:{motto:'', staff:'', parts:{}}, cost:{rent:'', months:''}, waitOpts:[], budget:{total:'', other:''}, areaNote:'',
+    note:{motto:'', staff:'', parts:{}}, cost:{rent:'', months:''}, waitOpts:[], budget:{total:'', other:''}, areaNote:'', areaMemo:{},
     rules:{reply:'2日以内を目安', visit:'1週間前後を目安', decide:'現地確認から数日を目安'},
     plan:{start:todayStr(), months:3}, skips:[], lands:[], landBudget:'', landSel:'', cmp:{scope:'all', off:[]} };
 }
@@ -812,6 +849,8 @@ function cleanState(o){
   PAIRS.forEach(function(q){ var v = Number(pr[q.id]); if (v >= 1 && v <= 5 && v === Math.floor(v)) d.pairs[q.id] = v; });
   var ar = (o.areas && typeof o.areas === 'object') ? o.areas : {};
   Object.keys(ar).slice(0, 2000).forEach(function(k){ var v = Number(ar[k]); if (k.indexOf('|') > 0 && k.length < 60 && (v === 1 || v === 2 || v === 3)) d.areas[k] = v; });
+  var am = (o.areaMemo && typeof o.areaMemo === 'object') ? o.areaMemo : {};
+  Object.keys(am).slice(0, 2000).forEach(function(k){ var v = str(am[k], 100); if (k.indexOf('|') > 0 && k.length < 60 && v.trim()) d.areaMemo[k] = v; });
   d.cands = (Array.isArray(o.cands) ? o.cands : []).slice(0, 6).filter(function(c){ return c && typeof c === 'object' && ID_RE.test(c.id || ''); })
     .map(function(c){
       var rt = {}, src = (c.ratings && typeof c.ratings === 'object') ? c.ratings : {};
@@ -826,7 +865,7 @@ function cleanState(o){
   d.skips = (Array.isArray(o.skips) ? o.skips : []).slice(0, 200).filter(function(s){ return s && typeof s === 'object' && ID_RE.test(s.id || ''); })
     .map(function(s){ return { id:s.id, name:str(s.name, 80), reasons:(Array.isArray(s.reasons) ? s.reasons : []).filter(function(x){ return REASONS.indexOf(x) >= 0; }), note:str(s.note, 200), date:str(s.date, 12) }; });
   d.lands = (Array.isArray(o.lands) ? o.lands : []).slice(0, 12).filter(function(l){ return l && typeof l === 'object' && ID_RE.test(l.id || ''); })
-    .map(function(l){ var x = { id:l.id }; LAND_STR.forEach(function(k){ x[k] = str(l[k], k === 'note' ? 300 : 120); }); LAND_NUM.forEach(function(k){ x[k] = numOr(l[k], 0, 1e9, ''); }); return x; });
+    .map(function(l){ var x = { id:l.id }; LAND_STR.forEach(function(k){ x[k] = str(l[k], landLen(k)); }); LAND_NUM.forEach(function(k){ x[k] = numOr(l[k], 0, 1e9, ''); }); return x; });
   d.landBudget = numOr(o.landBudget, 0, 1e9, '');
   d.landSel = ID_RE.test(o.landSel || '') ? o.landSel : '';
   var bd = o.budget || {}; d.budget = { total:numOr(bd.total, 0, 1e9, ''), other:numOr(bd.other, 0, 1e9, '') };
@@ -1015,6 +1054,8 @@ try { MAPDATA = JSON.parse(document.getElementById('mapdata').textContent); } ca
 var WARDS = ['中央区','浜名区','天竜区','磐田市','掛川市','袋井市'].filter(function(w){ return MAPDATA.wards && MAPDATA.wards[w]; });
 var VIEW = {};
 var areaWard = WARDS[0], areaBrush = 1, areaQuery = '';
+var areaSel = '';   // メモを書く町（塗った町か、町名を押した町）。色を外してもメモは残し、塗り直すとまた出る
+function memoOf(k){ return String(S.areaMemo[k] || '').trim(); }
 function areaKey(w, n){ return w + '|' + n; }
 function shortName(n){ return n.replace(/^(舞阪町|雄踏町|三ヶ日町|引佐町|細江町|二俣町|佐久間町|春野町|龍山町|水窪町|横山町)/, '') || n; }
 function levelOf(k){ var l = S.areas[k]; return (l === 1 || l === 2 || l === 3) ? l : 0; }
@@ -1119,19 +1160,31 @@ function paintArea(k){
   if (areaBrush === 0) delete S.areas[k];
   else if (cur === areaBrush) delete S.areas[k];
   else S.areas[k] = areaBrush;
+  areaSel = levelOf(k) ? k : '';
   save();
   var box = $('#mapbox'); if (box && box._api) box._api.recolor();
   renderAreaSide();
 }
 function areaCounts(){ var c = [0, 0, 0, 0]; Object.keys(S.areas).forEach(function(k){ if (findTown(k)) c[levelOf(k)]++; }); return c; }
+function renderAreaMemo(){
+  var el = $('#areaMemo'); if (!el) return;
+  var k = areaSel, l = k && findTown(k) ? levelOf(k) : 0;
+  if (!l){ el.innerHTML = '<b>町ごとのメモ</b><p class="note" style="margin:2px 0 0">町に色を塗るか、色を塗った町の名前を押すと、その町のメモを書けます（例：北側が良い）。お客様用ノートにも出ます。</p>'; return; }
+  var a = k.split('|');
+  el.innerHTML = '<label for="amemo"><i class="sw" style="background:' + AREA_LEVELS[l-1].c + '"></i><b>' + esc(a[1]) + '</b>のメモ<small>' + esc(a[0]) + '・' + l + ' ' + esc(AREA_LEVELS[l-1].name) + '</small></label>' +
+    '<input type="text" id="amemo" maxlength="100" data-amemo="' + esc(k) + '" value="' + esc(S.areaMemo[k] || '') + '" placeholder="例：北側が良い">' + '<p class="note" style="margin:4px 0 0">お客様用ノートにも出ます。</p>';
+}
 function renderAreaSide(){
+  renderAreaMemo(); renderAreaTags();
+}
+function renderAreaTags(){
   var el = $('#areaSide'); if (!el) return;
   var cnt = areaCounts();
   el.innerHTML = AREA_LEVELS.map(function(L){
     var keys = Object.keys(S.areas).filter(function(k){ return S.areas[k] === L.id && findTown(k); }).sort();
     return '<div class="lvblock"><h4><span class="sw" style="background:' + L.c + '"></span>' + L.id + ' ' + esc(L.name) + '<small>' + cnt[L.id] + '町</small></h4>' +
       '<div class="note" style="margin-bottom:6px">' + esc(L.desc) + '</div><div class="tags">' +
-      (keys.length ? keys.map(function(k){ var a = k.split('|'); return '<span class="tag">' + esc((a[0] === areaWard ? '' : a[0].replace(/[区市]$/, '') + '・') + shortName(a[1])) + '<button aria-label="「' + esc(a[1]) + '」の色を外す" data-act="unarea" data-k="' + esc(k) + '">×</button></span>'; }).join('') : '<span class="note">まだありません</span>') +
+      (keys.length ? keys.map(function(k){ var a = k.split('|'); return '<span class="tag' + (k === areaSel ? ' on' : '') + '"><button class="tn" data-act="areaMemo" data-k="' + esc(k) + '" aria-label="「' + esc(a[1]) + '」のメモを書く"><span class="tw">' + esc((a[0] === areaWard ? '' : a[0].replace(/[区市]$/, '') + '・') + shortName(a[1])) + '</span>' + (memoOf(k) ? '<span class="tm">' + esc(memoOf(k)) + '</span>' : '') + '</button><button aria-label="「' + esc(a[1]) + '」の色を外す" data-act="unarea" data-k="' + esc(k) + '">×</button></span>'; }).join('') : '<span class="note">まだありません</span>') +
       '</div></div>';
   }).join('');
 }
@@ -1142,10 +1195,10 @@ function render8(){
   var h = '<div class="maptool"><div><span class="k">区・市</span><div class="seg">' + WARDS.map(function(w){ return '<button data-act="setWard" data-w="' + w + '" aria-pressed="' + (w === areaWard) + '">' + w + '</button>'; }).join('') + '</div></div>' +
     '<div><span class="k">塗る色（町をタップ）</span><div class="seg">' + AREA_LEVELS.map(function(L){ return '<button data-act="setBrush" data-lv="' + L.id + '" aria-pressed="' + (areaBrush === L.id) + '"><span class="sw" style="background:' + L.c + '"></span>' + L.id + ' ' + esc(L.name) + '</button>'; }).join('') +
     '<button data-act="setBrush" data-lv="0" aria-pressed="' + (areaBrush === 0) + '">消す</button></div></div></div>';
-  h += '<div class="maplayout"><div><div class="mapbox" id="mapbox"></div><div class="mapcap">地図の上を指でなぞると、地図が動きます（ページを動かすときは、地図の外をなぞります）。拡大・縮小は、＋－のボタン、2本指、またはCtrl＋ホイール。拡大すると町名が出ます。町をタップすると色がつき、同じ色でもう一度タップすると外れます。</div></div>' +
-    '<div class="areaside"><div class="maptool" style="margin-top:0"><div style="width:100%"><span class="k">町の名前で探す</span><input type="text" id="areaSearch" aria-label="町の名前で探す" placeholder="例：佐鳴台、内野" value="' + esc(areaQuery) + '"><div class="areares" id="areaRes"></div></div></div><div id="areaSide"></div>' +
+  h += '<div class="maplayout"><div><div class="mapbox" id="mapbox"></div><div class="mapcap">地図の上を指でなぞると、地図が動きます（ページを動かすときは、地図の外をなぞります）。拡大・縮小は、＋－のボタン、2本指、またはCtrl＋ホイール。拡大すると町名が出ます。町をタップすると色がつき、同じ色でもう一度タップすると外れます。塗った町のメモを直すときは、一覧の町の名前を押します。</div></div>' +
+    '<div class="areaside"><div class="amemo" id="areaMemo"></div><div class="maptool" style="margin-top:12px"><div style="width:100%"><span class="k">町の名前で探す</span><input type="text" id="areaSearch" aria-label="町の名前で探す" placeholder="例：佐鳴台、内野" value="' + esc(areaQuery) + '"><div class="areares" id="areaRes"></div></div></div><div id="areaSide"></div>' +
     '<button class="btn sub2 sm noprint" data-act="clearAreas">色をすべて外す</button></div></div>' +
-    '<h3>エリアのメモ</h3><p class="note" style="margin-top:-4px">町の中の細かい条件（例：〇〇町の中でも、〇〇川より北が良い）を、まとめて書きます。</p><textarea id="areaNote" aria-label="エリアのメモ" maxlength="800" placeholder="例：〇〇町は、〇〇川より北が良い。〇〇小学校区は、できれば外したくない。">' + esc(S.areaNote) + '</textarea>' +
+    '<h3>エリア全体のメモ</h3><p class="note" style="margin-top:-4px">学区や通勤など、いくつもの町にかかわる条件を書きます。町ごとの細かい条件は、上の「町ごとのメモ」に書きます。</p><textarea id="areaNote" aria-label="エリア全体のメモ" maxlength="800" placeholder="例：〇〇小学校区は、できれば外したくない。">' + esc(S.areaNote) + '</textarea>' +
     '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="6">06 ペースを決めるへ進む</button></div>';
   $('#p8c').innerHTML = h;
   var box = $('#mapbox');
@@ -1213,7 +1266,8 @@ function parseLand(raw){
   // 区域
   if (/市街化調整区域/.test(t)) put('areaClass', '市街化調整区域');
   else if (/市街化区域/.test(t)) put('areaClass', '市街化区域');
-  else if (/非線引き|都市計画区域外|都市計画区域\s*(?:外|なし)/.test(t)) put('areaClass', '都市計画区域外・非線引き');
+  else if (/非線引き?/.test(t)) put('areaClass', '非線引き区域');
+  else if (/都市計画区域外|都市計画区域\s*(?:外|なし)/.test(t)) put('areaClass', '都市計画区域外');
   // 地目
   m = t.match(/地目[\s:：]*(宅地|雑種地|山林|原野|公衆用道路|田|畑|その他)/);
   if (m) put('chimoku', m[1]);
@@ -1240,9 +1294,10 @@ function parseLand(raw){
   else if (/建築条件付/.test(t)) put('cond', 'あり');
   else if (/建築条件なし/.test(t)) put('cond', 'なし');
   // そのほか
-  m = t.match(/取引態様[\s:：]*(専属専任媒介|専任媒介|一般媒介|売主|仲介|代理|媒介)/); if (m) put('deal', m[1]);
+  m = t.match(/取引態様[\s:：]*(専属専任媒介|専任媒介|一般媒介|売主代理|販売代理|売主|仲介|代理|媒介)/); if (m) put('deal', m[1]);
   m = t.match(/(?:引渡し?時期|引き渡し時期|引渡し|引き渡し)[\s:：]*([^\n]{2,24})/); if (m) put('delivery', cutLabel(m[1]));
   m = t.match(/(?:交通|最寄駅|最寄り駅)[\s:：]*([^\n]{3,70})/); if (m) put('access', cutLabel(m[1]));
+  m = t.match(/(?:小学校区|通学区域?|学区)[ \t]*[:：\s][\s:：]*([^\n]{2,40})/); if (m && /小|中|学校/.test(m[1]) && !/探す|検索/.test(m[1])) put('school', cutLabel(m[1]));
   m = t.match(/土地権利[\s:：]*(所有権|借地権|[^\s\n]{2,8})/); if (m) put('rights', m[1]);
   m = t.match(/現況[\s:：]*(更地|古家あり|古家付き?|建物あり|[^\s\n]{1,6})/); if (m) put('genkyo', m[1]);
   // 所在地
@@ -1258,7 +1313,15 @@ function assessLand(L, budget, other){
   if (area) d.tsubo = area * 0.3025;
   if (price && d.tsubo) d.unit = price / d.tsubo;
   if (area && Number(L.bcr) > 0) d.build = area * Number(L.bcr) / 100;
-  if (area && Number(L.far) > 0) d.floor = area * Number(L.far) / 100;
+  // 前面道路（いちばん広い道路）が12m未満のときは、幅員×0.4（住居系）・×0.6（商業・工業系）の容積率と、小さいほうを使う。4m未満は、後退して4mになるとみなす
+  var wd = [], wre = /(?:幅員|道路幅|道幅)\s*約?\s*([0-9]+(?:\.[0-9]+)?)\s*m/g, wm, rt = normText(L.road || '');
+  while ((wm = wre.exec(rt)) !== null) wd.push(Number(wm[1]));
+  if (Number(L.roadW) > 0) wd.push(Number(L.roadW));
+  d.roadMax = wd.length ? Math.max.apply(null, wd) : null;
+  var far = Number(L.far) > 0 ? Number(L.far) : null, zn = normText(L.zone || ''), k = /住居/.test(zn) ? 40 : /商業|工業/.test(zn) ? 60 : null;
+  if (far && d.roadMax && d.roadMax < 12 && k){ var cap = Math.round(Math.max(d.roadMax, 4) * k * 10) / 10; if (cap < far){ far = cap; d.roadCap = cap; } }
+  d.floorOpen = !!far && !d.roadCap && (!d.roadMax || (d.roadMax < 12 && !k));   // 道路による制限を計算できない
+  if (area && far) d.floor = area * far / 100;
   var extra = 0, hasExtra = false;
   ['x_zousei','x_water','x_kaitai','x_jiban','x_other'].forEach(function(k){ if (Number(L[k]) > 0){ extra += Number(L[k]); hasExtra = true; } });
   d.extra = extra; d.total = price ? price + extra : null;
@@ -1293,9 +1356,11 @@ var landMsg = null;
 var LAND_FIELDS = [
   ['name','物件名・所在地','text'], ['price','価格（万円）','num'], ['area','土地面積（㎡）','num'],
   ['zone','用途地域','text'], ['areaClass','区域（市街化区域・調整区域など）','text'], ['chimoku','地目','text'],
-  ['bcr','建ぺい率（%）','num'], ['far','容積率（%）','num'], ['road','接道の状況','text'],
+  ['bcr','建ぺい率（%）','num'], ['far','容積率（%）','num'], ['road','接道の状況（方角・公道か私道か・幅員・間口。道路ごとに改行）','area'],
   ['roadW','前面道路の幅員（m）','num'], ['infra','設備（上下水道・ガス）','text'], ['cond','建築条件（あり／なし）','text'],
-  ['deal','取引態様','text'], ['access','交通','text'], ['delivery','引渡し時期','text'], ['genkyo','現況','text'], ['note','メモ','text']
+  ['deal','取引態様','text'], ['access','交通','text'], ['delivery','引渡条件・時期（例：更地渡し）','text'], ['genkyo','現況（例：更地）','text'],
+  ['school','学区（例：城北小・北中）','text'], ['hope','ご希望のエリアとの関係（例：外側）','text'], ['fee','仲介手数料（空欄なら、価格から上限を計算）','text'],
+  ['bikou','備考（お客様にも見えます）','area'], ['confirm','確認事項（1行に1つ。空欄なら、読み取った内容から自動で出します。お客様にも見えます）','area'], ['note','社内メモ（候補土地の一覧には出ません）','text']
 ];
 var LAND_EXTRA = [['x_zousei','造成（万円）'], ['x_water','水道引込（万円）'], ['x_kaitai','解体（万円）'], ['x_jiban','地盤改良（万円）'], ['x_other','その他の費用（万円）']];
 function newLand(f){
@@ -1313,7 +1378,7 @@ function landKpis(L){
   return { a:a, html:'<div class="kpis"><div class="kpi"><div class="k">坪数</div><div class="v">' + fmt(a.tsubo, 1) + '<small> 坪</small></div></div>' +
     '<div class="kpi"><div class="k">坪単価</div><div class="v">' + fmt(a.unit, 1) + '<small> 万円</small></div></div>' +
     '<div class="kpi"><div class="k">建築面積の上限（建ぺい率）</div><div class="v">' + fmt(a.build, 1) + '<small> ㎡</small></div></div>' +
-    '<div class="kpi"><div class="k">延べ床面積の上限（容積率）</div><div class="v">' + fmt(a.floor, 1) + '<small> ㎡</small></div></div>' +
+    '<div class="kpi"><div class="k">延べ床面積の上限（容積率・道路の幅）</div><div class="v">' + fmt(a.floor, 1) + '<small> ㎡</small></div></div>' +
     '<div class="kpi"><div class="k">土地にかかる金額（土地の価格＋追加費用）</div><div class="v">' + fmt(a.total, 0) + '<small> 万円</small></div></div>' +
     '<div class="kpi"><div class="k">土地予算との差額（＋は残り／−は超える分）</div><div class="v">' + (a.diff == null ? '―' : (a.diff >= 0 ? '＋' : '−') + fmt(Math.abs(a.diff), 0)) + '<small> 万円</small></div></div>' +
     '<div class="kpi"><div class="k">この土地での総額の目安（土地にかかる金額＋土地以外にかかる金額）</div><div class="v">' + fmt(a.grand, 0) + '<small> 万円</small></div></div></div>' +
@@ -1340,21 +1405,23 @@ function render9(){
   h += '<div class="row"><label for="landBudget" style="font-size:.85rem">土地予算（万円）</label><input type="number" id="landBudget" min="0" step="10" style="max-width:180px" value="' + (S.landBudget === '' ? '' : S.landBudget) + '"><label for="landOther" style="font-size:.85rem">土地以外にかかる金額の目安（万円）</label><input type="number" id="landOther" min="0" step="10" data-budget="other" style="max-width:180px" value="' + (S.budget.other === '' ? '' : S.budget.other) + '"><span class="note">01 お金の枠と同じ数字です（ここで直すと、01にも反映されます）。土地ごとに、土地予算との差額と、その土地での総額の目安を出します。</span></div>';
   h += '<h3>取り込んだ土地（' + S.lands.length + '件）</h3>';
   if (!S.lands.length) h += '<p class="empty">まだ土地がありません。上で取り込むか、「手入力で追加」を押してください。</p>';
-  else h += '<div class="landlist">' + S.lands.map(function(l){ return '<button class="lc' + (l.id === S.landSel ? ' on' : '') + '" aria-pressed="' + (l.id === S.landSel) + '" data-act="landSel" data-id="' + esc(l.id) + '"><b>' + esc(l.name || '（名前なし）') + (l.checked ? '' : '<span class="badge">未確認</span>') + '</b>' + (l.price ? Number(l.price).toLocaleString() + '万円' : '価格―') + '／' + (l.area ? l.area + '㎡' : '面積―') + '<br><span class="note">' + esc(l.src || '') + '</span></button>'; }).join('') + '</div>';
+  else h += '<div class="landlist">' + S.lands.map(function(l){ return '<button class="lc' + (l.id === S.landSel ? ' on' : '') + '" aria-pressed="' + (l.id === S.landSel) + '" data-act="landSel" data-id="' + esc(l.id) + '"><b>' + esc(l.name || '（名前なし）') + (l.checked ? '' : '<span class="badge">未確認</span>') + (l.off ? '<span class="badge">一覧に出さない</span>' : '') + '</b>' + (l.price ? Number(l.price).toLocaleString() + '万円' : '価格―') + '／' + (l.area ? l.area + '㎡' : '面積―') + '<br><span class="note">' + esc(l.src || '') + '</span></button>'; }).join('') + '</div>';
   h += '<div class="row"><button class="btn sub2 sm" data-act="landNew">手入力で追加</button></div>';
   var L = landById(S.landSel);
   if (L){
-    h += '<div class="card"><h4>この土地の情報（間違いは、ここで直せます）</h4><div class="lf">' +
-      LAND_FIELDS.map(function(f){ return '<div' + (f[0] === 'name' || f[0] === 'note' ? ' style="grid-column:1/-1"' : '') + '><label for="lf-' + f[0] + '">' + esc(f[1]) + '</label><input id="lf-' + f[0] + '" type="' + (f[2] === 'num' ? 'number' : 'text') + '"' + (f[2] === 'num' ? ' step="any" min="0"' : ' maxlength="120"') + ' data-land="' + f[0] + '" value="' + esc(L[f[0]]) + '"></div>'; }).join('') +
-      '<div style="grid-column:1/-1"><label for="lf-url">掲載ページのURL</label><input id="lf-url" type="url" data-land="url" value="' + esc(L.url) + '">' + (safeUrl(L.url) ? '<a class="note" href="' + esc(safeUrl(L.url)) + '" target="_blank" rel="noopener noreferrer">掲載ページを開く</a>' : '') + '</div></div>' +
+    h += '<div class="card" id="landCard" style="scroll-margin-top:150px"><h4>この土地の情報（間違いは、ここで直せます）</h4><p class="note" style="margin:0 0 10px">「社内メモ」と「取引態様」のほかは、07 候補土地で、お客様にも見えます。お客様の表示に出るのは、下の「元の資料と見比べた」を押した土地だけです。</p><div class="lf">' +
+      LAND_FIELDS.map(function(f){ var wide = f[0] === 'name' || f[0] === 'note' || f[2] === 'area', lb = '<div' + (wide ? ' style="grid-column:1/-1"' : '') + '><label for="lf-' + f[0] + '">' + esc(f[1]) + '</label>';
+        if (f[2] === 'area') return lb + '<textarea id="lf-' + f[0] + '" rows="3" style="min-height:0" maxlength="' + landLen(f[0]) + '" data-land="' + f[0] + '">' + esc(L[f[0]]) + '</textarea></div>';
+        return lb + '<input id="lf-' + f[0] + '" type="' + (f[2] === 'num' ? 'number' : 'text') + '"' + (f[2] === 'num' ? ' step="any" min="0"' : ' maxlength="' + landLen(f[0]) + '"') + ' data-land="' + f[0] + '" value="' + esc(L[f[0]]) + '"></div>'; }).join('') +
+      '<div style="grid-column:1/-1"><label for="lf-url">掲載ページのURL</label><input id="lf-url" type="url" maxlength="500" data-land="url" value="' + esc(L.url) + '">' + (safeUrl(L.url) ? '<a class="note" href="' + esc(safeUrl(L.url)) + '" target="_blank" rel="noopener noreferrer">掲載ページを開く</a>' : '') + '</div></div>' +
       '<h4 style="margin-top:16px">追加費用（見積や、不動産会社に聞いた金額。分かるものだけ）</h4><div class="lf">' +
       LAND_EXTRA.map(function(f){ return '<div><label for="lf-' + f[0] + '">' + esc(f[1]) + '</label><input id="lf-' + f[0] + '" type="number" step="any" min="0" data-land="' + f[0] + '" value="' + esc(L[f[0]]) + '"></div>'; }).join('') + '</div>' +
       '<div class="row"><button class="btn sub2" data-act="landCheck">' + (L.checked ? '確認済み（もう一度押すと、未確認に戻ります）' : '元の資料と見比べた（確認した）') + '</button></div>' +
       '<div id="landDerived">' + landKpis(L).html + '</div>' +
       '<p class="note">ハザードマップは、<a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener noreferrer">国土交通省 ハザードマップポータルサイト</a>で見られます。がけ条例は、<a href="https://www.city.hamamatsu.shizuoka.jp/kensido/gakejyourei.html" target="_blank" rel="noopener noreferrer">浜松市のページ</a>を確認します。読み取った内容には、読み間違いがあります。必ず、元の資料と見比べてください。</p>' +
-      '<div class="row"><button class="btn" data-act="landToCand">点数の候補にする</button><button class="btn sub2" data-act="landDel">この土地を削除</button></div></div>';
+      '<div class="row"><button class="btn" data-act="landShow">物件概要を見る（07）</button><button class="btn sub2" data-act="landToCand">点数の候補にする</button><button class="btn sub2" data-act="landOff">' + (L.off ? '候補土地の一覧に出す' : '候補土地の一覧に出さない') + '</button><button class="btn sub2" data-act="landDel">この土地を削除</button></div></div>';
   }
-  h += '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="4">ものさし（07）へ進む</button></div>';
+  h += '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="13">候補土地（07）へ進む</button></div>';
   $('#p9c').innerHTML = h;
   showLandMsg();
 }
@@ -1410,7 +1477,84 @@ function importLandText(text, srcHint){
   render9();
 }
 
-/* ---------- 05 採点 ---------- */
+/* ---------- 07 候補土地（物件概要） ---------- */
+var landOpen = {};   // 開いている土地（はじめは1件目だけ開く。保存はしない）
+var FARM_RE = /田|畑/;
+// 仲介手数料の上限（税込）。200万円まで5.5%、400万円まで4.4%、400万円超3.3%。800万円以下は特例（最大33万円）がある
+function feeText(L){
+  if (L.fee) return L.fee;
+  if (/代理/.test(L.deal || '')) return '要確認（取引態様が代理）';
+  if (/^\s*売主/.test(L.deal || '') && !/媒介|仲介/.test(L.deal)) return '不要（売主の直売）';
+  var p = Number(L.price); if (!(p > 0)) return '';
+  var f = p <= 200 ? p * .055 : p <= 400 ? p * .044 + 2.2 : p * .033 + 6.6;
+  return '約' + jp1(f) + '万円（税込）' + (p < 800 ? '。800万円以下の土地の特例で、最大33万円になる場合があります' : '');
+}
+function jp1(v){ return (Math.round(v * 10 + 1e-7) / 10).toLocaleString(undefined, { minimumFractionDigits:1, maximumFractionDigits:1 }); }
+function confirmItems(L){
+  var own = String(L.confirm || '').split('\n').map(function(x){ return x.replace(/^[・\s]+/, '').trim(); }).filter(Boolean);
+  if (own.length) return own;
+  var a = [], rw = (L.roadW === '' || L.roadW == null) ? null : Number(L.roadW);
+  if (/調整/.test(L.areaClass || '')) a.push('家を建てられる土地か（市街化調整区域）');
+  if (FARM_RE.test(L.chimoku || '')) a.push('農地転用の手続き'); else if (/山林|原野/.test(L.chimoku || '')) a.push('造成の要否と費用');
+  if (rw === 0 || /接道なし|接道無|接面なし/.test(L.road || '')) a.push('道路に接しているか'); else if (rw !== null && rw < 4) a.push('幅' + rw.toFixed(1) + 'mの道路の扱い'); else if (!L.road && rw === null) a.push('接道の状況');
+  if (L.cond === 'あり') a.push('建築条件の内容と期限、外せるか');
+  if (!(Number(L.bcr) > 0) || !(Number(L.far) > 0)) a.push('建ぺい率・容積率');
+  if (!L.infra) a.push('水道・下水・ガスの引き込み'); else if (/未|要|なし|無|浄化槽|井戸|プロパン/.test(L.infra)) a.push('設備の引き込みと費用（' + L.infra + '）');
+  a.push('浸水・土砂災害の区域（ハザードマップ）'); a.push('周囲との高低差（2mを超えるときは、がけ条例）');
+  return a;
+}
+function specRows(L){
+  var a = assessLand(L, '', ''), u = safeUrl(L.url), dn = function(v){ return jp1(Math.floor(v * 10 + 1e-6) / 10); }, m2t = function(v){ return '約' + dn(v) + '㎡（約' + dn(v * 0.3025) + '坪）'; };   // 上限なので切り捨て
+  var hard = /調整/.test(L.areaClass || '') || /接道なし|接道無|接面なし/.test(L.road || '') || (L.roadW !== '' && L.roadW != null && Number(L.roadW) === 0), pre = hard ? '建てられる場合の目安：' : '';
+  var lines = function(v){ return esc(v).split('\n').filter(function(x){ return x.trim(); }).join('<br>'); };
+  var ac = L.areaClass || '', del = L.delivery || '', ci = confirmItems(L);
+  return [
+    ['リンク', u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u) + '</a>' : ''],
+    ['価格', Number(L.price) > 0 ? Number(L.price).toLocaleString() + '万円' + (a.unit ? '（坪単価 約' + jp1(a.unit) + '万円）' : '') : ''],
+    ['坪数', a.tsubo ? '約' + jp1(a.tsubo) + '坪（' + Number(L.area).toLocaleString(undefined, { minimumFractionDigits:2, maximumFractionDigits:2 }) + '㎡）' : ''],
+    ['建築条件', esc(L.cond)],
+    ['仲介手数料の上限', esc(feeText(L))],
+    ['都市計画', esc(ac && L.zone ? ac + '（' + L.zone + '）' : ac || L.zone)],
+    ['地目', esc(L.chimoku)],
+    ['建ぺい率・容積率', (Number(L.bcr) > 0 || Number(L.far) > 0) ? (Number(L.bcr) > 0 ? L.bcr + '％' : '―') + '・' + (Number(L.far) > 0 ? L.far + '％' : '―') : ''],
+    ['1階の広さの上限', a.build ? pre + m2t(a.build) : ''],
+    ['延床面積の上限', a.floor ? pre + m2t(a.floor) + (a.roadCap ? '<br>道路の幅（' + a.roadMax.toFixed(1) + 'm）による制限（容積率' + a.roadCap + '％）で計算' : a.floorOpen ? '<br>道路の幅により、小さくなる場合があります' : '') : ''],
+    ['接道', L.road ? lines(L.road) : (Number(L.roadW) > 0 ? '幅員' + Number(L.roadW).toFixed(1) + 'm' : '')],
+    ['引渡条件', esc(del && L.genkyo ? del + '（現況：' + L.genkyo + '）' : del || (L.genkyo ? '現況：' + L.genkyo : ''))],
+    ['設備条件', esc(L.infra)],
+    ['備考', lines(L.bikou)],
+    ['交通', esc(L.access)],
+    ['学区', esc(L.school)],
+    ['ご希望のエリア', esc(L.hope)],
+    ['確認事項', ci.length ? '<ul>' + ci.map(function(x){ return '<li>・' + esc(x) + '</li>'; }).join('') + '</ul>' : '']
+  ];
+}
+function landIsOpen(id, i){ return id in landOpen ? landOpen[id] : i === 0; }
+// お客様の表示には、元の資料と見比べた（確認済みの）土地だけを出す
+function shownLands(){ return S.lands.filter(function(l){ return !l.off && (MODE !== 'cust' || l.checked); }); }
+function renderLands(){
+  var ls = shownLands(), off = S.lands.filter(function(l){ return l.off; }).length, cu = MODE === 'cust', h = '',
+    bare = S.cands.filter(function(c){ var l = c.landId ? landById(c.landId) : null; return !l || (cu && !l.off && !l.checked); });
+  h += '<div class="row so"><button class="btn sub2 sm" data-act="goTab" data-tab="9">土地を追加する（営業用の土地情報へ）</button>' + (off ? '<span class="note">一覧に出していない土地が' + off + '件あります（土地情報で切り替えます）。</span>' : '') + '</div>';
+  if (!ls.length && !bare.length) h += '<p class="empty">候補の土地は、まだありません。</p>';
+  if (ls.length) h += '<div class="row" style="justify-content:space-between"><h3 style="margin:0">候補土地の一覧（' + ls.length + '件）</h3>' + (ls.length > 1 ? '<span><button class="btn sub2 sm" data-act="landsOpen" data-k="1">すべて開く</button> <button class="btn sub2 sm" data-act="landsOpen" data-k="">すべて閉じる</button></span>' : '') + '</div>';
+  ls.forEach(function(L, i){
+    var a = assessLand(L, '', ''), cand = S.cands.some(function(c){ return c.landId === L.id; });
+    h += '<details class="ld" data-ld="' + esc(L.id) + '"' + (landIsOpen(L.id, i) ? ' open' : '') + '><summary><span class="ln">' + String.fromCharCode(65 + i) + '</span><span class="lt">' + esc(L.name || '（名前なし）') + (L.checked ? '' : '<span class="badge so">未確認：お客様の表示には出ません</span>') + '</span><span class="lk">' +
+      (Number(L.price) > 0 ? Number(L.price).toLocaleString() + '万円' : '価格―') + '／' + (a.tsubo ? '約' + jp1(a.tsubo) + '坪' : '坪数―') + (a.unit ? '／坪単価 約' + jp1(a.unit) + '万円' : '') + '</span></summary><div class="ldb">' +
+      '<table class="spec"><tbody>' + specRows(L).map(function(r){ return '<tr><th scope="row">' + r[0] + '</th><td>' + (r[1] || '―') + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<p class="note">「―」は、まだ分かっていない項目です。1階の広さと延床面積の上限は、建ぺい率・容積率と道路の幅から計算した目安です。境界からの距離や、高さ・道路の制限により、実際はこれより小さくなる場合があります。</p>' +
+      '<div class="row so"><button class="btn sub2 sm" data-act="landEdit" data-id="' + esc(L.id) + '">内容を直す</button>' + (L.checked ? '' : '<button class="btn sm" data-act="landOk" data-id="' + esc(L.id) + '">元の資料と見比べた（お客様の表示に出す）</button>') + (cand ? '<span class="note">点数の候補に入っています</span>' : '<button class="btn sub2 sm" data-act="landToCand" data-id="' + esc(L.id) + '">点数の候補にする</button>') + '</div></div></details>';
+  });
+  if (bare.length) h += '<h3>' + (cu ? '物件概要を準備中の土地' : '物件概要がまだない土地') + '（' + bare.length + '件）</h3><ul style="margin:0;padding-left:1.3em">' + bare.map(function(c){ return '<li>' + esc(c.name) + ' <button class="btn sub2 sm so" data-act="landFromCand" data-id="' + esc(c.id) + '">物件概要を入れる</button></li>'; }).join('') + '</ul>';
+  h += '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="4">08 ものさし（点数）へ進む</button></div>';
+  $('#p13c').innerHTML = h;
+}
+// 開け閉めを覚える（描き直しても、そのままに）
+document.addEventListener('toggle', function(e){ var d = e.target; if (d && d.dataset && d.dataset.ld) landOpen[d.dataset.ld] = d.open; }, true);
+function openLandForm(id){ S.landSel = id; save(); showTab(9); var c = $('#landCard'); if (c) c.scrollIntoView(); }
+
+/* ---------- 08 採点 ---------- */
 function scoredConds(){ return S.conds.filter(function(c){ return LEVELS[c.level]; }).sort(function(a, b){ return LEVELS[b.level].w - LEVELS[a.level].w; }); }
 function score(c){
   var cs = scoredConds(), sum = 0, base = 0, rated = 0, ng = [], warn = [], maxAll = 0;
@@ -1430,8 +1574,8 @@ function verdict(r){
   if (r.raw >= S.lineB) return { cls:'v-mid', text:'気になる点あり：条件の見直し次第で検討' };
   return { cls:'v-ng', text:'希望から離れている：他の土地も見る' };
 }
-/* ---- 土地の比較表（07と08のまとめに同じものを出す。どの土地を並べるかは、お客様ごとに残す） ---- */
-// 見学：y＝見た　n＝まだ　空＝未記録（08で点数を入れて日付がある土地は「見た」とみなす）。見学日（at）は、切り替えても消さない
+/* ---- 土地の比較表（08と09のまとめに同じものを出す。どの土地を並べるかは、お客様ごとに残す） ---- */
+// 見学：y＝見た　n＝まだ　空＝未記録（09で点数を入れて日付がある土地は「見た」とみなす）。見学日（at）は、切り替えても消さない
 function seenState(c){ return c.seen === 'y' || c.seen === 'n' ? c.seen : (c.at ? 'y' : ''); }
 function candSeen(c){ return seenState(c) === 'y'; }
 var SEEN_LABEL = { y:'見た', n:'まだ', '':'未記録' };
@@ -1479,7 +1623,7 @@ function cmpBox(detail){
   if (!list.length) return h + '<p class="empty">比べる土地を、1つ以上選んでください。</p>';
   return h + cmpTable(list, true) + '<p class="note" style="margin:6px 0 0">すべて入力した土地を点数の高い順に並べ、入力の途中の土地、譲れない条件が×の土地が続きます。見学の欄は、押すと「見た」「まだ」が切り替わります。お客様用ノート（PDF）にも、ここで選んだ土地のうち、点数のある土地が入ります。<span class="swipe">表は、横にスクロールできます。</span></p>' + (detail ? cmpDetail(list) : '');
 }
-// 07と08は同じタブに並ぶので、片方の入力をもう片方にも映す。07の高さが変わっても、見ている場所は動かさない
+// 08と09は同じタブに並ぶので、片方の入力をもう片方にも映す。08の高さが変わっても、見ている場所は動かさない
 function syncRuler(){
   var el = $('#p12c'), y = el.getBoundingClientRect().top;
   render4();
@@ -1496,10 +1640,10 @@ function render4(){
   var el = $('#p4c'), cs = scoredConds();
   if (!S.conds.length || !cs.length){ el.innerHTML = '<p class="empty">先に「02 条件を出す」「03 優先順位」で条件をつくってください。</p>'; return; }
   var un = S.conds.filter(function(c){ return !c.level; }).length;
-  var h = '<div class="row"><label>理想に近い（合格ライン） <input type="number" id="lineA" aria-label="理想に近い（合格ライン）の点数" min="0" max="100" value="' + S.lineA + '" style="width:84px;display:inline-block"> 点以上</label><label>気になる点あり <input type="number" id="lineB" aria-label="気になる点ありの点数" min="0" max="100" value="' + S.lineB + '" style="width:84px;display:inline-block"> 点以上</label><span class="note">100点換算です。初期値は、おすすめの目安です（判定は、小数点以下も含めて行います）。</span><span class="note so">参考：基準点の合計が36（11項目の例）のとき満点は108点で、その60点／50点は、100点換算で約56点／46点にあたります。×＝0点は、このツールで足した点です。</span></div>';
+  var h = '<div class="row"><label>理想に近い（合格ライン） <input type="number" id="lineA" aria-label="理想に近い（合格ライン）の点数" min="0" max="100" value="' + S.lineA + '" style="width:84px;display:inline-block"> 点以上</label><label>気になる点あり <input type="number" id="lineB" aria-label="気になる点ありの点数" min="0" max="100" value="' + S.lineB + '" style="width:84px;display:inline-block"> 点以上</label><span class="note">100点換算です。初期値は、おすすめの目安です（判定は、小数点以下も含めて行います）。</span><span class="note so">参考：基準点を4・3・2の3段階でつける方式（11項目、合計36の例）では、満点は108点で、その60点／50点は、100点換算で約56点／46点にあたります。×＝0点は、このツールで足した点です。</span></div>';
   if (un) h += '<div class="warn">優先順位をつけていない条件が' + un + '件あります。点数には入りません（03）。</div>';
   h += '<div class="row"><input type="text" id="candName" aria-label="候補の土地の名前" maxlength="80" value="' + esc(draft.candName) + '" placeholder="候補の土地（例：〇〇町 45坪）"><button class="btn sm" data-act="addCand">候補を追加</button></div>';
-  if (!S.cands.length) h += '<p class="empty">候補の土地を追加すると、点数の表が出ます（6件まで）。<span class="so">営業用の「土地情報」で取り込んだ土地は、そこから候補にできます。</span></p>';
+  if (!S.cands.length) h += '<p class="empty">候補の土地を追加すると、点数の表が出ます（6件まで）。<span class="so">「07 候補土地」の土地は、そこから点数の候補にできます。</span></p>';
   else {
     h += '<div class="tblwrap"><table><thead><tr><th>条件（基準点）</th>';
     S.cands.forEach(function(c){
@@ -1519,7 +1663,7 @@ function render4(){
     h += '</tbody></table></div><h3>土地の比較表</h3><div class="cmpbox">' + cmpBox(false) + '</div>';
   }
   h += '<div class="card pale" style="margin-top:14px"><b>点数の見方</b><ul style="margin:4px 0;padding-left:1.3em"><li>合格ライン以上で、譲れない条件に×がなければ、買付を前向きに検討できます。買う・買わないを決めるのは、お客様です。</li><li>合格ラインの少し下は、「どの条件を見直せば合格になるか」を話します（03・04へ戻る）。</li><li>見送った土地は、06の見送りログに理由を残します。</li></ul></div>';
-  h += '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="12">08 現地で点数をつけるへ進む</button></div>';
+  h += '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="12">09 現地で点数をつけるへ進む</button></div>';
   el.innerHTML = h;
 }
 
@@ -1530,7 +1674,7 @@ function render5(){
       '<div><b>ご自身がすること</b><ul>' + s.cust.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
       '<div class="so"><b>当社がすること</b><ul>' + s.us.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div></div>' +
       '<div class="pt">ポイント：' + esc(s.pt) + '</div>' + (s.tip ? '<div class="pt so">営業メモ：' + esc(s.tip) + '</div>' : '') + '</div></div>';
-  }).join('') + '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="7">10 お客様用ノートへ進む</button></div>';
+  }).join('') + '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="7">11 お客様用ノートへ進む</button></div>';
   $('#p5k').innerHTML = KAITSUKE.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('');
 }
 
@@ -1587,7 +1731,7 @@ function render6(){
     var ins = insightText();
     if (ins) h += '<div class="insight">' + esc(ins) + '</div>';
   } else h += '<p class="empty">まだ見送りはありません。土地を見送ったら、理由を残してください。</p>';
-  h += '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="4">07 ものさし（点数）へ進む</button></div>';
+  h += '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="13">07 候補土地へ進む</button></div>';
   $('#p6c').innerHTML = h;
 }
 
@@ -1737,11 +1881,12 @@ var PART_BODY = {
   var h = '';
   var any = false;
   h += '<div class="legend">' + AREA_LEVELS.map(function(L){ return '<span><i class="sw" style="background:' + L.c + '"></i>' + L.id + ' ' + esc(L.name) + '（' + esc(L.desc) + '）</span>'; }).join('') + '</div>';
-  AREA_LEVELS.forEach(function(L){ var ks = areaKeysOf(L.id); if (ks.length){ any = true; h += '<p style="margin:4px 0"><b>' + L.id + ' ' + esc(L.name) + '</b>　' + esc(groupWard(ks)) + '</p>'; } });
+  AREA_LEVELS.forEach(function(L){ var ks = areaKeysOf(L.id); if (ks.length){ any = true; h += '<p style="margin:4px 0"><b>' + L.id + ' ' + esc(L.name) + '</b>　' + esc(groupWard(ks)) + '</p>';
+    var ms = ks.filter(memoOf); if (ms.length) h += '<ul class="tmemo">' + ms.map(function(k){ return '<li><b>' + esc((/／/.test(groupWard(ks)) ? k.split('|')[0] + ' ' : '') + k.split('|')[1]) + '</b>：' + esc(memoOf(k)) + '</li>'; }).join('') + '</ul>'; } });
   if (!any) h += '<p class="note">エリアは、まだ色を塗っていません。</p>';
   var maps = WARDS.map(mapSvgStatic).filter(Boolean);
   if (maps.length) h += '<div class="maps' + (maps.length === 1 ? ' one' : '') + '">' + maps.map(function(x){ return '<div class="mapbox">' + x + '</div>'; }).join('') + '</div>';
-  if (S.areaNote) h += '<p style="margin:8px 0"><b>エリアのメモ</b><br>' + esc(S.areaNote).replace(/\n/g, '<br>') + '</p>';
+  if (S.areaNote) h += '<p style="margin:8px 0"><b>エリア全体のメモ</b><br>' + esc(S.areaNote).replace(/\n/g, '<br>') + '</p>';
   return h;
   },
   ruler: function(){
@@ -1886,7 +2031,7 @@ function renderField(){
       '<div class="row"><button class="btn sub2 sm" data-act="fieldPrev"' + (fieldIdx === 0 ? ' disabled' : '') + '>前へ</button><button class="btn sub2 sm" data-act="fieldNext">' + (fieldIdx >= cs.length - 1 ? 'まとめを見る' : 'あとで（スキップ）') + '</button><button class="btn sub2 sm" data-act="fieldSum">まとめを見る</button>' + (g ? '<button class="btn sub2 sm" data-act="fieldClear">この点数を消す</button>' : '') + '</div></div>';
   }
   h += '<p class="note" style="text-align:center;margin-top:10px">点数は目安です。決めるのは、ご家族です。</p>' +
-    '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="5">09 買付までの流れへ進む</button></div>';
+    '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="5">10 買付までの流れへ進む</button></div>';
   el.innerHTML = h;
 }
 function noteLands(){
@@ -1917,7 +2062,7 @@ function renderBudget(){
     '<div class="card"><h4>土地予算に含めて考えるもの</h4><ul style="margin:4px 0;padding-left:1.3em"><li>土地の価格</li><li>造成・擁壁・水道の引込・解体・地盤などの追加費用</li><li>土地を買うときの諸費用</li></ul><h4 style="margin-top:12px">土地以外にかかるもの</h4><ul style="margin:4px 0;padding-left:1.3em"><li>建物（本体・付帯工事）</li><li>外構</li><li>住宅ローンや登記などの諸費用</li><li>予備費</li></ul><p class="note" style="margin:6px 0 0">数字は、ライフプラン（資金計画がすんでいれば、その数字）をもとに入れます。土地の希望によって、全体の金額は変わることがあります。土地の情報が出たら、土地予算との差額と、その土地での総額の目安を確かめます。</p></div>' +
     '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="1">02 条件を出すへ進む</button></div>';
 }
-var RENDER = { 1:render1, 2:render2, 3:render3, 4:render4, 5:render5, 6:function(){ render6(); renderMs(); renderWait(); }, 7:render7, 8:render8, 9:render9, 10:renderGuide, 11:renderBudget, 12:renderField };
+var RENDER = { 1:render1, 2:render2, 3:render3, 4:render4, 5:render5, 6:function(){ render6(); renderMs(); renderWait(); }, 7:render7, 8:render8, 9:render9, 10:renderGuide, 11:renderBudget, 12:renderField, 13:renderLands };
 var MODE = 'staff';
 var logoTaps = [];
 var toastTimer = null;
@@ -1935,9 +2080,9 @@ function setMode(m, silent){
   var t = curTab();
   if (MODE === 'cust' && (t === '9' || t === '10')) showTab(0); else rerender();
 }
-var PGROUP = { 0:'0', 11:'0', 1:'1', 2:'1', 3:'1', 8:'1', 6:'1', 4:'4', 12:'4', 5:'5', 7:'5', 9:'9', 10:'10' };
-var GPANELS = { '0':[0, 11], '1':[1, 2, 3, 8, 6], '4':[4, 12], '5':[5, 7], '9':[9], '10':[10] };
-var PNAME = { 0:'はじめに', 11:'01 お金の枠', 1:'02 条件', 2:'03 優先順位', 3:'04 トレードオフ', 8:'05 エリア', 6:'06 ペース', 4:'07 ものさし', 12:'08 現地で点数', 5:'09 買付までの流れ', 7:'10 お客様用ノート' };
+var PGROUP = { 0:'0', 11:'0', 1:'1', 2:'1', 3:'1', 8:'1', 6:'1', 13:'13', 4:'4', 12:'4', 5:'5', 7:'5', 9:'9', 10:'10' };
+var GPANELS = { '0':[0, 11], '1':[1, 2, 3, 8, 6], '13':[13], '4':[4, 12], '5':[5, 7], '9':[9], '10':[10] };
+var PNAME = { 0:'はじめに', 11:'01 お金の枠', 1:'02 条件', 2:'03 優先順位', 3:'04 トレードオフ', 8:'05 エリア', 6:'06 ペース', 13:'07 候補土地', 4:'08 ものさし', 12:'09 現地で点数', 5:'10 買付までの流れ', 7:'11 お客様用ノート' };
 var CUR = '0';
 function buildSubnav(g){
   var ps = GPANELS[g] || [], el = document.getElementById('subnav'); if (!el) return;
@@ -1965,7 +2110,8 @@ function rerender(){ (GPANELS[CUR] || []).forEach(function(k){ if (RENDER[k]) RE
 function syncInputs(){ Array.prototype.forEach.call(document.querySelectorAll('[data-bind]'), function(el){ el.value = getPath(el.dataset.bind); }); }
 // 電話番号らしい数字（例：053-456-7890、(053)456-7890、09012345678、+81 53 …）を探します
 var TEL_RE = /(?:\+?81[\s\-.]?|0)\d{1,4}[\s\-.()]{0,2}\d{1,4}[\s\-.()]{0,2}\d{3,4}/;
-function telInValue(v){ return typeof v === 'string' && TEL_RE.test(v.normalize('NFKC')); }
+// 掲載ページのURLの番号は、電話番号とみなさない
+function telInValue(v){ return typeof v === 'string' && !/^https?:\/\/\S+$/i.test(v) && TEL_RE.test(v.normalize('NFKC')); }
 function telInState(){
   var found = false;
   (function walk(v){ if (found) return; if (typeof v === 'string'){ if (telInValue(v)) found = true; } else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.keys(v).forEach(function(k){ walk(v[k]); }); })(S);
@@ -2007,13 +2153,15 @@ var ACT = {
   zoomIn: function(){ var x = $('#mapbox'); if (x && x._api) x._api.zoom(1.5); },
   zoomOut: function(){ var x = $('#mapbox'); if (x && x._api) x._api.zoom(1 / 1.5); },
   zoomReset: function(){ var x = $('#mapbox'); if (x && x._api) x._api.reset(); },
-  unarea: function(b){ delete S.areas[b.dataset.k]; save(); var x = $('#mapbox'); if (x && x._api) x._api.recolor(); renderAreaSide(); },
-  clearAreas: function(){ if (!Object.keys(S.areas).length) return; if (!confirm('エリアの色を、すべて外します。よろしいですか？')) return; S.areas = {}; save(); render8(); },
+  areaMemo: function(b){ areaSel = b.dataset.k; renderAreaSide(); var i = $('#amemo'); if (i){ i.focus({ preventScroll:true }); i.setSelectionRange(i.value.length, i.value.length); $('#areaMemo').scrollIntoView({ block:'nearest' }); } },
+  unarea: function(b){ delete S.areas[b.dataset.k]; if (areaSel === b.dataset.k) areaSel = ''; save(); var x = $('#mapbox'); if (x && x._api) x._api.recolor(); renderAreaSide(); },
+  clearAreas: function(){ if (!Object.keys(S.areas).length && !Object.keys(S.areaMemo).length) return; var hm = Object.keys(S.areaMemo).length > 0; if (!confirm('エリアの色を、すべて外します。' + (hm ? '町ごとのメモも、すべて消えます。' : '') + 'よろしいですか？')) return; S.areas = {}; S.areaMemo = {}; areaSel = ''; save(); render8(); },
   areaPick: function(b){
     var k = b.dataset.k, a = k.split('|'), t = findTown(k); if (!t) return;
     if (a[0] !== areaWard){ areaWard = a[0]; render8(); }
     var box = $('#mapbox');
     if (areaBrush === 0) delete S.areas[k]; else S.areas[k] = areaBrush;
+    areaSel = levelOf(k) ? k : '';
     save();
     if (box && box._api){ box._api.focus(t); box._api.recolor(); box._api.flash(k); }
     renderAreaSide();
@@ -2045,7 +2193,7 @@ var ACT = {
   fieldAdd: function(){
     clearTimeout(fieldTimer);
     var n = ($('#fieldNew').value || '').trim().slice(0, 80); if (!n) return;
-    if (S.cands.length >= 6){ alert('土地は6件までです。07で、不要な土地を外してください。'); return; }
+    if (S.cands.length >= 6){ alert('土地は6件までです。08で、不要な土地を外してください。'); return; }
     var c = { id:uid(), name:n, ratings:{}, landId:'', memo:{}, decision:'', memoA:'', memoB:'', at:'' };
     S.cands.push(c); save(); fieldCand = c.id; fieldIdx = 0; fieldMode = 'card'; renderField(); syncRuler();
   },
@@ -2074,13 +2222,23 @@ var ACT = {
   landSel: function(b){ if (landById(b.dataset.id)){ S.landSel = b.dataset.id; save(); render9(); } },
   landNew: function(){ if (S.lands.length >= 12){ setLandMsg('err', '土地は12件までです。'); return; } var l = newLand({ name:'（新しい土地）', src:'手入力' }); S.lands.push(l); S.landSel = l.id; save(); render9(); },
   landDel: function(){ if (!confirm('この土地を削除します。よろしいですか？')) return; S.lands = S.lands.filter(function(l){ return l.id !== S.landSel; }); S.cands.forEach(function(c){ if (c.landId === S.landSel) c.landId = ''; }); S.landSel = S.lands.length ? S.lands[0].id : ''; save(); render9(); },
+  landsOpen: function(b){ shownLands().forEach(function(l){ landOpen[l.id] = !!b.dataset.k; }); renderLands(); },
+  landEdit: function(b){ if (landById(b.dataset.id)) openLandForm(b.dataset.id); },
+  landFromCand: function(b){
+    var c = S.cands.filter(function(x){ return x.id === b.dataset.id; })[0]; if (!c) return;
+    if (S.lands.length >= 12){ alert('土地は12件までです。営業用の「土地情報」で、不要な土地を削除してください。'); return; }
+    var l = newLand({ name:c.name, src:'手入力' }); S.lands.push(l); c.landId = l.id; openLandForm(l.id);
+  },
+  landShow: function(){ var L = landById(S.landSel); if (!L) return; if (L.off){ setLandMsg('err', 'この土地は「一覧に出さない」になっています。先に「候補土地の一覧に出す」を押してください。'); alert(landMsg.text); return; } landOpen[L.id] = true; showTab(13); var d = $('[data-ld="' + L.id + '"]'); if (d){ d.style.scrollMarginTop = '150px'; d.scrollIntoView(); } },
+  landOff: function(){ var L = landById(S.landSel); if (!L) return; L.off = L.off ? '' : '1'; save(); render9(); },
+  landOk: function(b){ var L = landById(b.dataset.id); if (!L) return; L.checked = '1'; save(); renderLands(); },
   landCheck: function(){ var L = landById(S.landSel); if (!L) return; L.checked = L.checked ? '' : '1'; save(); render9(); },
-  landToCand: function(){
-    var L = landById(S.landSel); if (!L) return;
+  landToCand: function(b){
+    var L = landById(b.dataset.id || S.landSel); if (!L) return;
     if (!L.checked && !confirm('まだ元の資料と見比べていません（未確認）。このまま点数の候補にしますか？')) return;
-    if (S.cands.some(function(c){ return c.landId === L.id; })){ setLandMsg('ok', 'この土地は、すでに点数の候補にあります（07）。'); return; }
-    if (S.cands.length >= 6){ setLandMsg('err', '候補は6件までです。07で、不要な候補を外してください。'); return; }
-    S.cands.push({ id:uid(), name:(L.name || '土地').slice(0, 40), ratings:{}, landId:L.id }); save(); setLandMsg('ok', '点数の候補に入れました。08で、現地での点数をつけます。');
+    if (S.cands.some(function(c){ return c.landId === L.id; })){ setLandMsg('ok', 'この土地は、すでに点数の候補にあります（08）。'); return; }
+    if (S.cands.length >= 6){ if (CUR === '13') alert('点数の候補は6件までです。08で、不要な候補を外してください。'); setLandMsg('err', '点数の候補は6件までです。08で、不要な候補を外してください。'); return; }
+    S.cands.push({ id:uid(), name:(L.name || '土地').slice(0, 40), ratings:{}, landId:L.id }); save(); setLandMsg('ok', '点数の候補に入れました。09で、現地での点数をつけます。'); if (CUR === '13'){ showToast('点数の候補に入れました。09で、現地での点数をつけます。'); renderLands(); }
   },
   addCand: function(){
     if (S.cands.length >= 6){ alert('候補は6件までです。見送った土地を外してから追加してください。'); return; }
@@ -2174,7 +2332,7 @@ function renderCost(){
   el.innerHTML = (r > 0 && m > 0) ? '探す期間が<b>' + m + 'か月</b>のあいだ、いまの住まいの費用は、約<b>' + (r * m).toLocaleString('ja-JP') + '円</b>（月々' + r.toLocaleString('ja-JP') + '円×' + m + 'か月）です。<span class="note">家賃は、暮らしの費用でもあります。この数字は、条件を下げる理由にはなりません。</span>' : '';
 }
 function resetViews(){
-  draft = { name:'', note:'', reasons:[], cName:'', candName:'' }; landDraft = { url:'', text:'' }; landMsg = null; VIEW = {};
+  draft = { name:'', note:'', reasons:[], cName:'', candName:'' }; landDraft = { url:'', text:'' }; landMsg = null; VIEW = {}; landOpen = {}; areaSel = '';
   clearTimeout(fieldTimer); fieldCand = ''; fieldIdx = 0; fieldMode = 'card';
 }
 function nowStamp(){ return new Date().toISOString().slice(0, 16); }
@@ -2252,13 +2410,14 @@ document.addEventListener('input', function(e){
     if (L){
       var key = t.dataset.land;
       if (LAND_NUM.indexOf(key) >= 0){ var nv = Number(t.value); L[key] = (t.value !== '' && isFinite(nv) && nv >= 0) ? nv : ''; }
-      else L[key] = t.value.slice(0, key === 'note' ? 300 : 120);
+      else L[key] = t.value.slice(0, landLen(key));
       save(); renderLandDerived();
     }
   }
   else if (t.dataset.fmemo){ var fc = S.cands.filter(function(x){ return x.id === fieldCand; })[0]; if (fc && ID_RE.test(t.dataset.fmemo)){ fc.memo = fc.memo || {}; fc.memo[t.dataset.fmemo] = t.value.slice(0, 80); save(); } }
   else if (t.dataset.fnote){ var fc2 = S.cands.filter(function(x){ return x.id === fieldCand; })[0]; if (fc2 && (t.dataset.fnote === 'memoA' || t.dataset.fnote === 'memoB')){ fc2[t.dataset.fnote] = t.value.slice(0, 120); save(); } }
   else if (t.dataset.budget){ var bv = Number(t.value), bok = (t.value !== '' && isFinite(bv) && bv >= 0) ? bv : ''; if (t.dataset.budget === 'land') S.landBudget = numOr(t.value, 0, 1e9, ''); else S.budget[t.dataset.budget] = bok; save(); renderLandDerived(); }
+  else if (t.dataset.amemo){ var ak = t.dataset.amemo; if (t.value.trim()) S.areaMemo[ak] = t.value.slice(0, 100); else delete S.areaMemo[ak]; save(); renderAreaTags(); }
   else if (t.id === 'areaNote'){ S.areaNote = t.value.slice(0, 800); save(); }
   else if (t.id === 'areaSearch'){ areaQuery = t.value; renderAreaRes(); }
   else if (t.id === 'cName'){ draft.cName = t.value; }
