@@ -354,6 +354,8 @@ footer.ft small{display:block;font-family:var(--min);letter-spacing:.1em;font-si
   </div>
 </div></header>
 <div class="warnbar" id="warnSave" role="alert">この端末では、入力を保存できません。担当者にお知らせください。<span class="so">「データを書き出す」で、控えを残してください。</span></div>
+<div class="warnbar" id="warnTab" role="status"></div>
+<div class="warnbar so" id="warnBack" role="status"></div>
 <div class="warnbar" id="warnTel" role="alert">電話番号・口座番号のような数字が入っています。入れないでください（氏名と条件だけ入力します）。</div>
 
 <div class="metabar noprint"><div class="wrap">
@@ -801,17 +803,66 @@ function cleanIdx(o){
   if (o && ID_RE.test(o.cur || '') && seen[o.cur]) r.cur = o.cur; else if (r.list.length) r.cur = r.list[0].id;
   return r;
 }
-function saveIdx(){ try { localStorage.setItem(IDX_KEY, JSON.stringify(IDX)); } catch(e){ saveFailed = true; var w = $('#warnSave'); if (w) w.classList.add('on'); } }
+var idxFailed = false;
+function saveIdx(){ try { localStorage.setItem(IDX_KEY, JSON.stringify(IDX)); idxFailed = false; } catch(e){ idxFailed = true; var w = $('#warnSave'); if (w) w.classList.add('on'); } }
 function idxEntry(id){ return IDX.list.filter(function(x){ return x.id === id; })[0]; }
-function load(){ try { var r = localStorage.getItem(KEY); return r ? cleanState(JSON.parse(r)) : null; } catch(e){ return null; } }
+/* 2つのタブで同時に開いても、お客様が消えないように、一覧は直前に保存先から読み直してから書く */
+var lastKey = '';     // lastRaw が、どのお客様のものか
+var lastRaw = null;   // このタブが最後に読んだ・書いた、いまのお客様の保存内容
+function readIdx(){ try { return cleanIdx(JSON.parse(localStorage.getItem(IDX_KEY) || 'null')); } catch(e){ return null; } }
+// 消したお客様のIDを控える（別のタブの書き込みで、消したお客様が戻らないように。名前や内容は残さない）
+var DEL_KEY = 'tochi-sagashi-deleted';
+function readDel(){ try { var a = JSON.parse(localStorage.getItem(DEL_KEY) || '[]'); return Array.isArray(a) ? a.filter(function(x){ return typeof x === 'string' && ID_RE.test(x); }) : []; } catch(e){ return []; } }
+function markDeleted(id){ try { var a = readDel(); if (a.indexOf(id) < 0) a.push(id); localStorage.setItem(DEL_KEY, JSON.stringify(a.slice(-500))); } catch(e){} }
+function isBlank(c){ var x = cleanState(JSON.parse(JSON.stringify(c))), d = defaultState(); x.meta.staff = ''; x.meta.date = d.meta.date; x.plan.start = d.plan.start; return JSON.stringify(x) === JSON.stringify(cleanState(d)); }
+function notice(sel, msg){ var w = $(sel); if (w){ w.textContent = msg; w.classList.toggle('on', !!msg); } if (msg && sel === '#warnTab') showToast(msg, 9000); }
+function syncIdx(){
+  if (saveFailed || idxFailed) return;
+  var r = readIdx();
+  if (r && r.list.length) IDX = { cur:IDX.cur, list:r.list };
+}
+// 一覧から漏れたお客様（以前の不具合で消えて見えたもの）を、一覧に戻す
+function recoverLost(){
+  var n = 0, del = readDel();
+  try {
+    for (var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i) || '';
+      if (k.indexOf(CKEY) !== 0) continue;
+      var id = k.slice(CKEY.length);
+      if (!ID_RE.test(id) || idxEntry(id) || del.indexOf(id) >= 0 || IDX.list.length >= 200) continue;
+      try {
+        var o = JSON.parse(localStorage.getItem(k));
+        if (!o || typeof o !== 'object' || !('meta' in o)) continue;
+        var c = cleanState(o);
+        if (isBlank(c)) continue;
+        IDX.list.push({ id:id, name:c.meta.customer, upd:'' }); n++;
+      } catch(e){}
+    }
+  } catch(e){}
+  return n;
+}
+function load(){ try { var r = localStorage.getItem(KEY); lastRaw = r; lastKey = KEY; return r ? cleanState(JSON.parse(r)) : null; } catch(e){ return null; } }
 function save(){
-  try { localStorage.setItem(KEY, JSON.stringify(S)); if (saveFailed){ saveFailed = false; $('#warnSave').classList.remove('on'); } } catch(e){ saveFailed = true; $('#warnSave').classList.add('on'); }
+  // 別のタブで、いまのお客様が消された・書き換えられたときは、古い内容で上書きしない
+  if (readDel().indexOf(IDX.cur) >= 0){ refreshFromStore(); return false; }
+  if (!saveFailed && !idxFailed){
+    var now = null; try { now = localStorage.getItem(KEY); } catch(e){}
+    if (now !== null && lastRaw !== null && now !== lastRaw && KEY === lastKey){
+      refreshFromStore(); notice('#warnTab', '別のタブで変えた内容を読み込みました。いまの操作は保存していません。もう一度入力してください。'); return false;
+    }
+  }
+  var raw = JSON.stringify(S);
+  try { localStorage.setItem(KEY, raw); lastRaw = raw; lastKey = KEY; saveFailed = false; } catch(e){ saveFailed = true; $('#warnSave').classList.add('on'); }
+  syncIdx();
   var en = idxEntry(IDX.cur);
-  if (en){ var nm = S.meta.customer || '', up = new Date().toISOString().slice(0, 16); if (en.name !== nm || en.upd.slice(0, 13) !== up.slice(0, 13)){ en.name = nm; en.upd = up; saveIdx(); } }
+  if (!en){ en = { id:IDX.cur, name:'', upd:'' }; IDX.list.push(en); }
+  { var nm = S.meta.customer || '', up = new Date().toISOString().slice(0, 16); if (en.name !== nm || en.upd.slice(0, 13) !== up.slice(0, 13)){ en.name = nm; en.upd = up; saveIdx(); } else if (idxFailed) saveIdx(); }
+  if (!saveFailed && !idxFailed) $('#warnSave').classList.remove('on');
+  return true;
 }
 function initCustomers(){
   var idx = null;
-  try { idx = cleanIdx(JSON.parse(localStorage.getItem(IDX_KEY) || 'null')); } catch(e){ idx = null; }
+  idx = readIdx();
   if (!idx || !idx.list.length){
     // 前の版の保存（1人分）を、最初のお客様として引き継ぐ（元の保存は消さない）
     var first = null;
@@ -821,6 +872,8 @@ function initCustomers(){
     try { localStorage.setItem(KEY, JSON.stringify(first || defaultState())); } catch(e){}
     saveIdx();
   } else { IDX = idx; KEY = CKEY + idx.cur; }
+  var back = recoverLost();
+  if (back){ saveIdx(); notice('#warnBack', '一覧から漏れていたお客様を、' + back + '人分戻しました。「お客様を選ぶ」で確かめてください。前に消したお客様なら、選んでから「このお客様のデータを消す」で消せます。'); }
 }
 initCustomers();
 var S = load() || defaultState();
@@ -1855,15 +1908,18 @@ var ACT = {
     var en = idxEntry(IDX.cur), nm = (en && en.name) || '（名前なし）';
     if (!confirm('「' + nm + '」のデータを、この端末から消します。元に戻せません。先に「このお客様を書き出す」で控えを残せます。消しますか？')) return;
     try { localStorage.removeItem(CKEY + IDX.cur); } catch(e){}
+    markDeleted(IDX.cur);
+    syncIdx();
     IDX.list = IDX.list.filter(function(x){ return x.id !== IDX.cur; });
-    if (!IDX.list.length){ var id = uid(); IDX.list.push({ id:id, name:'', upd:nowStamp() }); IDX.cur = id; KEY = CKEY + id; S = defaultState(); save(); }
+    if (!IDX.list.length){ var id = uid(); IDX.list.push({ id:id, name:'', upd:nowStamp() }); IDX.cur = id; KEY = CKEY + id; S = defaultState(); saveIdx(); save(); }
     else { IDX.cur = IDX.list[0].id; KEY = CKEY + IDX.cur; S = load() || defaultState(); }
     saveIdx(); afterSwitch();
   },
   importPick: function(){ $('#impFile').click(); },
   resetAll: function(){
     if (!confirm('このお客様の入力した内容をすべて消して、最初からやり直します。よろしいですか？（先に「このお客様を書き出す」で控えを残せます）')) return;
-    S = defaultState(); save(); afterSwitch(); renderCust();
+    S = defaultState(); if (!save()) return;
+    afterSwitch(); renderCust();
   }
 };
 document.addEventListener('click', function(e){
@@ -1905,20 +1961,49 @@ function renderCust(){
   var sel = $('#custSel'); if (!sel) return;
   sel.innerHTML = IDX.list.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x.id === IDX.cur ? ' selected' : '') + '>' + esc(x.name || '（名前なし）') + (x.upd ? '（' + esc(x.upd.slice(5, 10).replace('-', '/')) + ' 更新）' : '') + '</option>'; }).join('');
 }
-function afterSwitch(){ resetViews(); syncInputs(); renderCust(); showTab(0); checkTel(); }
+function afterSwitch(){ notice('#warnTab', ''); resetViews(); syncInputs(); renderCust(); showTab(0); checkTel(); }
 function switchCust(id){
-  if (!idxEntry(id) || id === IDX.cur) return;
+  if (id === IDX.cur) return;
   save();
+  if (!idxEntry(id)){ renderCust(); return; }
   IDX.cur = id; KEY = CKEY + id; saveIdx();
   S = load() || defaultState(); afterSwitch();
 }
 function addCust(data){
+  syncIdx();
   if (IDX.list.length >= 200){ alert('お客様が200人に達しました。書き出してから、古いお客様のデータを消してください。'); return false; }
   save();
   var id = uid(); IDX.list.push({ id:id, name:data.meta.customer, upd:nowStamp() });
-  IDX.cur = id; KEY = CKEY + id; S = data; save(); saveIdx(); afterSwitch();
+  IDX.cur = id; KEY = CKEY + id; S = data; saveIdx(); save(); afterSwitch();
   return true;
 }
+// 別のタブで変わった内容を、このタブにも反映する（古い内容で上書きしないため）
+function refreshFromStore(){
+  var r = readIdx(), cur = IDX.cur, gone = readDel().indexOf(cur) >= 0;
+  if (!gone && (saveFailed || idxFailed)) return;
+  if (!gone && (!r || !r.list.length)) return;
+  IDX = { cur:cur, list:(r ? r.list : []).filter(function(x){ return !(gone && x.id === cur); }) };
+  if (gone){
+    // 別のお客様を黙って開くと、取り違えて入力するおそれがあるので、空のお客様を開く
+    var id = '';
+    IDX.list.some(function(x){ if (x.name) return false; try { var o = JSON.parse(localStorage.getItem(CKEY + x.id)); if (o && isBlank(o)){ id = x.id; return true; } } catch(e){} return false; });
+    if (!id){ id = uid(); IDX.list.push({ id:id, name:'', upd:nowStamp() }); }
+    IDX.cur = id; KEY = CKEY + id; S = load() || defaultState(); saveIdx(); save(); afterSwitch();
+    notice('#warnTab', '表示していたお客様のデータは、別のタブで消されました。いまは空のお客様を表示しています。'); return;
+  }
+  var raw = null; try { raw = localStorage.getItem(KEY); } catch(e){}
+  if (raw && raw !== lastRaw){
+    var f = $('#fieldNew'), fv = f ? f.value : '';
+    S = load() || S; syncInputs();
+    var pf = $('#landPdf'); if (!(CUR === '9' && pf && pf.files && pf.files.length)) rerender();
+    f = $('#fieldNew'); if (f && fv) f.value = fv;
+    checkTel();
+  }
+  renderCust();
+}
+window.addEventListener('storage', function(e){ if (e.key === null || e.key === IDX_KEY || e.key === DEL_KEY || e.key === KEY) refreshFromStore(); });
+window.addEventListener('pageshow', function(e){ if (e.persisted) refreshFromStore(); });
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) refreshFromStore(); });
 function telInObj(o){
   var f = false;
   (function walk(v){ if (f) return; if (typeof v === 'string'){ if (telInValue(v)) f = true; } else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.keys(v).forEach(function(k){ walk(v[k]); }); })(o);
