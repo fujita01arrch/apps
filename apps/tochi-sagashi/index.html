@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>土地探し 条件整理ツール</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Shippori+Mincho:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Shippori+Mincho:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* 見た目はARRCHの資料（初回接客資料）に合わせています
    見出し：Shippori Mincho／本文：Zen Kaku Gothic New／英字・番号：Gilda Display */
@@ -283,6 +283,41 @@ footer.ft{background:var(--navy);color:#fff;text-align:center;padding:24px 16px;
 footer.ft small{display:block;font-family:var(--min);letter-spacing:.1em;font-size:.72rem;color:#d3d8e4;margin-top:6px;line-height:1.8}
 .sheet h2{margin-top:30px}
 
+/* 土地の比較表 */
+.cmpctl{margin:10px 0}
+.cmpctl fieldset{border:0;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:0 18px;min-width:0}
+.cmpctl legend{padding:0;font-size:.8rem;color:var(--ink2)}
+.cmpctl label{display:flex;align-items:center;gap:8px;min-height:38px;font-size:.9rem;cursor:pointer}
+.cmpctl input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--navy)}
+table.cmp{min-width:860px;line-height:1.6}
+table.cmp thead th{min-width:88px;white-space:nowrap}
+table.cmp thead th:first-child{min-width:150px}
+table.cmp tbody th{min-width:150px;font-weight:500}
+table.cmp thead th:first-child{position:sticky;left:0;z-index:2}
+.swipe{display:none}
+@media (max-width:820px){.swipe{display:inline} table.cmp tbody th,table.cmp thead th:first-child{min-width:112px;max-width:130px;white-space:normal}}
+table.cmp small{display:block;font-family:var(--goth);font-size:.72rem;color:var(--ink2);font-weight:400}
+table.cmp td:nth-last-child(2) small{white-space:nowrap}
+table.cmp td.pt{white-space:nowrap;line-height:1.4}
+table.cmp .gc span{display:inline-block;white-space:nowrap;margin-right:10px}
+table.cmp .cn{font-size:.82rem;min-width:200px}
+table.cmp td.g3{background:#e8eef7}
+table.cmp td.g0{background:var(--ng-bg);color:var(--ng)}
+table.cmp .chip{min-height:34px;padding:2px 12px;font-size:.82rem}
+.cmph{font-family:var(--min);font-weight:500;font-size:1rem;margin:20px 0 8px}
+
+/* ノートに入れる項目 */
+.parts{border-top:1px solid var(--line2);margin:16px 0 0;padding-top:12px}
+.parts h4{margin:0;font-family:var(--min);font-weight:500;font-size:1rem}
+.partcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px 20px;margin:10px 0}
+.partcols fieldset{border:0;margin:0;padding:0;min-width:0}
+.partcols legend{padding:0;width:100%;font-size:.8rem;color:var(--ink2);border-bottom:1px solid var(--line2);margin-bottom:2px}
+.partcols label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:.88rem;line-height:1.5;cursor:pointer}
+.partcols legend label{color:var(--navy-d);font-size:.86rem}
+.partcols input{width:18px;height:18px;min-height:0;flex:none;margin:0;accent-color:var(--navy)}
+.partcols small{margin-left:auto;white-space:nowrap;font-size:.7rem;color:var(--ink2)}
+.parts .row{margin:0}
+
 /* お客様用ノート */
 .nd .cover{background:var(--band);margin:0 -32px 24px;padding:44px 32px 34px;position:relative;overflow:hidden}
 .nd .cover::before{content:"Land Search";position:absolute;right:-6px;top:6px;font-family:var(--en);font-size:5rem;line-height:1;color:#fff;white-space:nowrap}
@@ -315,6 +350,7 @@ footer.ft small{display:block;font-family:var(--min);letter-spacing:.1em;font-si
 .nd .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85rem;margin:6px 0}
 .nd .legend .sw{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
 .nd svg.map{cursor:default}
+.nd .maps .mapbox{margin:8px 0;max-width:640px}
 @media (max-width:820px){
   .nd .cover{margin:0 -16px 20px;padding:32px 16px 26px} .nd .cover h1{font-size:1.45rem} .nd .cover::before{font-size:3rem}
   .wrap{padding:0 16px 60px} .hero{margin:0 -16px;padding:44px 16px 36px}
@@ -336,8 +372,15 @@ footer.ft small{display:block;font-family:var(--min);letter-spacing:.1em;font-si
   h2,h3{break-after:avoid;margin-top:22px}
   .policy,.v-ok,.lvtag,.bar div,.nd .cover,.nd .stmt,.nd .ask li::before,.nd .legend .sw,svg.map{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .nd .cover{margin:0 0 14px;padding:22px 18px}
-  .nd .pgb{break-before:page;margin-top:0}
-  .nd .mind div,.nd .ask li,.nd table.cs tr{break-inside:avoid}
+  .nd .pgb{break-before:page}
+  .nd .mind{grid-template-columns:repeat(4,1fr)} .nd .mind div{padding:8px 10px}
+  .nd .buckets{grid-template-columns:repeat(4,1fr)}
+  .nd .maps{display:grid;grid-template-columns:1fr 1fr;gap:10px} .nd .maps.one{grid-template-columns:1fr} .nd .maps .mapbox{margin:0;max-width:480px}
+  .nd .pgb>h2:first-child{margin-top:0}
+  .nd .keep,.nd .stmt,.nd .quick,.nd .bucket,.nd .mapbox{break-inside:avoid}
+  .nd .mind div,.nd .ask li,.nd table.cs tr,.nd table.cmp tr{break-inside:avoid}
+  .nd table.cmp{min-width:0;font-size:.82rem} .nd table.cmp th,.nd table.cmp td{padding:6px 7px;min-width:0!important} .nd table.cmp td.pt{font-size:1.15rem}
+  .nd table.cmp .v-ok,.nd table.cmp .v-mid,.nd table.cmp .v-ng,.nd table.cmp .v-wait{padding:1px 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .nd thead{display:table-header-group}
 }
 </style>
@@ -523,7 +566,7 @@ footer.ft small{display:block;font-family:var(--min);letter-spacing:.1em;font-si
   </div>
 
   <h3>4. 良い土地が出なくて、待つことになったら</h3>
-  <p class="note">「待つ」とは、何かを動かす、または、あえて動かさないことです。先に何をするか、選びます（お客様用ノートにも入ります）。</p>
+  <p class="note">「待つ」とは、何かを動かす、または、あえて動かさないことです。先に何をするか、選びます（選ぶと、お客様用ノートにも入ります）。</p>
   <div id="p6w"></div>
 
   <h3>5. 見送りログ</h3>
@@ -545,7 +588,7 @@ footer.ft small{display:block;font-family:var(--min);letter-spacing:.1em;font-si
 <!-- 12 現地で点数をつける -->
 <section class="panel" id="p12">
   <h2><span class="no">08</span>現地で点数をつける</h2>
-  <p class="desc">土地を現地で見たあとに、条件を1つずつ、感想のボタンで入力します。押すと、次の条件に進みます。点数は目安です。決めるのは、ご家族です。間違えたときは、「前へ」で戻って押し直せます。同じボタンをもう一度押すと、取り消せます。</p>
+  <p class="desc">土地を現地で見たあとに、条件を1つずつ、感想のボタンで入力します。押すと、次の条件に進みます。点数は目安です。決めるのは、ご家族です。間違えたときは、「前へ」で戻って押し直せます。点数を消すときは、「この点数を消す」を押します。最後まで入れると、土地の比較表が出ます。</p>
   <div id="p12c"></div>
 </section>
 
@@ -567,12 +610,13 @@ footer.ft small{display:block;font-family:var(--min);letter-spacing:.1em;font-si
 <section class="panel" id="p7">
   <div class="noprint">
     <h2><span class="no">10</span>お客様用ノート</h2>
-    <p class="desc">打合せで決めた方針を、お客様が持ち帰って、あとから見返せる資料にします。誰と話すときも、このノートに戻れるように、方針・ものさし・確かめる質問を1つにまとめています。</p>
+    <p class="desc">打合せで決めた方針を、お客様が持ち帰って、あとから見返せる資料にします。誰と話すときも、このノートに戻れるように、方針と確かめる質問を1つにまとめ、入れる項目は下で選べます。</p>
     <div class="card pale">
       <div class="grid2">
         <div><label for="n-motto">お客様の言葉で、ひとこと（合言葉）</label><input type="text" id="n-motto" data-bind="note.motto" data-after="note" maxlength="80" placeholder="例：100点を待たず、合格ラインで動く"></div>
         <div class="so"><label for="n-staff">担当からのひとこと（任意）</label><input type="text" id="n-staff" data-bind="note.staff" data-after="note" maxlength="120" placeholder="例：迷ったら、いつでもこのノートに戻りましょう"></div>
       </div>
+      <div id="p7parts"></div>
       <div class="row" style="margin-bottom:0"><button class="btn" data-act="printSheet">印刷する／PDFで保存する</button><button class="btn sub2" data-act="exportNote">お客様用のファイルを書き出す（HTML）</button></div>
       <p class="note" style="margin:8px 0 0">印刷の画面で「PDFに保存」を選ぶと、PDFにできます。書き出したHTMLは、スマートフォンでも見られます（外部との通信はありません）。<span class="so">お客様にお渡しする前に、担当者が内容を確かめてください。</span></p>
     </div>
@@ -743,11 +787,13 @@ function str(v, n){ return (typeof v === 'string') ? v.slice(0, n || 200) : ''; 
 function numOr(v, lo, hi, d){ var n = Number(v); return (v !== '' && v != null && isFinite(n) && n >= lo && n <= hi) ? n : d; }
 var LAND_NUM = ['price','area','bcr','far','roadW','x_zousei','x_water','x_kaitai','x_jiban','x_other'];
 var LAND_STR = ['name','url','src','zone','areaClass','chimoku','road','infra','cond','deal','delivery','access','note','rights','genkyo','checked'];
+// お客様用ノートの項目（PDF・印刷に入れるかを選ぶ単位）。S.note.parts には、手で選んだものだけを残す
+var PART_KEYS = ['policy','quick','mind','conds','pairs','wait','area','ruler','lands','skips','asks','promise','flow'];
 function defaultState(){
   return { meta:{customer:'', staff:'', date:todayStr()}, conds:[], pairs:{}, areas:{}, cands:[], lineA:DEF_A, lineB:DEF_B,
-    note:{motto:'', staff:''}, cost:{rent:'', months:''}, waitOpts:[], budget:{total:'', other:''}, areaNote:'',
+    note:{motto:'', staff:'', parts:{}}, cost:{rent:'', months:''}, waitOpts:[], budget:{total:'', other:''}, areaNote:'',
     rules:{reply:'2日以内を目安', visit:'1週間前後を目安', decide:'現地確認から数日を目安'},
-    plan:{start:todayStr(), months:3}, skips:[], lands:[], landBudget:'', landSel:'' };
+    plan:{start:todayStr(), months:3}, skips:[], lands:[], landBudget:'', landSel:'', cmp:{scope:'all', off:[]} };
 }
 function dedupe(arr){ var seen = {}; for (var i = arr.length - 1; i >= 0; i--){ if (seen[arr[i].id]) arr.splice(i, 1); else seen[arr[i].id] = 1; } }
 function cleanState(o){
@@ -756,7 +802,9 @@ function cleanState(o){
   d.meta = { customer:str(m.customer, 60), staff:str(m.staff, 40), date:validDate(m.date) ? m.date : todayStr() };
   d.rules = { reply:str(r.reply, 60) || d.rules.reply, visit:str(r.visit, 60) || d.rules.visit, decide:str(r.decide, 60) || d.rules.decide };
   d.plan = { start:validDate(p.start) ? p.start : todayStr(), months:numOr(p.months, 0.5, 24, 3) };
-  d.note = { motto:str(n.motto, 80), staff:str(n.staff, 120) };
+  d.note = { motto:str(n.motto, 80), staff:str(n.staff, 120), parts:{} };
+  var np = (n.parts && typeof n.parts === 'object') ? n.parts : {};
+  PART_KEYS.forEach(function(k){ if (np.hasOwnProperty(k) && typeof np[k] === 'boolean') d.note.parts[k] = np[k]; });
   d.waitOpts = Array.isArray(o.waitOpts) ? o.waitOpts.filter(function(s){ return typeof s === 'string'; }).slice(0, 10).map(function(s){ return s.slice(0, 60); }) : [];
   d.conds = (Array.isArray(o.conds) ? o.conds : []).slice(0, 80).filter(function(c){ return c && typeof c === 'object' && ID_RE.test(c.id || ''); })
     .map(function(c){ return { id:c.id, cat:str(c.cat, 20), name:str(c.name, 80), detail:str(c.detail, 200), ph:str(c.ph, 80), level:(typeof c.level === 'string' && LEVELS.hasOwnProperty(c.level)) ? c.level : '', preset:!!c.preset }; });
@@ -771,7 +819,7 @@ function cleanState(o){
       var mm = {}, ms = (c.memo && typeof c.memo === 'object') ? c.memo : {};
       Object.keys(ms).slice(0, 80).forEach(function(k){ if (ID_RE.test(k) && typeof ms[k] === 'string') mm[k] = ms[k].slice(0, 80); });
       return { id:c.id, name:str(c.name, 80), ratings:rt, landId:ID_RE.test(c.landId || '') ? c.landId : '', memo:mm,
-        decision:['skip','hold','consider','home'].indexOf(c.decision) >= 0 ? c.decision : '', memoA:str(c.memoA, 120), memoB:str(c.memoB, 120), at:validDate(c.at) ? c.at : '' };
+        decision:['skip','hold','consider','home'].indexOf(c.decision) >= 0 ? c.decision : '', memoA:str(c.memoA, 120), memoB:str(c.memoB, 120), at:validDate(c.at) ? c.at : '', seen:(c.seen === 'y' || c.seen === 'n') ? c.seen : '' };
     });
   d.lineA = numOr(o.lineA, 0, 100, DEF_A); d.lineB = numOr(o.lineB, 0, 100, DEF_B);
   if (d.lineB > d.lineA) d.lineB = d.lineA;
@@ -787,6 +835,8 @@ function cleanState(o){
   dedupe(d.conds); dedupe(d.cands); dedupe(d.lands); dedupe(d.skips);
   var landIds = {}; d.lands.forEach(function(l){ landIds[l.id] = 1; });
   d.cands.forEach(function(c){ if (c.landId && !landIds[c.landId]) c.landId = ''; });
+  var cp = (o.cmp && typeof o.cmp === 'object') ? o.cmp : {}, candIds = d.cands.map(function(c){ return c.id; });
+  d.cmp = { scope:cp.scope === 'seen' ? 'seen' : 'all', off:(Array.isArray(cp.off) ? cp.off : []).filter(function(x, i, a){ return candIds.indexOf(x) >= 0 && a.indexOf(x) === i; }) };
   if (d.landSel && !landIds[d.landSel]) d.landSel = d.lands.length ? d.lands[0].id : '';
   return d;
 }
@@ -1380,6 +1430,68 @@ function verdict(r){
   if (r.raw >= S.lineB) return { cls:'v-mid', text:'気になる点あり：条件の見直し次第で検討' };
   return { cls:'v-ng', text:'希望から離れている：他の土地も見る' };
 }
+/* ---- 土地の比較表（07と08のまとめに同じものを出す。どの土地を並べるかは、お客様ごとに残す） ---- */
+// 見学：y＝見た　n＝まだ　空＝未記録（08で点数を入れて日付がある土地は「見た」とみなす）。見学日（at）は、切り替えても消さない
+function seenState(c){ return c.seen === 'y' || c.seen === 'n' ? c.seen : (c.at ? 'y' : ''); }
+function candSeen(c){ return seenState(c) === 'y'; }
+var SEEN_LABEL = { y:'見た', n:'まだ', '':'未記録' };
+function ratedCands(){ var cs = scoredConds(); return S.cands.filter(function(c){ return cs.some(function(x){ return c.ratings[x.id]; }); }); }
+function cmpScope(){ return S.cands.filter(function(c){ return S.cmp.scope !== 'seen' || candSeen(c); }); }
+function cmpList(){ return byPoint(cmpScope().filter(function(c){ return S.cmp.off.indexOf(c.id) < 0; })); }
+// 全部入力した土地（点数の高い順）→ 入力の途中 → 譲れない条件が× → 点数なし
+function cmpRank(r){ return !r.rated ? 3 : r.ng.length ? 2 : r.rated < r.total ? 1 : 0; }
+function byPoint(a){ return a.map(function(c, i){ var r = score(c); return { c:c, i:i, k:cmpRank(r), p:r.raw == null ? -1 : r.raw }; }).sort(function(x, y){ return x.k - y.k || y.p - x.p || x.i - y.i; }).map(function(x){ return x.c; }); }
+function candName(c){ return c.name || '（名前なし）'; }
+function landLine(c){ var L = c.landId ? landById(c.landId) : null; return L ? (L.price ? Number(L.price).toLocaleString() + '万円' : '価格―') + '／' + (L.area ? L.area + '㎡' : '面積―') : ''; }
+// 結果の一覧（1行に1つの土地）。edit：見学の切り替えボタンを出す
+function cmpTable(list, edit){
+  var cs = scoredConds();
+  return '<div class="tblwrap"><table class="cmp"><thead><tr><th>土地</th><th>100点換算</th><th>判定</th><th>感想の数</th><th>気になる条件</th><th>見学</th><th>いまの気持ち</th></tr></thead><tbody>' + list.map(function(c){
+    var r = score(c), v = verdict(r), ln = landLine(c);
+    var names = function(g){ return cs.filter(function(x){ return c.ratings[x.id] === g; }).map(function(x){ return (x.level === 'must' ? '<b>' + esc(x.name) + '（譲れない）</b>' : esc(x.name)); }).join('、'); };
+    var ng = names('×'), tri = names('△');
+    return '<tr><th>' + esc(candName(c)) + (ln ? '<small>' + esc(ln) + '</small>' : '') + '</th>' +
+      '<td class="pt">' + (r.pt == null ? '―' : r.pt + '点') + '<small>合計 ' + r.sum + ' / ' + r.max + '</small>' + (r.rated && r.rated < r.total ? '<small>途中の目安</small>' : '') + '</td>' +
+      '<td>' + (r.rated ? '<span class="' + v.cls + '">' + v.text + '</span>' + (r.rated < r.total && r.ng.length ? '<small>入力の途中（' + r.rated + '/' + r.total + '）</small>' : '') : '<span class="v-wait">点数は、まだです</span>') + '</td>' +
+      '<td class="gc">' + GRADES.map(function(o){ return '<span>' + o[0] + ' ' + cs.filter(function(x){ return c.ratings[x.id] === o[0]; }).length + '</span>'; }).join('') + '</td>' +
+      '<td class="cn">' + (ng ? '<div>×：' + ng + '</div>' : '') + (tri ? '<div>△：' + tri + '</div>' : '') + (!ng && !tri ? '―' : '') + '</td>' +
+      '<td>' + (edit ? '<button class="chip' + (candSeen(c) ? ' on' : '') + '" aria-label="' + esc(candName(c)) + 'の見学：' + SEEN_LABEL[seenState(c)] + '（押すと切り替え）" data-act="cmpSeen" data-id="' + esc(c.id) + '">' + SEEN_LABEL[seenState(c)] + '</button>' : SEEN_LABEL[seenState(c)]) + (c.at && candSeen(c) ? '<small>' + esc(c.at) + '</small>' : '') + '</td>' +
+      '<td>' + (esc(decisionLabel(c.decision)) || '―') + '</td></tr>';
+  }).join('') + '</tbody></table></div>';
+}
+// 条件ごとの比較（1列に1つの土地）
+function cmpDetail(list){
+  return '<h4 class="cmph">条件ごとの比較</h4><div class="tblwrap"><table class="cmp"><thead><tr><th>条件（基準点）</th>' + list.map(function(c){ return '<th>' + esc(candName(c)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    scoredConds().map(function(x){
+      return '<tr><th><span class="lvtag lv-' + x.level + '">' + LEVELS[x.level].label + '</span>' + esc(x.name) + '（' + LEVELS[x.level].w + '）</th>' + list.map(function(c){
+        var g = c.ratings[x.id], o = GRADES.filter(function(k){ return k[0] === g; })[0], m = (c.memo && c.memo[x.id]) || '';
+        return '<td class="' + (g === '◎' ? 'g3' : g === '×' ? 'g0' : '') + '">' + (o ? '<b>' + o[0] + '</b> ' + o[1] : '―') + (m ? '<small>' + esc(m) + '</small>' : '') + '</td>';
+      }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+}
+function cmpBox(detail){
+  var scope = cmpScope(), list = cmpList(), all = S.cmp.scope === 'all';
+  var h = '<div class="cmpctl noprint"><div class="chips" role="group" aria-label="比べる範囲"><button class="chip' + (all ? '' : ' on') + '" aria-pressed="' + !all + '" data-act="cmpScope" data-k="seen">見た土地だけ</button><button class="chip' + (all ? ' on' : '') + '" aria-pressed="' + all + '" data-act="cmpScope" data-k="all">見ていない土地も含める</button><button class="btn sub2 sm" data-act="cmpAll">すべて表示</button></div>' +
+    (scope.length ? '<fieldset><legend>比べる土地（いくつでも選べます）</legend>' + scope.map(function(c){ return '<label><input type="checkbox" data-cmpid="' + esc(c.id) + '"' + (S.cmp.off.indexOf(c.id) < 0 ? ' checked' : '') + '>' + esc(candName(c)) + '</label>'; }).join('') + '</fieldset>' : '') + '</div>';
+  var unk = S.cands.filter(function(c){ return !seenState(c) && ratedCands().indexOf(c) >= 0; });
+  if (!all && unk.length) h += '<p class="note">見学したかが未記録の土地：' + esc(unk.map(candName).join('、')) + '。見学した土地は、「すべて表示」にして、見学の欄を押すと「見た」になります。</p>';
+  if (!scope.length) return h + '<p class="empty">見学した土地は、まだありません。「すべて表示」を押すと、見ていない土地も並びます。</p>';
+  if (!list.length) return h + '<p class="empty">比べる土地を、1つ以上選んでください。</p>';
+  return h + cmpTable(list, true) + '<p class="note" style="margin:6px 0 0">すべて入力した土地を点数の高い順に並べ、入力の途中の土地、譲れない条件が×の土地が続きます。見学の欄は、押すと「見た」「まだ」が切り替わります。お客様用ノート（PDF）にも、ここで選んだ土地のうち、点数のある土地が入ります。<span class="swipe">表は、横にスクロールできます。</span></p>' + (detail ? cmpDetail(list) : '');
+}
+// 07と08は同じタブに並ぶので、片方の入力をもう片方にも映す。07の高さが変わっても、見ている場所は動かさない
+function syncRuler(){
+  var el = $('#p12c'), y = el.getBoundingClientRect().top;
+  render4();
+  var d = el.getBoundingClientRect().top - y; if (d) window.scrollBy(0, d);
+}
+function renderCmp(){ Array.prototype.forEach.call(document.querySelectorAll('.cmpbox'), function(b){ b.innerHTML = cmpBox(b.hasAttribute('data-detail')); }); }
+// 押したボタンを画面の同じ位置に保ったまま、2つの比較表を描き直す
+function updateCmp(el, sel){
+  var box = el.closest('.cmpbox'), y = el.getBoundingClientRect().top; save(); renderCmp();
+  var again = box && box.querySelector(sel);
+  if (again){ again.focus({ preventScroll:true }); var d = again.getBoundingClientRect().top - y; if (d) window.scrollBy(0, d); }
+}
 function render4(){
   var el = $('#p4c'), cs = scoredConds();
   if (!S.conds.length || !cs.length){ el.innerHTML = '<p class="empty">先に「02 条件を出す」「03 優先順位」で条件をつくってください。</p>'; return; }
@@ -1400,18 +1512,11 @@ function render4(){
       h += '<tr><th><span class="lvtag lv-' + x.level + '">' + LEVELS[x.level].label + '</span>' + esc(x.name) + '（' + LEVELS[x.level].w + '）' + (x.detail ? '<small>' + esc(x.detail) + '</small>' : '') + '</th>';
       S.cands.forEach(function(c){
         var g = c.ratings[x.id] || '';
-        h += '<td><select aria-label="' + esc(x.name) + '：' + esc(c.name) + 'の感想点" data-grade="' + esc(x.id) + '" data-cand="' + esc(c.id) + '"><option value="">―</option>' + GRADES.map(function(o){ return '<option value="' + o[0] + '"' + (g === o[0] ? ' selected' : '') + '>' + o[0] + ' ' + o[1] + '</option>'; }).join('') + '</select>' + (g ? '<span class="kp">評価点 ' + (LEVELS[x.level].w * GP[g]) + '</span>' : '') + '</td>';
+        h += '<td><select aria-label="' + esc(x.name) + '：' + esc(c.name) + 'の感想点" data-grade="' + esc(x.id) + '" data-cand="' + esc(c.id) + '"><option value="">―</option>' + GRADES.map(function(o){ return '<option value="' + o[0] + '"' + (g === o[0] ? ' selected' : '') + '>' + o[0] + ' ' + o[1] + '</option>'; }).join('') + '</select>' + '<span class="kp">評価点 ' + (g ? LEVELS[x.level].w * GP[g] : '―') + '</span>' + '</td>';
       });
       h += '</tr>';
     });
-    h += '</tbody><tfoot><tr><th>合計（満点に対して）</th>';
-    var rs = S.cands.map(score);
-    rs.forEach(function(r){ h += '<td>' + r.sum + ' / ' + r.max + '</td>'; });
-    h += '</tr><tr><th>100点換算</th>';
-    rs.forEach(function(r){ h += '<td class="pt">' + (r.pt == null ? '―' : r.pt + '点') + '</td>'; });
-    h += '</tr><tr><th>判定</th>';
-    rs.forEach(function(r){ var v = verdict(r); h += '<td><span class="' + v.cls + '">' + v.text + '</span>' + (r.ng.length ? '<div class="note">×：' + esc(r.ng.join('、')) + '</div>' : '') + (r.warn.length ? '<div class="note">△：' + esc(r.warn.join('、')) + '</div>' : '') + '</td>'; });
-    h += '</tr></tfoot></table></div>';
+    h += '</tbody></table></div><h3>土地の比較表</h3><div class="cmpbox">' + cmpBox(false) + '</div>';
   }
   h += '<div class="card pale" style="margin-top:14px"><b>点数の見方</b><ul style="margin:4px 0;padding-left:1.3em"><li>合格ライン以上で、譲れない条件に×がなければ、買付を前向きに検討できます。買う・買わないを決めるのは、お客様です。</li><li>合格ラインの少し下は、「どの条件を見直せば合格になるか」を話します（03・04へ戻る）。</li><li>見送った土地は、06の見送りログに理由を残します。</li></ul></div>';
   h += '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="12">08 現地で点数をつけるへ進む</button></div>';
@@ -1490,7 +1595,7 @@ function render6(){
 var BRAND = 'ARRCH';
 var MINDS = [
   ['01', '100点の土地は、ない', 'すべてを満たす土地は、ほぼ出てきません。満点を待つと、気に入った土地も、他の人に先に決まることがあります。待つと決めることも、一つの選択です。'],
-  ['02', '合格ラインで、動く', '譲れない条件を満たし、合格ライン（__A__点）以上なら、動きます。残りは、建物の工夫や暮らし方で補える場合もあります。点数は目安で、買う・買わないを決めるのは、お客様です。見送るのも、大切な選択です。'],
+  ['02', '合格ラインで、動く', '譲れない条件を満たし、合格ライン（100点満点で__A__点が目安）以上なら、動きます。残りは、建物の工夫や暮らし方で補える場合もあります。点数は目安で、買う・買わないを決めるのは、お客様です。見送るのも、大切な選択です。'],
   ['03', '先に「譲るもの」を決めておく', '何かを取れば、何かを譲ることになります。広さを取るならエリアを広げる、のように、決めた方針に戻ります。'],
   ['04', '迷ったら、感想でなく、このノートで見る', '良さそうな土地が出たら、「いい感じ」ではなく、条件・点数・総額で見ます。条件を満たさない土地は、見送ります。誰と話していても、同じものさしです。'],
   ['05', 'ペースを決める', '返答・現地確認・判断の目安を、ご家族で決め、見直しの日を予定に入れます。決めておくと、落ち着いて進められます。'],
@@ -1505,6 +1610,11 @@ var ASKS = [
   ['いつまでに返事が必要ですか？買付を出したあと、取り下げはどうなりますか？', '期限と、取り下げの扱いを、先に確認します。'],
   ['この提案は、私たちの方針（優先するもの・譲るもの）に合っていますか？', '方針と違う提案は、いったんこのノートに戻ってから考えます。']
 ];
+// 点数表（ものさし）を入れないノートでは、点数に触れない言い方にする
+var ASKS_NOPT = {
+  0: ['この土地は、私たちの「譲れない」条件を満たしていますか？', '満たさない土地は、見送ります。'],
+  1: ['優先したい条件を、どのくらい満たしていますか？', 'すべてがそろう土地は、ほぼありません。満たすものと譲るものを、その場で一緒に確かめます。']
+};
 function areaKeysOf(lv){ return Object.keys(S.areas).filter(function(k){ return S.areas[k] === lv && findTown(k); }).sort(); }
 function groupWard(keys){
   var g = {};
@@ -1512,11 +1622,11 @@ function groupWard(keys){
   return WARDS.filter(function(w){ return g[w]; }).map(function(w){ return w + '：' + g[w].join('、'); }).join('／');
 }
 function policyStatement(){
-  var parts = [];
+  var parts = [], on = partOn;
   var must = S.conds.filter(function(c){ return c.level === 'must'; });
-  if (!must.length) parts.push('譲れない条件は、これから決めます。');
-  else parts.push('譲れない条件は、' + must.slice(0, 4).map(function(c){ return c.name + (c.detail && c.detail.length <= 18 ? '（' + c.detail + '）' : ''); }).join('、') + (must.length > 4 ? ' など' : '') + '。');
-  var set = PAIRS.filter(function(p){ return S.pairs[p.id] && S.pairs[p.id] !== 3; });
+  if (!must.length){ if (on('conds')) parts.push('譲れない条件は、これから決めます。'); }
+  else if (on('conds')) parts.push('譲れない条件は、' + must.slice(0, 4).map(function(c){ return c.name + (c.detail && c.detail.length <= 18 ? '（' + c.detail + '）' : ''); }).join('、') + (must.length > 4 ? ' など' : '') + '。');
+  var set = PAIRS.filter(function(p){ return on('pairs') && S.pairs[p.id] && S.pairs[p.id] !== 3; });
   set.sort(function(a, b){ return Math.abs(S.pairs[b.id] - 3) - Math.abs(S.pairs[a.id] - 3); });
   var tr = set.slice(0, 3).map(function(p){
     var v = S.pairs[p.id], left = v < 3, win = left ? p.sL : p.sR, lose = left ? p.sR : p.sL, strong = (v === 1 || v === 5);
@@ -1525,8 +1635,8 @@ function policyStatement(){
   if (tr.length) parts.push(tr.join('。') + '。');
   if (set.length > 3) parts.push('ほか' + (set.length - 3) + '件は、「何を優先し、何を譲るか」に書いています。');
   var a1 = areaKeysOf(1);
-  if (a1.length) parts.push('まず探すエリアは、' + groupWard(a1.slice(0, 8)) + (a1.length > 8 ? ' など' : '') + '。');
-  parts.push('点数が' + S.lineA + '点以上で、譲れない条件に「合わない」がない土地から、買付を検討します。');
+  if (a1.length && on('area')) parts.push('まず探すエリアは、' + groupWard(a1.slice(0, 8)) + (a1.length > 8 ? ' など' : '') + '。');
+  parts.push(on('ruler') ? '点数が' + S.lineA + '点以上で、譲れない条件に「合わない」がない土地から、買付を検討します。' : '譲れない条件を満たす土地から、買付を検討します。');
   return parts.join('');
 }
 
@@ -1559,19 +1669,47 @@ function mapSvgStatic(ward){
   return '<svg class="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + esc(ward) + 'の色分け地図" viewBox="' + vx.toFixed(0) + ' ' + vy.toFixed(0) + ' ' + w.toFixed(0) + ' ' + h.toFixed(0) + '" style="width:100%;aspect-ratio:1.5"><g fill-rule="evenodd">' + paths + '</g><g>' + labels + '</g></svg>';
 }
 
-function buildNote(){
-  var m = S.meta, cs = scoredConds();
-  var who = m.customer ? (/様$/.test(m.customer) ? m.customer : m.customer + ' 様') : '　　　　　 様';
-  var h = '<div class="nd">';
-  h += '<div class="cover"><div class="eyebrow">' + BRAND + '<span>土地探し 方針ノート</span></div><h1>' + esc(who) + ' の<br>土地探し 方針ノート</h1><div class="by">' + esc(m.date || '') + '　担当：' + esc(m.staff || '　　　　') + '</div></div>';
-  h += '<div class="stmt"><b>' + BRAND + 'と決めた、わたしたちの土地探しの方針</b><p>' + esc(policyStatement()) + '</p>' +
-    (S.note.motto ? '<p class="motto">「' + esc(S.note.motto) + '」</p>' : '') + '</div>';
-  if (S.note.staff) h += '<p style="margin:12px 0 0"><b>担当からのひとこと</b>　' + esc(S.note.staff) + '</p>';
-  h += '<div class="quick"><b>迷ったときの確かめ3つ</b><ol><li>方針（優先するもの・譲るもの）に、合っていますか？</li><li>点数は、合格ライン（' + S.lineA + '点）以上ですか？譲れない条件は、満たしていますか？</li><li>総額と期限は、決めた範囲に入っていますか？</li></ol><span class="note">くわしくは、このノートの05「土地を見るときのものさし」と、06「誰と話すときも、確かめる6つのこと」をご覧ください。</span></div>';
-
-  h += '<h2><span class="no">01</span>土地探しのマインド</h2><div class="mind">' + MINDS.map(function(x){ return '<div><i>' + x[0] + '</i><b>' + esc(x[1]) + '</b><span>' + esc(x[2].replace('__A__', S.lineA)) + '</span></div>'; }).join('') + '</div>';
-
-  h += '<h2 class="pgb"><span class="no">02</span>わたしたちの条件と優先順位</h2><div class="buckets">';
+/* ---- ノートに入れる項目（お客様ごとに選べる。はじめは、入力のある項目と、共通の説明だけを入れる） ---- */
+// 点数のある土地はあるが、比較表で1つも選ばれていない（事実と違う「まだありません」を印刷しない）
+function landsHidden(){ return ratedCands().length > 0 && noteLands() === ''; }
+function landSeen(){ return S.skips.length > 0 || ratedCands().length > 0; }
+// g：まとまり（画面の手順と同じ）　t：ノートの見出し　used：入力があるか（無いものは、共通の説明）　pg：この項目の前で改ページする条件　keep：途中で改ページしない
+var PARTS = [
+  { k:'policy', g:'準備', t:'方針のまとめ・合言葉', used:function(){ return !!(S.note.motto || PART_USED.conds() || PART_USED.pairs() || areaKeysOf(1).length); } },
+  { k:'quick', g:'準備', t:'迷ったときの確かめ3つ' },
+  { k:'mind', g:'準備', t:'土地探しのマインド', keep:true },
+  { k:'conds', g:'条件づくり', t:'わたしたちの条件と優先順位', used:function(){ return PART_USED.conds(); }, keep:true },
+  { k:'pairs', g:'条件づくり', t:'何を優先し、何を譲るか', used:function(){ return PART_USED.pairs(); }, keep:true },
+  { k:'wait', g:'条件づくり', t:'良い土地が出なくて、待つことになったとき', used:function(){ return S.waitOpts.length > 0; }, keep:true },
+  { k:'area', g:'条件づくり', t:'探すエリア', used:function(){ return !!S.areaNote || areaKeysOf(1).length + areaKeysOf(2).length + areaKeysOf(3).length > 0; }, keep:true },
+  { k:'ruler', g:'土地を見る', t:'土地を見るときの「ものさし」', used:landSeen, pg:function(){ return true; } },
+  { k:'lands', g:'土地を見る', t:'土地の比較と点数', used:function(){ return ratedCands().length > 0; } },
+  { k:'skips', g:'土地を見る', t:'見送った土地の振り返り', used:function(){ return S.skips.length > 0; }, keep:true },
+  { k:'asks', g:'持ち帰り', t:'誰と話すときも、確かめる6つのこと', keep:true },
+  { k:'promise', g:'持ち帰り', t:'判断の約束と、これからの予定', keep:true },
+  { k:'flow', g:'持ち帰り', t:'買付までの流れ（目安）', keep:true }
+];
+var PART_USED = {
+  conds: function(){ return S.conds.length > 0; },
+  pairs: function(){ return PAIRS.some(function(p){ return S.pairs[p.id]; }); }
+};
+function partOf(k){ return PARTS.filter(function(p){ return p.k === k; })[0]; }
+function partAuto(p){ return p.used ? p.used() : true; }
+function partOn(k){ var v = S.note.parts[k]; return typeof v === 'boolean' ? v : partAuto(partOf(k)); }
+// はじめの状態と同じ選び方は残さない（あとで入力したら、自動で入るように）
+function setPart(p, on){ if (on === partAuto(p)) delete S.note.parts[p.k]; else S.note.parts[p.k] = on; }
+// まとめて選ぶとき：入力のある項目だけを入れる。まとまりの全部に入力がなければ、全部を入れる
+function groupParts(g){ var ps = PARTS.filter(function(p){ return p.g === g; }), has = ps.filter(partAuto); return has.length ? has : ps; }
+function partsOn(){ return PARTS.filter(function(p){ return partOn(p.k); }); }
+var PART_BODY = {
+  mind: function(){
+  var h = '';
+  h += '<div class="mind">' + MINDS.map(function(x){ return '<div><i>' + x[0] + '</i><b>' + esc(x[1]) + '</b><span>' + esc(x[2].replace('__A__', S.lineA)) + '</span></div>'; }).join('') + '</div>';
+  return h;
+  },
+  conds: function(){
+  var h = '';
+  h += '<div class="buckets">';
   LEVEL_ORDER.forEach(function(k){
     var list = S.conds.filter(function(c){ return c.level === k; });
     h += '<div class="bucket"><h4><span class="lvtag lv-' + k + '">' + LEVELS[k].label + '</span></h4>' +
@@ -1580,22 +1718,35 @@ function buildNote(){
   h += '</div>';
   var un = S.conds.filter(function(c){ return !c.level; });
   if (un.length) h += '<p class="note">優先順位が未設定：' + esc(un.map(function(c){ return c.name; }).join('、')) + '</p>';
-
+  return h;
+  },
+  pairs: function(){
+  var h = '';
   var done = PAIRS.filter(function(p){ return S.pairs[p.id]; });
-  h += '<h2><span class="no">03</span>何を優先し、何を譲るか</h2>' + (done.length ? '<ul>' + done.map(function(p){ return '<li>' + esc(policyLine(p, S.pairs[p.id])) + '</li>'; }).join('') + '</ul>' : '<p class="note">未入力</p>');
+  h += (done.length ? '<ul>' + done.map(function(p){ return '<li>' + esc(policyLine(p, S.pairs[p.id])) + '</li>'; }).join('') + '</ul>' : '<p class="note">未入力</p>');
+  return h;
+  },
+  wait: function(){
+  var h = '';
   var wo = waitOpts();
-  h += '<p style="margin:12px 0 4px"><b>良い土地が出なくて、待つことになったときは</b></p><ul style="list-style:none;padding:0;margin:0">' +
+  h += '<ul style="list-style:none;padding:0;margin:0">' +
     wo.map(function(o){ return '<li>' + (S.waitOpts.indexOf(o) >= 0 ? '■' : '□') + ' ' + esc(o) + '</li>'; }).join('') + '</ul>';
-
-  h += '<h2><span class="no">04</span>探すエリア</h2>';
+  return h;
+  },
+  area: function(){
+  var h = '';
   var any = false;
   h += '<div class="legend">' + AREA_LEVELS.map(function(L){ return '<span><i class="sw" style="background:' + L.c + '"></i>' + L.id + ' ' + esc(L.name) + '（' + esc(L.desc) + '）</span>'; }).join('') + '</div>';
   AREA_LEVELS.forEach(function(L){ var ks = areaKeysOf(L.id); if (ks.length){ any = true; h += '<p style="margin:4px 0"><b>' + L.id + ' ' + esc(L.name) + '</b>　' + esc(groupWard(ks)) + '</p>'; } });
   if (!any) h += '<p class="note">エリアは、まだ色を塗っていません。</p>';
-  WARDS.forEach(function(w){ var s = mapSvgStatic(w); if (s) h += '<div class="mapbox" style="margin:8px 0;max-width:640px">' + s + '</div>'; });
+  var maps = WARDS.map(mapSvgStatic).filter(Boolean);
+  if (maps.length) h += '<div class="maps' + (maps.length === 1 ? ' one' : '') + '">' + maps.map(function(x){ return '<div class="mapbox">' + x + '</div>'; }).join('') + '</div>';
   if (S.areaNote) h += '<p style="margin:8px 0"><b>エリアのメモ</b><br>' + esc(S.areaNote).replace(/\n/g, '<br>') + '</p>';
-
-  h += '<h2 class="pgb"><span class="no">05</span>土地を見るときの「ものさし」</h2>';
+  return h;
+  },
+  ruler: function(){
+  var h = '';
+  var cs = scoredConds();
   h += '<p class="note">物件名：<span class="blank"></span>　　見学日：<span class="blank"></span><br>見学したあとに、感想点（◎とても良い＝3／○良い＝2／△普通＝1／×合わない＝0）を書きます。基準点×感想点＝評価点。評価点を足して、合計を出します。</p>';
   if (!cs.length) h += '<p class="note">優先順位を決めると、ここに、ご自身の条件が入ります。</p>';
   else {
@@ -1609,23 +1760,80 @@ function buildNote(){
       '<li>それ未満：希望から離れています。他の土地も見ます。</li>' +
       '<li><b>「譲れない」に×がついたら</b>、点数に関わらず見送ります。</li></ul><p class="note">すべて「良い」（○）なら、100点換算で約67点です。点数は目安で、買う・買わないを決めるのは、お客様です。</p>';
   }
-
-  h += noteLands();
-  h += '<h2><span class="no">06</span>誰と話すときも、確かめる6つのこと</h2><p class="note">不動産会社・住宅会社・ご家族など、誰と話すときも、同じものさしで確かめます。</p><ol class="ask">' +
-    ASKS.map(function(x){ return '<li><div><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div></li>'; }).join('') + '</ol>' +
+  return h;
+  },
+  lands: function(){ return noteLands() || '<p class="note">点数を入れた土地は、まだありません。</p>'; },
+  skips: function(){
+    if (!S.skips.length) return '<p class="note">見送った土地は、まだありません。</p>';
+    var st = skipStats();
+    return '<p>見送り' + S.skips.length + '件。' + (st.length ? '多い理由：' + esc(st.slice(0, 3).map(function(x){ return x[0] + '（' + x[1] + '件）'; }).join('、')) : '') + '</p>';
+  },
+  asks: function(){
+  var h = '';
+  h += '<p class="note">不動産会社・住宅会社・ご家族など、誰と話すときも、同じものさしで確かめます。</p><ol class="ask">' +
+    ASKS.map(function(x, i){ if (!partOn('ruler') && ASKS_NOPT[i]) x = ASKS_NOPT[i]; return '<li><div><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div></li>'; }).join('') + '</ol>' +
     '<p>方針を変えたくなったときは、理由と一緒に書き残し、' + BRAND + 'の担当と一緒に、このノートを更新します。</p>' +
-    '<table class="logt" style="min-width:0"><thead><tr><th style="width:7em">日付</th><th>変えたこと</th><th>理由</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table>';
-
-  h += '<h2 class="pgb"><span class="no">07</span>判断の約束と、これからの予定</h2><ul><li>土地情報が届いたら、返答は：' + esc(S.rules.reply) + '</li><li>気になる土地の現地確認は：' + esc(S.rules.visit) + '</li><li>現地を見たら、買付の判断は：' + esc(S.rules.decide) + '</li>' + (costLine() ? '<li>' + esc(costLine()) + '</li>' : '') + '</ul><p class="note">どれも目安です。ご家族で話し合う時間が必要なときは、期限を延ばして構いません。</p>';
-  h += '<ul>' + milestones().map(function(x){ return '<li>' + fmtD(x.date) + '　<b>' + esc(x.t) + '</b>　<span class="note">' + esc(x.d) + '</span></li>'; }).join('') + '</ul>';
-  h += '<h3>買付までの流れ（目安）</h3><div class="journey">' + STEPS.slice(0, 6).map(function(s){ return '<span>' + esc(s.t) + '</span>'; }).join('<i>▶</i>') + '</div>' +
+    '<div class="tblwrap"><table class="logt" style="min-width:0"><thead><tr><th style="width:7em">日付</th><th>変えたこと</th><th>理由</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table></div>';
+  return h;
+  },
+  promise: function(){
+  var h = '';
+  h += '<ul><li>土地情報が届いたら、返答は：' + esc(S.rules.reply) + '</li><li>気になる土地の現地確認は：' + esc(S.rules.visit) + '</li><li>現地を見たら、買付の判断は：' + esc(S.rules.decide) + '</li>' + (costLine() ? '<li>' + esc(costLine()) + '</li>' : '') + '</ul><p class="note">どれも目安です。ご家族で話し合う時間が必要なときは、期限を延ばして構いません。</p>';
+  h += '<ul>' + milestones().map(function(x){ return '<li>' + fmtD(x.date) + '　<b>' + esc(x.t) + '</b>　<span class="note">' + esc(x.d.replace('01〜05を終え、', '').replace('見送りログを見て', '見送った理由を見て').replace('エリアの色分けも', '探すエリアも')) + '</span></li>'; }).join('') + '</ul>';
+  return h;
+  },
+  flow: function(){
+  var h = '';
+  h += '<div class="journey">' + STEPS.slice(0, 6).map(function(s){ return '<span>' + esc(s.t) + '</span>'; }).join('<i>▶</i>') + '</div>' +
     '<p class="note" style="margin-bottom:2px">買付証明書について（目安・参考情報）</p><ul class="note" style="padding-left:1.3em">' + KAITSUKE.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
-  if (S.skips.length){ var st = skipStats(); h += '<h3>見送った土地の振り返り</h3><p>見送り' + S.skips.length + '件。多い理由：' + esc(st.slice(0, 3).map(function(x){ return x[0] + '（' + x[1] + '件）'; }).join('、')) + '</p>'; }
-  h += '<p class="note" style="margin-top:18px">期間や手続きは、公開されている解説にもとづく目安です。不動産会社・売主・銀行によって変わります。このノートは、AIが作成した下書きをもとに、担当者が確認してお渡しします。法務・資金に関わる判断は、担当者・専門家と確認してください。<br>地図：総務省統計局「令和2年国勢調査 小地域（町丁・字等）境界データ」（政府統計の総合窓口 e-Stat https://www.e-stat.go.jp/）を加工して作成。境界は簡略化しており、正確な境界ではありません。町名は当時のものです。</p>' +
-    '<p>担当者の確認：<span class="blank"></span>　確認日：<span class="blank"></span></p>';
+  return h;
+  }
+};
+function buildNote(){
+  var m = S.meta;
+  var who = m.customer ? (/様$/.test(m.customer) ? m.customer : m.customer + ' 様') : '　　　　　 様';
+  var h = '<div class="nd">';
+  h += '<div class="cover"><div class="eyebrow">' + BRAND + '<span>土地探し 方針ノート</span></div><h1>' + esc(who) + ' の<br>土地探し 方針ノート</h1><div class="by">' + esc(m.date || '') + '　担当：' + esc(m.staff || '　　　　') + '</div></div>';
+  // 番号は、入れる項目だけで 01 から振り直す
+  var secs = partsOn().filter(function(p){ return PART_BODY[p.k] && !(p.k === 'lands' && landsHidden()); }), no = {};
+  secs.forEach(function(p, i){ no[p.k] = ('0' + (i + 1)).slice(-2); });
+  var refs = ['ruler', 'asks'].filter(function(k){ return no[k]; }).map(function(k){ return no[k] + '「' + partOf(k).t.replace(/[「」]/g, '') + '」'; }).join('と、');
+  if (partOn('policy')){
+  h += '<div class="stmt"><b>' + BRAND + 'と決めた、わたしたちの土地探しの方針</b><p>' + esc(policyStatement()) + '</p>' +
+    (S.note.motto ? '<p class="motto">「' + esc(S.note.motto) + '」</p>' : '') + '</div>';
+  }
+  if (S.note.staff) h += '<p style="margin:12px 0 0"><b>担当からのひとこと</b>　' + esc(S.note.staff) + '</p>';
+  if (partOn('quick')){
+  h += '<div class="quick"><b>迷ったときの確かめ3つ</b><ol><li>方針（優先するもの・譲るもの）に、合っていますか？</li><li>' + (partOn('ruler') ? '点数は、合格ライン（' + S.lineA + '点）以上ですか？' : '') + '譲れない条件は、満たしていますか？</li><li>総額と期限は、決めた範囲に入っていますか？</li></ol>' + (refs ? '<span class="note">くわしくは、このノートの' + refs + 'をご覧ください。</span>' : '') + '</div>';
+  }
+  secs.forEach(function(p, i){
+    var br = i > 0 && p.pg && p.pg();
+    h += '<div class="nsec' + (br ? ' pgb' : '') + (p.keep ? ' keep' : '') + '"><h2><span class="no">' + no[p.k] + '</span>' + esc(p.t) + '</h2>' + PART_BODY[p.k]() + '</div>';
+  });
+  h += '<div class="keep"><p class="note" style="margin-top:18px">期間や手続きは、公開されている解説にもとづく目安です。不動産会社・売主・銀行によって変わります。このノートは、AIが作成した下書きをもとに、担当者が確認してお渡しします。法務・資金に関わる判断は、担当者・専門家と確認してください。' + (partOn('area') ? '<br>地図：総務省統計局「令和2年国勢調査 小地域（町丁・字等）境界データ」（政府統計の総合窓口 e-Stat https://www.e-stat.go.jp/）を加工して作成。境界は簡略化しており、正確な境界ではありません。町名は当時のものです。' : '') + '</p>' +
+    '<p>担当者の確認：<span class="blank"></span>　確認日：<span class="blank"></span></p></div>';
   return h + '</div>';
 }
-function render7(){ $('#p7c').innerHTML = buildNote(); }
+function renderParts(){
+  var gs = []; PARTS.forEach(function(p){ if (gs.indexOf(p.g) < 0) gs.push(p.g); });
+  var n = partsOn().length;
+  $('#p7parts').innerHTML = '<div class="parts"><h4>PDF・印刷に入れる項目</h4>' +
+    '<p class="note" style="margin:4px 0 0">チェックを外した項目は、PDF・印刷・書き出すファイルに入りません。入力のない項目は、はじめから外れています。いま、' + PARTS.length + '項目のうち' + n + '項目が入ります。<br>これから土地を見に行くお客様には、「土地を見るときの「ものさし」」にチェックを入れると、書き込み用の点数表が入ります。' + (landsHidden() ? '<br><b>「土地を見る」の比較表で、点数のある土地が選ばれていないため、「土地の比較と点数」は入りません。</b>' : cmpList().length < S.cands.length ? '<br>土地は、「土地を見る」の比較表で選んだ' + cmpList().length + '件のうち、点数のある土地だけが入ります。' : '') + '</p>' +
+    '<div class="partcols">' + gs.map(function(g){
+      var ps = PARTS.filter(function(p){ return p.g === g; });
+      return '<fieldset><legend><label><input type="checkbox" data-partgroup="' + g + '"' + (groupParts(g).every(function(p){ return partOn(p.k); }) ? ' checked' : '') + '><b>' + g + '</b>（まとめて選ぶ）</label></legend>' +
+        ps.map(function(p){
+          var on = partOn(p.k), has = p.used ? p.used() : null;
+          return '<label><input type="checkbox" data-part="' + p.k + '"' + (on ? ' checked' : '') + '><span>' + esc(p.t) + '</span>' + (has === false ? '<small>入力なし</small>' : (has && !on ? '<small>入力あり</small>' : '')) + '</label>';
+        }).join('') + '</fieldset>';
+    }).join('') + '</div><div class="row"><button class="btn sub2 sm" data-act="partsAll">すべて選ぶ</button><button class="btn sub2 sm" data-act="partsAuto">入力に合わせて選び直す</button></div></div>';
+  gs.forEach(function(g){
+    var ps = PARTS.filter(function(p){ return p.g === g; });
+    $('[data-partgroup="' + g + '"]').indeterminate = ps.some(function(p){ return partOn(p.k); }) && !groupParts(g).every(function(p){ return partOn(p.k); });
+  });
+}
+function anyPart(){ if (partsOn().length) return true; alert('PDF・印刷に入れる項目を、1つ以上選んでください。'); return false; }
+function render7(){ renderParts(); $('#p7c').innerHTML = buildNote(); }
 
 function renderGuide(){ $('#p10c').innerHTML = '<p class="empty">営業用ガイドは、社内用のファイル版にあります。</p>'; }
 
@@ -1652,7 +1860,7 @@ function fieldSummary(c, cs){
     '<div class="grid2"><div><label for="fn-a">ひとこと（おひとり目）</label><input type="text" id="fn-a" data-fnote="memoA" maxlength="120" value="' + esc(c.memoA || '') + '"></div><div><label for="fn-b">ひとこと（おふたり目）</label><input type="text" id="fn-b" data-fnote="memoB" maxlength="120" value="' + esc(c.memoB || '') + '"></div></div>' +
     '<p class="note" style="margin-top:8px">写真は、スマホのアルバムに残します。撮った時刻を、ひとことに書いておくと、あとで探せます。</p>' +
     '<div class="row"><button class="btn sub2" data-act="fieldBack">条件の入力に戻る</button></div></div>';
-  return h;
+  return '<h3>土地の比較表</h3><div class="cmpbox" data-detail>' + cmpBox(true) + '</div>' + h;
 }
 function renderField(){
   var el = $('#p12c'), cs = scoredConds();
@@ -1675,20 +1883,20 @@ function renderField(){
       (x.detail ? '<div class="fdetail">' + esc(x.detail) + '</div>' : '') +
       '<div class="fbtns" role="group" aria-label="感想">' + GRADES.map(function(o){ return '<button class="fb' + (g === o[0] ? ' on' : '') + '" aria-pressed="' + (g === o[0]) + '" data-act="fieldGrade" data-g="' + o[0] + '"><b>' + o[0] + '</b><span>' + o[1] + '</span></button>'; }).join('') + '</div>' +
       '<input type="text" class="fmemo" data-fmemo="' + esc(x.id) + '" maxlength="80" aria-label="この条件のひとこと" placeholder="ひとこと（任意）" value="' + esc((c.memo && c.memo[x.id]) || '') + '">' +
-      '<div class="row"><button class="btn sub2 sm" data-act="fieldPrev"' + (fieldIdx === 0 ? ' disabled' : '') + '>前へ</button><button class="btn sub2 sm" data-act="fieldNext">' + (fieldIdx >= cs.length - 1 ? 'まとめを見る' : 'あとで（スキップ）') + '</button><button class="btn sub2 sm" data-act="fieldSum">まとめを見る</button></div></div>';
+      '<div class="row"><button class="btn sub2 sm" data-act="fieldPrev"' + (fieldIdx === 0 ? ' disabled' : '') + '>前へ</button><button class="btn sub2 sm" data-act="fieldNext">' + (fieldIdx >= cs.length - 1 ? 'まとめを見る' : 'あとで（スキップ）') + '</button><button class="btn sub2 sm" data-act="fieldSum">まとめを見る</button>' + (g ? '<button class="btn sub2 sm" data-act="fieldClear">この点数を消す</button>' : '') + '</div></div>';
   }
   h += '<p class="note" style="text-align:center;margin-top:10px">点数は目安です。決めるのは、ご家族です。</p>' +
     '<div class="btnrow noprint"><button class="btn" data-act="goTab" data-tab="5">09 買付までの流れへ進む</button></div>';
   el.innerHTML = h;
 }
 function noteLands(){
-  var cs = scoredConds(), lands = S.cands.filter(function(c){ return cs.some(function(x){ return c.ratings[x.id]; }); });
+  var cs = scoredConds(), rated = ratedCands(), lands = cmpList().filter(function(c){ return rated.indexOf(c) >= 0; });
   if (!cs.length || !lands.length) return '';
-  var h = '<h3>現地で見た土地（入力した点数）</h3>';
+  var h = '<h3 style="margin-top:4px">結果の一覧</h3>' + cmpTable(lands, false) + '<h3>土地ごとの点数</h3>';
   lands.forEach(function(c){
     var r = score(c);
     var must = cs.filter(function(x){ return x.level === 'must' && c.ratings[x.id] === '×'; }).map(function(x){ return x.name; });
-    h += '<div class="lnd"><p style="margin:6px 0 2px"><b>' + esc(c.name || '（名前なし）') + '</b>' + (c.at ? '　<span class="note">' + esc(c.at) + '</span>' : '') + '</p>' +
+    h += '<div class="lnd"><p style="margin:6px 0 2px"><b>' + esc(c.name || '（名前なし）') + '</b>' + '　<span class="note">' + (candSeen(c) ? (c.at ? '見学日 ' + esc(c.at) : '見学済み') : seenState(c) === 'n' ? 'まだ見学していない土地' : '') + '</span></p>' +
       '<div class="tblwrap"><table class="cs lt" style="min-width:0"><thead><tr><th>条件（基準点）</th><th>感想</th><th>ひとこと</th></tr></thead><tbody>' +
       cs.map(function(x){ var g = c.ratings[x.id]; return '<tr><td>' + esc(x.name) + '（' + LEVELS[x.level].w + '）</td><td style="text-align:center">' + (g ? esc(g + ' ' + (GRADES.filter(function(o){ return o[0] === g; })[0] || [])[1]) : '―') + '</td><td>' + esc((c.memo && c.memo[x.id]) || '') + '</td></tr>'; }).join('') +
       '</tbody><tfoot><tr><td colspan="3">合計 ' + r.sum + ' / ' + r.max + '（100点換算：' + (r.pt == null ? '―' : r.pt) + '）　' + esc(diffText(r, 1)) + (r.rated < r.total ? '　（入力済みの条件だけの目安）' : '') + '</td></tr></tfoot></table></div>' +
@@ -1830,28 +2038,39 @@ var ACT = {
       setLandMsg('err', 'PDFを読み取れませんでした（壊れたPDFか、この端末では読み取れません）。ページの文字を貼り付けるか、手入力してください。');
     });
   },
+  cmpScope: function(b){ S.cmp.scope = b.dataset.k === 'seen' ? 'seen' : 'all'; updateCmp(b, '[data-act=cmpScope][data-k=' + S.cmp.scope + ']'); },
+  cmpAll: function(b){ S.cmp = { scope:'all', off:[] }; updateCmp(b, '[data-act=cmpAll]'); },
+  cmpSeen: function(b){ var c = S.cands.filter(function(x){ return x.id === b.dataset.id; })[0]; if (!c) return; c.seen = candSeen(c) ? 'n' : 'y'; updateCmp(b, '[data-act=cmpSeen][data-id="' + c.id + '"]'); },
   fieldPick: function(b){ clearTimeout(fieldTimer); fieldCand = b.dataset.id; fieldIdx = 0; fieldMode = 'card'; renderField(); },
   fieldAdd: function(){
     clearTimeout(fieldTimer);
     var n = ($('#fieldNew').value || '').trim().slice(0, 80); if (!n) return;
     if (S.cands.length >= 6){ alert('土地は6件までです。07で、不要な土地を外してください。'); return; }
     var c = { id:uid(), name:n, ratings:{}, landId:'', memo:{}, decision:'', memoA:'', memoB:'', at:'' };
-    S.cands.push(c); save(); fieldCand = c.id; fieldIdx = 0; fieldMode = 'card'; renderField();
+    S.cands.push(c); save(); fieldCand = c.id; fieldIdx = 0; fieldMode = 'card'; renderField(); syncRuler();
   },
   fieldGrade: function(b){
     var cs = scoredConds(), c = S.cands.filter(function(x){ return x.id === fieldCand; })[0];
     if (!c || !cs.length) return;
     var x = cs[fieldIdx], g = b.dataset.g; if (!x || !GP.hasOwnProperty(g)) return;
     clearTimeout(fieldTimer);
-    if (c.ratings[x.id] === g){ delete c.ratings[x.id]; save(); renderField(); return; }   // もう一度押すと、取り消し
-    c.ratings[x.id] = g; if (!c.at) c.at = todayStr(); save(); renderField();
+    // 入力済みと同じ点数を押したときも、そのまま次へ進む（消すのは「この点数を消す」だけ）
+    c.ratings[x.id] = g; if (!c.at) c.at = todayStr(); c.seen = 'y'; save(); renderField(); syncRuler();
     fieldTimer = setTimeout(function(){ if (curTab() !== '4') return; if (fieldIdx < cs.length - 1) fieldIdx++; else fieldMode = 'sum'; renderField(); }, 250);
+  },
+  fieldClear: function(){
+    clearTimeout(fieldTimer);
+    var x = scoredConds()[fieldIdx], c = S.cands.filter(function(k){ return k.id === fieldCand; })[0]; if (!x || !c) return;
+    delete c.ratings[x.id]; save(); renderField(); syncRuler();
   },
   fieldPrev: function(){ clearTimeout(fieldTimer); if (fieldIdx > 0) fieldIdx--; renderField(); },
   fieldNext: function(){ clearTimeout(fieldTimer); var cs = scoredConds(); if (fieldIdx < cs.length - 1) fieldIdx++; else fieldMode = 'sum'; renderField(); },
   fieldSum: function(){ clearTimeout(fieldTimer); fieldMode = 'sum'; renderField(); },
   fieldBack: function(){ clearTimeout(fieldTimer); fieldMode = 'card'; renderField(); },
-  fieldDecide: function(b){ var c = S.cands.filter(function(x){ return x.id === fieldCand; })[0]; if (!c) return; c.decision = (c.decision === b.dataset.k) ? '' : b.dataset.k; save(); renderField(); },
+  fieldDecide: function(b){ var c = S.cands.filter(function(x){ return x.id === fieldCand; })[0]; if (!c) return; c.decision = (c.decision === b.dataset.k) ? '' : b.dataset.k; save();
+    var y = b.getBoundingClientRect().top; renderField(); syncRuler();
+    var n = $('[data-act=fieldDecide][data-k=' + b.dataset.k + ']'), d = n ? n.getBoundingClientRect().top - y : 0; if (d) window.scrollBy(0, d); if (n) n.focus({ preventScroll:true });
+  },
   landSel: function(b){ if (landById(b.dataset.id)){ S.landSel = b.dataset.id; save(); render9(); } },
   landNew: function(){ if (S.lands.length >= 12){ setLandMsg('err', '土地は12件までです。'); return; } var l = newLand({ name:'（新しい土地）', src:'手入力' }); S.lands.push(l); S.landSel = l.id; save(); render9(); },
   landDel: function(){ if (!confirm('この土地を削除します。よろしいですか？')) return; S.lands = S.lands.filter(function(l){ return l.id !== S.landSel; }); S.cands.forEach(function(c){ if (c.landId === S.landSel) c.landId = ''; }); S.landSel = S.lands.length ? S.lands[0].id : ''; save(); render9(); },
@@ -1866,9 +2085,9 @@ var ACT = {
   addCand: function(){
     if (S.cands.length >= 6){ alert('候補は6件までです。見送った土地を外してから追加してください。'); return; }
     var n = $('#candName').value.trim().slice(0, 80) || ('候補' + (S.cands.length + 1));
-    S.cands.push({ id:uid(), name:n, ratings:{}, landId:'' }); draft.candName = ''; save(); render4();
+    S.cands.push({ id:uid(), name:n, ratings:{}, landId:'' }); draft.candName = ''; save(); render4(); renderField();
   },
-  delCand: function(b){ S.cands = S.cands.filter(function(c){ return c.id !== b.dataset.id; }); save(); render4(); },
+  delCand: function(b){ S.cands = S.cands.filter(function(c){ return c.id !== b.dataset.id; }); S.cmp.off = S.cmp.off.filter(function(x){ return x !== b.dataset.id; }); save(); render4(); renderField(); },
   toggleReason: function(b){ var r = b.dataset.r, i = draft.reasons.indexOf(r); if (i >= 0) draft.reasons.splice(i, 1); else draft.reasons.push(r); render6(); renderMs(); renderWait(); },
   toggleWait: function(b){ var o = b.dataset.o, i = S.waitOpts.indexOf(o); if (i >= 0) S.waitOpts.splice(i, 1); else S.waitOpts.push(o); save(); renderWait(); },
   addSkip: function(){
@@ -1877,9 +2096,11 @@ var ACT = {
     draft.name = ''; draft.note = ''; draft.reasons = []; save(); render6(); renderMs(); renderWait();
   },
   delSkip: function(b){ S.skips = S.skips.filter(function(s){ return s.id !== b.dataset.id; }); save(); render6(); renderMs(); renderWait(); },
-  printSheet: function(){ if (!confirmTel()) return; showTab(7); window.print(); },
+  partsAll: function(){ PARTS.forEach(function(p){ setPart(p, true); }); save(); render7(); },
+  partsAuto: function(){ S.note.parts = {}; save(); render7(); },
+  printSheet: function(){ if (!anyPart() || !confirmTel()) return; showTab(7); window.print(); },
   exportNote: function(){
-    if (!confirmTel()) return;
+    if (!anyPart() || !confirmTel()) return;
     var css = document.querySelector('style').textContent;
     var nm = (S.meta.customer || 'お客様').replace(/[\\\/:*?"<>|\u0000-\u001f]/g, '').replace(/[. ]+$/, '') || 'お客様';
     // 書き出すHTMLは、外部との通信がありません（外部フォントを読み込まず、端末の明朝・ゴシックで表示します）
@@ -1961,7 +2182,9 @@ function renderCust(){
   var sel = $('#custSel'); if (!sel) return;
   sel.innerHTML = IDX.list.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x.id === IDX.cur ? ' selected' : '') + '>' + esc(x.name || '（名前なし）') + (x.upd ? '（' + esc(x.upd.slice(5, 10).replace('-', '/')) + ' 更新）' : '') + '</option>'; }).join('');
 }
-function afterSwitch(){ notice('#warnTab', ''); resetViews(); syncInputs(); renderCust(); showTab(0); checkTel(); }
+function afterSwitch(){ notice('#warnTab', ''); resetViews(); syncInputs(); renderCust(); showTab(0); render7(); checkTel(); }
+// ブラウザの印刷（Ctrl+P）でも、いまのお客様の、いまの内容を出す
+window.addEventListener('beforeprint', render7);
 function switchCust(id){
   if (id === IDX.cur) return;
   save();
@@ -2020,7 +2243,7 @@ document.addEventListener('input', function(e){
   var t = e.target;
   if (t.dataset.bind){ setPath(t.dataset.bind, t.type === 'number' ? Number(t.value) : t.value); save(); if (t.dataset.after && AFTER[t.dataset.after]) AFTER[t.dataset.after](); }
   else if (t.dataset.cdetail){ var c = condById(t.dataset.cdetail); if (c){ c.detail = t.value.slice(0, 200); save(); } }
-  else if (t.dataset.cname){ var k = S.cands.filter(function(x){ return x.id === t.dataset.cname; })[0]; if (k){ k.name = t.value.slice(0, 80); save(); } }
+  else if (t.dataset.cname){ var k = S.cands.filter(function(x){ return x.id === t.dataset.cname; })[0]; if (k){ k.name = t.value.slice(0, 80); save(); renderField(); renderCmp(); } }
   else if (t.dataset.draft){
     if (t.dataset.draft === 'landUrl') landDraft.url = t.value; else if (t.dataset.draft === 'landText') landDraft.text = t.value; else draft[t.dataset.draft] = t.value;
   }
@@ -2044,13 +2267,23 @@ document.addEventListener('input', function(e){
 });
 document.addEventListener('change', function(e){
   var t = e.target;
-  if (t.dataset.grade){
+  if (t.dataset.part || t.dataset.partgroup){
+    var on = t.checked, pk = t.dataset.part, pg = t.dataset.partgroup;
+    if (pk) setPart(partOf(pk), on);
+    else (on ? groupParts(pg) : PARTS.filter(function(p){ return p.g === pg; })).forEach(function(p){ setPart(p, on); });
+    save(); render7();
+    var again = $(pk ? '[data-part="' + pk + '"]' : '[data-partgroup="' + pg + '"]'); if (again) again.focus({ preventScroll:true });
+  } else if (t.dataset.grade){
     var c = S.cands.filter(function(x){ return x.id === t.dataset.cand; })[0];
-    if (c && ID_RE.test(t.dataset.grade)){ if (t.value && GP.hasOwnProperty(t.value)) c.ratings[t.dataset.grade] = t.value; else delete c.ratings[t.dataset.grade]; save(); render4(); }
+    if (c && ID_RE.test(t.dataset.grade)){ if (t.value && GP.hasOwnProperty(t.value)) c.ratings[t.dataset.grade] = t.value; else delete c.ratings[t.dataset.grade]; save(); render4(); renderField(); var gs = $('[data-grade="' + t.dataset.grade + '"][data-cand="' + c.id + '"]'); if (gs) gs.focus({ preventScroll:true }); }
+  } else if (t.dataset.cmpid){
+    S.cmp.off = S.cmp.off.filter(function(x){ return x !== t.dataset.cmpid; }); if (!t.checked) S.cmp.off.push(t.dataset.cmpid);
+    updateCmp(t, '[data-cmpid="' + t.dataset.cmpid + '"]');
+
   } else if (t.id === 'lineA' || t.id === 'lineB'){
     var v = numOr(t.value, 0, 100, t.id === 'lineA' ? DEF_A : DEF_B);
     if (t.id === 'lineA'){ S.lineA = v; if (S.lineB > v) S.lineB = v; } else { S.lineB = Math.min(v, S.lineA); }
-    save(); render4();
+    save(); render4(); renderField();
   } else if (t.id === 'custSel'){
     switchCust(t.value);
   } else if (t.id === 'landBudget'){
